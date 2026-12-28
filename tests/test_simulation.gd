@@ -34,6 +34,18 @@ func test_economy_feeds_itself_at_a_moderate_tax() -> void:
 		check(stats.miners > 0 and stats.equipped > stats.people / 2, "seed %d has %d miners and %d equipped" % [game_seed, stats.miners, stats.equipped])
 
 
+func test_nobody_uses_desert() -> void:
+	var world : World = WorldGenerator.lay_out(7, ["Ada"] as Array[String], GameSettings.new())
+	var land : PackedByteArray = world.land_kinds()
+	for point in land.size():
+		if land[point] != Land.BUILT:
+			land[point] = Land.DESERT
+	WorldGenerator.settle(world, land)
+	play(world, 12, 0.2)
+	check_equal(world.land_kinds(), land, "the desert stays")
+	check(world.points.all(func(point : Land) -> bool: return point.workers == 0 and point.cleared == 0.0), "nobody works on it")
+
+
 func test_tax_pays_and_costs_sentiment() -> void:
 	var low : World = make_world(["Ada"])
 	var high : World = make_world(["Ada"])

@@ -2,9 +2,9 @@ class_name Land
 
 ##One location point of a region.
 
-enum {FIELD, PASTURE, FOREST, MINE, BUILT}
+enum {FIELD, PASTURE, FOREST, MINE, BUILT, DESERT} #nothing can be done with desert, and it is only there if somebody puts it on the map
 
-const NAMES : Array[String] = ["field", "pasture", "forest", "mine", "built-up"]
+const NAMES : Array[String] = ["field", "pasture", "forest", "mine", "built-up", "desert"]
 const CLEARABLE : Array[int] = [PASTURE, FOREST] #can become field, easiest first
 
 var kind : int

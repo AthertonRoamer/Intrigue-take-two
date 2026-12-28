@@ -85,6 +85,7 @@ const _TEXTS : Dictionary = {
 	"Forest": "Location points that produce nothing. When the fields and pastures in reach are full, people can turn one into field with {forest_effort} seasons of one person's work.",
 	"Mine": "Location points where iron is dug. {workers_per_point} people can work each. Mines never run out, and no new ones appear.",
 	"Built Up": "Location points covered by buildings: {city_points} for a city, {village_points} for a village. Nobody works on them.",
+	"Desert": "Location points that nobody can use. They produce nothing and can't be turned into field. There are none unless they were put there in the map editor.",
 	"Workers": "People working these points this season, wherever they live. A point holds at most {workers_per_point}.",
 	"Clearing": "Work done so far on turning these points into field. Each worker adds from {unhappy_work%} of a season at 0% sentiment to a whole one at 100%. A pasture point takes {pasture_effort} and a forest point {forest_effort}.",
 }
