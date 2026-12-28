@@ -70,7 +70,7 @@ func test_turns_that_do_not_count() -> void:
 
 
 func test_illegal_orders_are_left_out() -> void:
-	for order : Variant in [null, 5, "set_tax", {}, {"type": 3}, {"type": "win"}, {"type": "set_tax"}, {"type": "set_tax", "rate": "all"},
+	for order : Variant in [null, 5, "set_tax", {}, {"type": 3}, {"type": "win"}, {"type": "set_tax"}, {"type": "set_loans"}, {"type": "set_equipment_price", "job": 3, "price": 5.0}, {"type": "set_equipment_price", "job": 0}, {"type": "set_loans", "coins": -1.0}, {"type": "set_loans", "coins": NAN}, {"type": "set_tax", "rate": "all"},
 			Orders.set_tax(-0.1), Orders.set_tax(1.1), Orders.set_tax(NAN), Orders.set_tax(INF),
 			Orders.set_tariff(9, 0.1), Orders.set_tariff(Goods.IRON, 2.0), {"type": "set_tariff", "good": "iron", "rate": 0.1},
 			Orders.set_trade(-1, 1.0, 1.0), Orders.set_trade(Goods.IRON, INF, 1.0), Orders.set_trade(Goods.IRON, 1.0, -1.0)]:

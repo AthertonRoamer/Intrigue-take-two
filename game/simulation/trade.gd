@@ -71,7 +71,7 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 	var needed : float = settings.tool_iron if agent.tool_life[agent.job] == 0 else 0.0
 	var spare : float = agent.stock[Goods.IRON] - needed
 	if spare < -Market.DUST:
-		bids.append(Market.Order.new(iron_limit(agent, town, -spare, routes, world), -spare, _buy.bind(agent, Goods.IRON)))
+		bids.append(Market.Order.new(iron_limit(agent, town, -spare, routes, world), -spare, _buy_for_equipment.bind(agent)))
 		return -spare
 	var batch : int = 0
 	while spare > Market.DUST:
@@ -84,10 +84,38 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 
 ##The most somebody would pay in a town for each unit of the iron that is missing for their equipment.
 static func iron_limit(agent : Agent, town : Town, missing : float, routes : Routes, world : World) -> float:
-	var gain : float = Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
-			else Work.tool_gain(agent, world) * town.price[Jobs.GOOD[agent.job]]
-	var spare_coins : float = maxf(agent.coins - _meal_money(agent, town, world.settings), 0.0)
-	return maxf(minf(gain / world.settings.tool_iron, spare_coins / missing), 0.0)
+	var affordable : float = equipment_money(agent, town, world.settings) / missing
+	return maxf(minf(equipment_gain(agent, routes, world) / world.settings.tool_iron, affordable), 0.0)
+
+
+##Coins that new equipment should earn its owner over its whole life.
+static func equipment_gain(agent : Agent, routes : Routes, world : World) -> float:
+	return Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
+			else Work.tool_gain(agent, world) * world.towns[agent.town].price[Jobs.GOOD[agent.job]]
+
+
+##Coins somebody would spend on equipment: their own that they don't need for a meal, and what they borrowed for it.
+static func equipment_money(agent : Agent, town : Town, settings : GameSettings) -> float:
+	return maxf(agent.coins - _meal_money(agent, town, settings), 0.0) + (agent.loan.unspent if agent.loan != null else 0.0)
+
+
+##Borrowed coins go first.
+static func pay_for_equipment(agent : Agent, price : float) -> void:
+	if agent.loan != null:
+		var borrowed : float = minf(agent.loan.unspent, price)
+		agent.loan.unspent -= borrowed
+		price -= borrowed
+	agent.coins = maxf(agent.coins - price, 0.0)
+
+
+##What the iron somebody lacks for new equipment last cost, in the lord's city or at home, or for a merchant anywhere. INF if none was for sale.
+static func cost_of_new(agent : Agent, city : Town, world : World) -> float:
+	var missing : float = world.settings.tool_iron - agent.stock[Goods.IRON]
+	var cost : float = INF
+	for town in world.towns:
+		if (town == city or town.id == agent.town or agent.job == Jobs.MERCHANT) and town.offered[Goods.IRON] >= missing:
+			cost = minf(cost, missing * town.price[Goods.IRON])
+	return cost
 
 
 ##What somebody keeps for the next meal when they buy equipment: its price. Only merchants don't save for one they couldn't have bought anyway,
@@ -101,6 +129,11 @@ static func _meal_money(agent : Agent, town : Town, settings : GameSettings) -> 
 static func _buy(units : float, price : float, agent : Agent, good : int) -> void:
 	agent.stock[good] += units
 	agent.coins = maxf(agent.coins - units * price, 0.0) #(never below zero but for rounding)
+
+
+static func _buy_for_equipment(units : float, price : float, agent : Agent) -> void:
+	agent.stock[Goods.IRON] += units
+	pay_for_equipment(agent, units * price)
 
 
 static func _sell(units : float, price : float, agent : Agent, good : int) -> void:

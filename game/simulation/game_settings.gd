@@ -54,6 +54,15 @@ extends Resource
 @export var food_share : float = 0.2 #share of their money people would pay for the last meal of that reserve
 @export var patience : float = 0.9 #each further meal or tool's worth of iron in store is worth this share of the one before
 
+@export_group("Loans")
+@export var loan_seasons : int = 8 #how long people take to pay one back
+@export var loan_margin : float = 1.5 #people borrow this many times what the iron last cost, in case it gets dearer
+@export var smallest_loan : float = 5.0
+@export var top_loan_rate : float = 0.5 #interest for a season nobody goes beyond
+@export var loan_patience : int = 4 #seasons to find iron, and payments in a row that can be missed, before the lord gives up on a loan
+@export var loan_ban : int = 8 #seasons without a new loan after that
+@export var loan_memory : int = 8 #seasons an ended loan stays on the list
+
 @export_group("Tax and sentiment")
 @export var starting_tax : float = 0.2
 @export var tax_grief : float = 1.0 #sentiment lost to a tax of 100%

@@ -38,6 +38,8 @@ func total_coins(world : World) -> float:
 		total += agent.coins
 	for lord in world.lords:
 		total += lord.coffers
+	for loan in world.loans:
+		total += loan.unspent
 	return total
 
 

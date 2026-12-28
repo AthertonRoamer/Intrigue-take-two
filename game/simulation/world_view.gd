@@ -10,13 +10,19 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 		"you": lord_id,
 		"size": world.size,
 		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate, "city": lord.city,
-				"tariff": lord.tariff, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit}),
+				"tariff": lord.tariff, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
+				"loan_fund": lord.loan_fund, "loans_asked": lord.loans_asked, "lent_in_all": lord.lent_in_all, "repaid_in_all": lord.repaid_in_all,
+				"interest_in_all": lord.interest_in_all, "lost_in_all": lord.lost_in_all, "defaults_in_all": lord.defaults_in_all, "seized_in_all": lord.seized_in_all,
+				"equipment": lord.equipment, "equipment_price": lord.equipment_price}),
 		"regions": range(world.region_lord.size()).map(func(region : int) -> Dictionary: return _region(world, region)),
 		"towns": world.towns.map(func(town : Town) -> Dictionary: return {"name": town.name, "region": town.region, "is_city": town.is_city,
 				"lord": world.region_lord[town.region], "price": town.price, "traded": town.traded,
 				"produced": town.produced, "consumed": town.consumed, "produced_in_all": town.produced_in_all, "consumed_in_all": town.consumed_in_all,
 				"eaten_away": town.eaten_away}),
 		"agents": world.agents.map(_agent),
+		"loans": world.loans.map(_loan),
+		"loan_requests": Loans.requests(world, world.lords[lord_id]), #for the next season
+		"loans_wanted_elsewhere": Loans.count_elsewhere(world, world.lords[lord_id]),
 		"trade_last_season": world.trade_log.last_season,
 		"trade_whole_game": world.trade_log.whole_game,
 		"stats": Stats.collect(world),
@@ -36,3 +42,9 @@ static func _agent(agent : Agent) -> Dictionary:
 			"cargo_cost": agent.cargo.unit_cost, "cargo_origin": agent.cargo.origin, "missed_good": agent.missed_good,
 			"job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
 			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income}
+
+
+static func _loan(loan : Loan) -> Dictionary:
+	return {"lord": loan.lord, "borrower": loan.borrower, "job": loan.job, "season": loan.season, "state": loan.state, "rate": loan.rate,
+			"amount": loan.amount, "unspent": loan.unspent, "owed": loan.owed(), "payment": loan.payment, "arrears": loan.arrears,
+			"missed": loan.missed, "paid": loan.paid}

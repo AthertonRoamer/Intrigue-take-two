@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://game/ui/stats_table.gd" id="5"]
 [ext_resource type="Script" path="res://game/ui/stat_label.gd" id="6"]
 [ext_resource type="Script" path="res://game/ui/map_editor.gd" id="7"]
+[ext_resource type="Script" path="res://game/ui/equipment_tab.gd" id="8"]
 
 [sub_resource type="StyleBoxFlat" id="tooltip_panel"]
 content_margin_left = 10.0
@@ -105,6 +106,16 @@ unique_name_in_owner = true
 layout_mode = 2
 max_value = 100.0
 
+[node name="LoansLabel" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Economy"]
+unique_name_in_owner = true
+theme_override_font_sizes/normal_font_size = 13
+layout_mode = 2
+script = ExtResource("6")
+
+[node name="Loans" type="HSlider" parent="Margin/Columns/Menu/Tabs/Economy"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="Goods" type="GridContainer" parent="Margin/Columns/Menu/Tabs/Economy"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -140,6 +151,47 @@ script = ExtResource("6")
 markup = "{Stored}"
 
 [node name="Overview" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Economy"]
+unique_name_in_owner = true
+theme_override_font_sizes/normal_font_size = 13
+layout_mode = 2
+script = ExtResource("6")
+
+[node name="EquipmentTab" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("8")
+metadata/_tab_name = "Equipment"
+
+[node name="Equipment" type="GridContainer" parent="Margin/Columns/Menu/Tabs/EquipmentTab"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 4
+
+[node name="KindTitle" type="Label" parent="Margin/Columns/Menu/Tabs/EquipmentTab/Equipment"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="OwnedTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/EquipmentTab/Equipment"]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 13
+script = ExtResource("6")
+markup = "{Owned}"
+
+[node name="LifeTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/EquipmentTab/Equipment"]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 13
+script = ExtResource("6")
+markup = "{Life left}"
+
+[node name="PriceTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/EquipmentTab/Equipment"]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 13
+script = ExtResource("6")
+markup = "{Price as new}"
+
+[node name="EquipmentLabel" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/EquipmentTab"]
 unique_name_in_owner = true
 theme_override_font_sizes/normal_font_size = 13
 layout_mode = 2
@@ -232,11 +284,27 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5")
 
+[node name="Loans" type="VBoxContainer" parent="Margin/Columns/World/Details"]
+layout_mode = 2
+
+[node name="Lenders" type="Tree" parent="Margin/Columns/World/Details/Loans"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="LoanList" type="Tree" parent="Margin/Columns/World/Details/Loans"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("5")
+
 [node name="History" type="Tree" parent="Margin/Columns/World/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5")
 
+[connection signal="value_changed" from="Margin/Columns/Menu/Tabs/Economy/Loans" to="Margin/Columns/Menu/Tabs/Economy" method="_on_loans_value_changed"]
 [connection signal="value_changed" from="Margin/Columns/Menu/Tabs/Economy/Tax" to="Margin/Columns/Menu/Tabs/Economy" method="_on_tax_value_changed"]
 [connection signal="pressed" from="Margin/Columns/Menu/EndSeason" to="." method="_on_end_season_pressed"]
 [connection signal="pressed" from="Margin/Columns/Menu/Quit" to="." method="_on_quit_pressed"]

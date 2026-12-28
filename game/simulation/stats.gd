@@ -23,7 +23,12 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.tax_income = lord.tax_income
 	stats.tariff_income = lord.tariff_income
 	stats.trade_income = lord.trade_income
+	stats.loan_income = lord.loan_income
+	stats.loan_rate = lord.loan_rate
+	stats.loans_given = lord.loans_given
+	stats.loans_defaulted = lord.loans_defaulted
 	stats.stockpile = lord.stockpile.duplicate()
+	stats.equipment = lord.equipment.map(func(lives : Array) -> int: return lives.size())
 	stats.imports = lord.imports.duplicate()
 	stats.regions = world.region_lord.count(lord.id)
 	stats.fields = 0

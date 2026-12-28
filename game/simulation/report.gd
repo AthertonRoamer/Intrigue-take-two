@@ -12,6 +12,10 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	lines.append("%d coins of tax came in." % roundi(now.tax_income))
 	if now.tariff_income >= 0.5:
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
+	if now.loans_given > 0:
+		lines.append("%s got a loan, at %d%% interest a season." % [_people(now.loans_given), roundi(now.loan_rate * 100.0)])
+	if now.loans_defaulted > 0:
+		lines.append("%s couldn't pay back their loan and lost the equipment to you." % _people(now.loans_defaulted))
 	for good in Goods.ALL:
 		var stored : int = roundi(now.stockpile[good] - was.stockpile[good])
 		if stored != 0:

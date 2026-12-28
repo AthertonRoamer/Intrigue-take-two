@@ -6,7 +6,7 @@ const NOWHERE : int = -1
 
 var id : int
 var town : int #where they live
-var place : int #the town they are in: merchants travel
+var place : int #the town they are in: merchants travel, and others walk to their lord for a loan
 var destination : int #the town they will be in next season
 var job : int = Jobs.FARMER
 var workplace : int = NOWHERE #a location point of the world
@@ -16,6 +16,8 @@ var skill : Array[float] = [0.0, 0.0, 0.0] #by job, 0 to 1
 var tool_life : Array[int] = [0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
 var cargo : Cargo = Cargo.new()
 var missed_good : int = NOWHERE #what a merchant wanted to buy at the last market but got nothing of: he was too poor, or nobody sold
+var loan : Loan = null #the one they have to pay back
+var no_loan_before : int = 0 #the season from which a lord lends to them again
 var sentiment : float = 1.0
 var income : float = 0.0 #coins earned at the last market, after costs
 var hunger : float = 0.0 #share of the last meal that was missing
@@ -27,6 +29,13 @@ class Cargo:
 	var amount : float = 0.0
 	var unit_cost : float = 0.0 #what was paid for it
 	var origin : int = NOWHERE #the town where it was bought
+
+
+##Gives them equipment for their job, with this much life left.
+func equip(life : int) -> void:
+	tool_life[job] = life
+	if loan != null and loan.state == Loan.PAYING and loan.job == job:
+		loan.has_tool = false #this one they paid for themselves
 
 
 ##How hard somebody works, or how much of their tax they pay: full when happy, down to the given share when not.

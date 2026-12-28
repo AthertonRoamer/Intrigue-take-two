@@ -6,6 +6,8 @@ extends TabContainer
 @onready var _region_info : StatLabel = %RegionInfo
 @onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %Resources: _fill_resources, %People: _fill_people, %Merchants: _fill_merchants, 
 		%Trade: _fill_trade, %History: _fill_history}
+@onready var _lenders : StatsTable = %Lenders
+@onready var _loan_list : StatsTable = %LoanList
 
 var _view : Dictionary
 var _region : int = -1
@@ -32,6 +34,9 @@ func _refresh() -> void:
 	var shown : Control = get_current_tab_control()
 	if _tables.has(shown):
 		_tables[shown].call(shown)
+	elif shown == _loan_list.get_parent():
+		_fill_lenders()
+		_fill_loans()
 	else:
 		_region_info.markup = _describe_region()
 
@@ -87,11 +92,11 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade", "Loans"] + _per_good("%s stored") + ["Plows", "Picks", "Carts"] + _per_good("%s imports") + ["Regions", "Fields"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
-	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + stats.stockpile + stats.imports \
+	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income, stats.loan_income] + stats.stockpile + stats.equipment + stats.imports \
 			+ [stats.regions, stats.fields] + _people_cells(stats)
 
 
@@ -227,10 +232,60 @@ func _fill_trade(table : StatsTable) -> void:
 	table.fill(["From", "To", "Good", "Sold", "For coins", "Profit", "On the way", "Sold in all", "Coins in all", "Profit in all"], rows)
 
 
+func _fill_lenders() -> void:
+	var rows : Array = []
+	for i in _view.lords.size():
+		var lord : Dictionary = _view.lords[i]
+		var stats : Dictionary = _view.stats.lords[i]
+		var running : Array = _view.loans.filter(func(loan : Dictionary) -> bool: return loan.lord == i and loan.state in [Loan.LOOKING, Loan.PAYING])
+		var behind : int = running.filter(func(loan : Dictionary) -> bool: return loan.missed > 0).size()
+		var owed : float = running.reduce(func(sum : float, loan : Dictionary) -> float: return sum + loan.owed, 0.0)
+		rows.append([lord.name, lord.loan_fund, lord.loans_asked, stats.loans_given, _rate(stats.loan_rate) if stats.loans_given > 0 else "",
+				running.size(), behind, owed, lord.lent_in_all, lord.repaid_in_all, lord.interest_in_all, lord.lost_in_all, lord.defaults_in_all, lord.seized_in_all])
+	_lenders.fill(["Lord", "For loans", "Asked", "Given", "Loan rate", "Running", "Behind", "Owed", "Lent in all", "Repaid in all", "Interest in all",
+			"Lost in all", "Defaults in all", "Taken in all"], rows)
+
+
+##The running loans, those in trouble first, then the ones that have ended, the latest first.
+func _fill_loans() -> void:
+	var loans : Array = _view.loans.duplicate()
+	var urgency : Callable = func(loan : Dictionary) -> int: return loan.missed + 1 if loan.state in [Loan.LOOKING, Loan.PAYING] else 0
+	loans.sort_custom(func(a : Dictionary, b : Dictionary) -> bool:
+		if urgency.call(a) != urgency.call(b):
+			return urgency.call(a) > urgency.call(b)
+		return a.season > b.season if a.season != b.season else a.borrower < b.borrower)
+	var rows : Array = []
+	for loan : Dictionary in loans:
+		var agent : Dictionary = _view.agents[loan.borrower]
+		rows.append([loan.borrower, _view.towns[agent.town].name, _view.lords[loan.lord].name, Jobs.TOOLS[loan.job], _loan_status(loan), loan.season,
+				loan.amount, _rate(loan.rate), loan.payment, loan.owed, loan.arrears, loan.missed, loan.paid, loan.unspent, agent.coins])
+	_loan_list.fill(["Person", "Home", "Lord", "Loan for", "Status", "Since", "Borrowed", "Loan rate", "Payment", "Owed", "Arrears", "Missed", "Paid so far",
+			"Unspent", "Coins"], rows)
+
+
+func _loan_status(loan : Dictionary) -> String:
+	match loan.state:
+		Loan.LOOKING:
+			return "looking for iron"
+		Loan.PAYING:
+			return "paying" if loan.missed == 0 else "behind"
+		Loan.PAID:
+			return "paid off"
+		Loan.DEFAULTED:
+			return "defaulted"
+	return "gave it back"
+
+
+func _rate(rate : float) -> String:
+	return "%.1f%%" % (rate * 100.0)
+
+
 func _workplace(agent : Dictionary) -> String:
 	if agent.job == Jobs.MERCHANT:
 		var here : String = _view.towns[agent.place].name
 		return here if agent.destination == agent.place else "%s to %s" % [here, _view.towns[agent.destination].name]
+	if agent.place != agent.town:
+		return "away, in %s" % _view.towns[agent.place].name
 	if agent.workplace == Agent.NOWHERE:
 		return "nothing"
 	return Land.NAMES[_view.regions[agent.workplace / World.POINTS_PER_REGION].points[agent.workplace % World.POINTS_PER_REGION].kind]

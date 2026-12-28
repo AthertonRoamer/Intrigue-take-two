@@ -6,6 +6,7 @@ const NONE : int = -1
 
 const ALL : Array[int] = [FARMER, MINER, MERCHANT]
 const NAMES : Array[String] = ["farmer", "miner", "merchant"]
+const TOOLS : Array[String] = ["plow", "pick", "cart"]
 const GOOD : Array[int] = [Goods.GRAIN, Goods.IRON, NONE] #what each job produces
 const LAND : Array[Array] = [[Land.RICH_FIELD, Land.FIELD], [Land.RICH_MINE, Land.MINE], []] #the kinds it is done on, best first
 

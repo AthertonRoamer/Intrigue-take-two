@@ -13,6 +13,7 @@ const SEASONS : Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 @onready var _tabs : TabContainer = %Tabs
 @onready var _map_editor : MapEditor = %MapEditor
 @onready var _economy : EconomyTab = %Economy
+@onready var _equipment : EquipmentTab = %EquipmentTab
 @onready var _report : Label = %Report
 @onready var _status : Label = %Status
 @onready var _end_season : Button = %EndSeason
@@ -37,6 +38,7 @@ func _show_view(view : Dictionary) -> void:
 	_season.markup = "%s, year %d ({Season|season} %d)" % [SEASONS[(view.season - 1) % 4], (view.season - 1) / 4 + 1, view.season]
 	_summary.markup = "%s\n{Coffers}: %d coins\n{People}: %d, {Sentiment|sentiment} %d%%" % [lord.name, roundi(stats.coffers), stats.people, roundi(stats.sentiment * 100.0)]
 	_economy.show_view(view)
+	_equipment.show_view(view)
 	_report.text = "\n".join(view.report)
 	_map.show_view(view)
 	_details.show_view(view)
@@ -75,7 +77,7 @@ func _on_end_season_pressed() -> void:
 	if _view.map_editor != World.NOBODY:
 		current_match.start_game(_map_editor.land_of(_view))
 		return
-	current_match.end_season(_view.season, _economy.planned_orders())
+	current_match.end_season(_view.season, _economy.planned_orders() + _equipment.planned_orders())
 
 
 func _on_quit_pressed() -> void:

@@ -7,8 +7,9 @@ class_name Merchants
 static func travel(world : World) -> void:
 	for agent in world.agents:
 		if agent.destination != agent.place:
-			var distance : int = world.distance_between(world.towns[agent.place], world.towns[agent.destination])
-			agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - distance, 0)
+			if agent.job == Jobs.MERCHANT:
+				var distance : int = world.distance_between(world.towns[agent.place], world.towns[agent.destination])
+				agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - distance, 0)
 			agent.place = agent.destination
 
 
@@ -88,11 +89,12 @@ static func _buy(units : float, price : float, agent : Agent, good : int, origin
 	agent.cargo.origin = origin
 
 
-##Decides on the next trip, with this season's prices.
+##Decides on the next trip, with this season's prices. Everybody else goes home.
 static func plan(world : World) -> void:
 	var routes : Routes = Routes.new(world)
 	for agent in world.agents:
 		if agent.job != Jobs.MERCHANT:
+			agent.destination = agent.town
 			continue
 		var here : Town = world.towns[agent.place]
 		if not can_haul(agent):
