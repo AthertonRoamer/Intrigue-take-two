@@ -1,42 +1,51 @@
 class_name Trade
 
-##What people bid and ask at their town's market, and settling the deals.
+##What people, merchants and lords bid and ask at each town's market.
 
 
 static func run(world : World) -> void:
+	var visitors : Array[Array] = []
+	for town in world.towns:
+		visitors.append([])
 	for agent in world.agents:
 		agent.income = 0.0
-	for town in world.towns:
-		var people : Array[Agent] = world.residents(town)
-		for good in Goods.ALL: #grain first, so nobody spends their food money on equipment
-			_hold_market(town, good, people, world)
+		visitors[agent.place].append(agent)
+	var routes : Routes = Routes.new(world)
+	for good in Goods.ALL: #grain first, so nobody spends their food money on equipment
+		var results : Array[Dictionary] = []
+		for town in world.towns:
+			results.append(_hold_market(town, good, visitors[town.id], routes, world))
+		for town in world.towns: #only now, so nobody has heard this season's prices from another town
+			town.price[good] = results[town.id].price
+			town.traded[good] = results[town.id].traded
 
 
-static func _hold_market(town : Town, good : int, people : Array[Agent], world : World) -> void:
+static func _hold_market(town : Town, good : int, visitors : Array, routes : Routes, world : World) -> Dictionary:
 	var bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = []
-	for agent in people:
+	for agent : Agent in visitors:
+		var wanted : float
 		if good == Goods.GRAIN:
-			_order_grain(agent, bids, asks, world.settings)
+			wanted = _order_grain(agent, bids, asks, world.settings)
 		else:
-			_order_iron(agent, town, bids, asks, world.settings)
-	var result : Dictionary = Market.clear(bids, asks, town.price[good])
-	town.price[good] = result.price
-	town.traded[good] = result.traded
-	for bid in bids:
-		var buyer : Agent = world.agents[bid.agent]
-		buyer.stock[good] += bid.filled
-		buyer.coins = maxf(buyer.coins - bid.filled * result.price, 0.0) #(never below zero but for rounding)
-	for ask in asks:
-		var seller : Agent = world.agents[ask.agent]
-		seller.stock[good] = maxf(seller.stock[good] - ask.filled, 0.0)
-		seller.coins += ask.filled * result.price
-		seller.income += ask.filled * result.price
+			wanted = _order_iron(agent, town, bids, asks, routes, world)
+		if agent.cargo.amount > Market.DUST:
+			if agent.cargo.good == good:
+				Merchants.ask(agent, town, asks, routes, world)
+		elif Merchants.can_haul(agent):
+			var deal : Dictionary = routes.best_deal(town)
+			if deal.good == good and deal.margin > 0.0:
+				Merchants.bid(agent, town, wanted, bids, deal, world)
+	var lord : Lord = world.lord_of(town)
+	if lord.city == town.id:
+		_order_for_lord(lord, good, bids, asks)
+	return Market.clear(bids, asks, town.price[good])
 
 
 ##People buy the meals they lack and offer the ones they have, each for what it is worth to them. The meal they are about to eat is worth all their
 ##money. Every further one is worth a part of it, less the bigger their store is. So prices follow how much money and grain there is around.
-static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array[Market.Order], settings : GameSettings) -> void:
+##Returns the units bid for.
+static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array[Market.Order], settings : GameSettings) -> float:
 	var held : float = agent.stock[Goods.GRAIN] / settings.meal
 	var wanted : float = 0.0
 	for meal in maxi(ceili(held), settings.reserve_meals) + 1:
@@ -44,24 +53,62 @@ static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array
 		var have : float = clampf(held - meal, 0.0, 1.0) * settings.meal
 		var lack : float = settings.meal - have
 		if have > Market.DUST and meal > 0:
-			asks.append(Market.Order.new(agent.id, worth, have))
+			asks.append(Market.Order.new(worth, have, _sell.bind(agent, Goods.GRAIN)))
 		if lack > Market.DUST:
 			wanted += lack
 			var affordable : float = agent.coins / wanted #so the purse covers this meal and all before it
-			bids.append(Market.Order.new(agent.id, affordable if meal == 0 else minf(worth, affordable), lack))
+			bids.append(Market.Order.new(affordable if meal == 0 else minf(worth, affordable), lack, _buy.bind(agent, Goods.GRAIN)))
+	return wanted
 
 
 ##Only workers without equipment want iron, for at most what the equipment should earn them. Everybody else sells what they have.
-static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], asks : Array[Market.Order], settings : GameSettings) -> void:
+##Returns the units bid for.
+static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], asks : Array[Market.Order], routes : Routes, world : World) -> float:
+	var settings : GameSettings = world.settings
 	var needed : float = settings.tool_iron if agent.tool_life[agent.job] == 0 else 0.0
 	var spare : float = agent.stock[Goods.IRON] - needed
 	if spare < -Market.DUST:
-		var gain : float = Work.tool_gain(agent, settings) * town.price[Jobs.GOOD[agent.job]] / settings.tool_iron
+		var gain : float = Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
+				else Work.tool_gain(agent, settings) * town.price[Jobs.GOOD[agent.job]]
 		var spare_coins : float = maxf(agent.coins - town.price[Goods.GRAIN] * settings.meal, 0.0) #keeps the next meal's money
-		bids.append(Market.Order.new(agent.id, minf(gain, spare_coins / -spare), -spare))
+		bids.append(Market.Order.new(maxf(minf(gain / settings.tool_iron, spare_coins / -spare), 0.0), -spare, _buy.bind(agent, Goods.IRON)))
+		return -spare
 	var batch : int = 0
 	while spare > Market.DUST:
 		var amount : float = minf(spare, settings.tool_iron)
-		asks.append(Market.Order.new(agent.id, town.price[Goods.IRON] * pow(settings.patience, batch), amount))
+		asks.append(Market.Order.new(town.price[Goods.IRON] * pow(settings.patience, batch), amount, _sell.bind(agent, Goods.IRON)))
 		spare -= amount
 		batch += 1
+	return 0.0
+
+
+static func _buy(units : float, price : float, agent : Agent, good : int) -> void:
+	agent.stock[good] += units
+	agent.coins = maxf(agent.coins - units * price, 0.0) #(never below zero but for rounding)
+
+
+static func _sell(units : float, price : float, agent : Agent, good : int) -> void:
+	agent.stock[good] = maxf(agent.stock[good] - units, 0.0)
+	agent.coins += units * price
+	agent.income += units * price
+
+
+##The lord's standing order, as far as his coffers or his stockpile go.
+static func _order_for_lord(lord : Lord, good : int, bids : Array[Market.Order], asks : Array[Market.Order]) -> void:
+	var limit : float = lord.trade_limit[good]
+	var amount : float = lord.trade_amount[good]
+	if amount > 0.0 and limit > 0.0:
+		amount = minf(amount, lord.coffers / limit)
+		if amount > Market.DUST:
+			bids.append(Market.Order.new(limit, amount, _trade_for_lord.bind(lord, good, 1.0)))
+	elif amount < 0.0:
+		amount = minf(-amount, lord.stockpile[good])
+		if amount > Market.DUST:
+			asks.append(Market.Order.new(limit, amount, _trade_for_lord.bind(lord, good, -1.0)))
+
+
+##direction: 1 when the lord buys, -1 when he sells.
+static func _trade_for_lord(units : float, price : float, lord : Lord, good : int, direction : float) -> void:
+	lord.stockpile[good] = maxf(lord.stockpile[good] + units * direction, 0.0)
+	lord.coffers = maxf(lord.coffers - units * price * direction, 0.0)
+	lord.trade_income -= units * price * direction

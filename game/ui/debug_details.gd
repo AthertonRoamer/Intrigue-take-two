@@ -62,8 +62,19 @@ func _describe_region() -> String:
 func _fill_lords(table : StatsTable) -> void:
 	var rows : Array = []
 	for lord in _view.lords.size():
-		rows.append([_view.lords[lord].name] + _lord_cells(_view.stats.lords[lord]))
-	table.fill(["Lord"] + _lord_columns(), rows)
+		rows.append([_view.lords[lord].name] + _lord_cells(_view.stats.lords[lord]) + _policy_cells(_view.lords[lord]))
+	table.fill(["Lord"] + _lord_columns() + _per_good("%s tariff") + _per_good("%s order"), rows)
+
+
+func _policy_cells(lord : Dictionary) -> Array:
+	var orders : Array = Goods.ALL.map(func(good : int) -> String:
+		var amount : float = lord.trade_amount[good]
+		return "none" if amount == 0.0 else "%s %d at %d" % ["buy" if amount > 0.0 else "sell", absf(amount), lord.trade_limit[good]])
+	return lord.tariff.map(_percent) + orders
+
+
+func _per_good(title : String) -> Array:
+	return Goods.NAMES.map(func(good_name : String) -> String: return title % good_name.capitalize())
 
 
 func _fill_history(table : StatsTable) -> void:
@@ -75,11 +86,12 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Regions", "Fields"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
-	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.regions, stats.fields] + _people_cells(stats)
+	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + stats.stockpile + stats.imports \
+			+ [stats.regions, stats.fields] + _people_cells(stats)
 
 
 func _fill_towns(table : StatsTable) -> void:
@@ -94,28 +106,33 @@ func _fill_towns(table : StatsTable) -> void:
 
 
 func _people_columns() -> Array:
-	return ["People", "Farmers", "Miners", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
+	return ["People", "Farmers", "Miners", "Merchants", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
 
 
 func _people_cells(stats : Dictionary) -> Array:
-	return [stats.people, stats.farmers, stats.miners, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth, stats.grain, stats.iron]
+	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
+			stats.grain, stats.iron]
 
 
 func _fill_people(table : StatsTable) -> void:
 	var rows : Array = []
 	for i in _view.agents.size():
 		var agent : Dictionary = _view.agents[i]
-		rows.append([i, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent.workplace), agent.coins, agent.income,
-				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], _percent(agent.skill[Jobs.FARMER]), _percent(agent.skill[Jobs.MINER]),
-				agent.tool_life[Jobs.FARMER], agent.tool_life[Jobs.MINER], _percent(agent.sentiment), _percent(agent.hunger)])
-	table.fill(["Person", "Town", "Job", "Works on", "Coins", "Earned", "Grain", "Iron", "Farming", "Mining", "Plow life", "Pick life",
-			"Sentiment", "Hunger"], rows)
+		var cargo : String = "%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]] if agent.cargo > 0.0 else ""
+		rows.append([i, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), cargo, agent.coins, agent.income,
+				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON]] + agent.skill.map(_percent) + agent.tool_life
+				+ [_percent(agent.sentiment), _percent(agent.hunger)])
+	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "Farming", "Mining", "Trading",
+			"Plow life", "Pick life", "Cart life", "Sentiment", "Hunger"], rows)
 
 
-func _workplace(point : int) -> String:
-	if point == Agent.NOWHERE:
+func _workplace(agent : Dictionary) -> String:
+	if agent.job == Jobs.MERCHANT:
+		var here : String = _view.towns[agent.place].name
+		return here if agent.destination == agent.place else "%s to %s" % [here, _view.towns[agent.destination].name]
+	if agent.workplace == Agent.NOWHERE:
 		return "nothing"
-	return Land.NAMES[_view.regions[point / World.POINTS_PER_REGION].points[point % World.POINTS_PER_REGION].kind]
+	return Land.NAMES[_view.regions[agent.workplace / World.POINTS_PER_REGION].points[agent.workplace % World.POINTS_PER_REGION].kind]
 
 
 func _percent(share : float) -> String:

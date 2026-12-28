@@ -6,22 +6,26 @@ const DUST : float = 0.000001 #quantities below this are rounding errors
 
 
 class Order:
-	var agent : int
 	var limit : float #the most a buyer pays, or the least a seller takes, for one unit
 	var quantity : float
+	var settle : Callable #called with the units traded and their price, if there were any
 	var filled : float = 0.0
+	var number : int = 0 #decides between equal limits
 
-	func _init(by_agent : int, at_limit : float, of_quantity : float) -> void:
-		agent = by_agent
+	func _init(at_limit : float, of_quantity : float, on_trade : Callable = Callable()) -> void:
 		limit = at_limit
 		quantity = of_quantity
+		settle = on_trade
 
 
-##Fills the orders and returns {price, traded}. An order counts as that many single units, so a partly filled one is both the last matched and the
-##first unmatched. Without a trade, the price is what buyers and sellers left alone would point to, and last_price if there were none.
+##Fills and settles the orders, and returns {price, traded}. An order counts as that many single units, so a partly filled one is both the last
+##matched and the first unmatched. Without a trade, the price is what buyers and sellers left alone would point to, and last_price if there were none.
 static func clear(bids : Array[Order], asks : Array[Order], last_price : float) -> Dictionary:
-	bids.sort_custom(func(a : Order, b : Order) -> bool: return a.limit > b.limit if a.limit != b.limit else a.agent < b.agent)
-	asks.sort_custom(func(a : Order, b : Order) -> bool: return a.limit < b.limit if a.limit != b.limit else a.agent < b.agent)
+	for orders : Array[Order] in [bids, asks]:
+		for i in orders.size():
+			orders[i].number = i
+	bids.sort_custom(func(a : Order, b : Order) -> bool: return a.limit > b.limit if a.limit != b.limit else a.number < b.number)
+	asks.sort_custom(func(a : Order, b : Order) -> bool: return a.limit < b.limit if a.limit != b.limit else a.number < b.number)
 
 	var traded : float = 0.0
 	var last_bid : float = INF
@@ -51,4 +55,9 @@ static func clear(bids : Array[Order], asks : Array[Order], last_price : float) 
 		price = lowest
 	elif is_finite(highest):
 		price = highest
+
+	for orders : Array[Order] in [bids, asks]:
+		for order in orders:
+			if order.filled > 0.0 and order.settle.is_valid():
+				order.settle.call(order.filled, price)
 	return {"price": price, "traded": traded}

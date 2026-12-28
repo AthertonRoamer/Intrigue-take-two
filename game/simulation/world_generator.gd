@@ -49,6 +49,7 @@ static func _settle_lord(lord_name : String, world : World) -> void:
 	for y in settings.home_size:
 		for x in settings.home_size:
 			world.region_lord[world.region_at(corner + Vector2i(x, y))] = lord.id
+	lord.city = world.towns.size()
 	_found_town(corner + Vector2i.ONE * (settings.home_size / 2), true, world)
 	for cell in VILLAGE_CELLS:
 		_found_town(corner + Vector2i((cell * (settings.home_size - 1)).round()), false, world)
@@ -87,6 +88,8 @@ static func _populate(town : Town, world : World) -> void:
 		var agent : Agent = Agent.new()
 		agent.id = world.agents.size()
 		agent.town = town.id
+		agent.place = town.id
+		agent.destination = town.id
 		agent.coins = settings.starting_coins
 		agent.stock[Goods.GRAIN] = settings.starting_meals * settings.meal
 		agent.job = Jobs.MINER if i < people * settings.starting_miners else Jobs.FARMER

@@ -4,7 +4,7 @@ extends TestCase
 func _orders(limits : Array, quantity : float = 1.0) -> Array[Market.Order]:
 	var orders : Array[Market.Order] = []
 	for limit : float in limits:
-		orders.append(Market.Order.new(orders.size(), limit, quantity))
+		orders.append(Market.Order.new(limit, quantity))
 	return orders
 
 
@@ -39,8 +39,8 @@ func test_random_markets_suit_everybody() -> void:
 		var bids : Array[Market.Order] = []
 		var asks : Array[Market.Order] = []
 		for i in random.randi_range(1, 12):
-			bids.append(Market.Order.new(i, random.randf_range(0.0, 10.0), random.randf_range(0.1, 3.0)))
-			asks.append(Market.Order.new(i, random.randf_range(0.0, 10.0), random.randf_range(0.1, 3.0)))
+			bids.append(Market.Order.new(random.randf_range(0.0, 10.0), random.randf_range(0.1, 3.0)))
+			asks.append(Market.Order.new(random.randf_range(0.0, 10.0), random.randf_range(0.1, 3.0)))
 		var result : Dictionary = Market.clear(bids, asks, 5.0)
 		var bought : float = 0.0
 		var sold : float = 0.0

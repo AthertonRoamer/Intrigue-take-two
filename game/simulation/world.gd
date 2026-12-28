@@ -52,6 +52,10 @@ func points_in_reach(town : Town) -> Array[int]:
 	return found
 
 
+func distance_between(a : Town, b : Town) -> int:
+	return _distance(cell_of(a.region), cell_of(b.region))
+
+
 ##The first point of a kind with room for another worker, or Agent.NOWHERE.
 func free_point(among : Array[int], kind : int) -> int:
 	for point in among:

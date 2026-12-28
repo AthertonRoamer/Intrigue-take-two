@@ -1,0 +1,91 @@
+class_name Merchants
+
+##Hauling goods between towns. A merchant sells his cargo where he is, buys the next one there, and is in another town a season later.
+
+
+##Everybody arrives where they were heading.
+static func travel(world : World) -> void:
+	for agent in world.agents:
+		if agent.destination != agent.place:
+			var distance : int = world.distance_between(world.towns[agent.place], world.towns[agent.destination])
+			agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - distance, 0)
+			agent.place = agent.destination
+
+
+static func can_haul(agent : Agent) -> bool:
+	return agent.job == Jobs.MERCHANT and agent.tool_life[Jobs.MERCHANT] > 0
+
+
+static func load_size(skill : float, settings : GameSettings) -> float:
+	return settings.cart_load * lerpf(settings.untrained_output, 1.0, skill)
+
+
+##Coins the job should bring in over the coming seasons. Every other trip is counted as an empty one back.
+static func prospects(agent : Agent, routes : Routes, world : World) -> float:
+	var skill : float = agent.skill[Jobs.MERCHANT]
+	var earned : float = 0.0
+	for season in world.settings.planning_seasons:
+		earned += routes.trip_profit(world.towns[agent.town], load_size(skill, world.settings), agent.job == Jobs.MERCHANT) / 2.0
+		skill += (1.0 - skill) * world.settings.skill_gain
+	return earned
+
+
+##What a new cart should earn its owner.
+static func cart_gain(agent : Agent, routes : Routes, world : World) -> float:
+	var haul : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
+	return routes.trip_profit(world.towns[agent.town], haul, true) * world.settings.planning_seasons / 2.0
+
+
+##Offers the cargo, for no less than it should fetch elsewhere next season.
+static func ask(agent : Agent, town : Town, asks : Array[Market.Order], routes : Routes, world : World) -> void:
+	var kept : float = 1.0 - routes.tariff(town, agent.cargo.good, agent.cargo.origin)
+	if kept <= 0.0:
+		return
+	var elsewhere : float = routes.best_sale(town, agent.cargo.good, agent.cargo.origin).value * world.settings.patience if can_haul(agent) else 0.0
+	asks.append(Market.Order.new(elsewhere / kept, agent.cargo.amount, _sell.bind(agent, world.lord_of(town), kept)))
+
+
+static func _sell(units : float, price : float, agent : Agent, lord : Lord, kept : float) -> void:
+	var proceeds : float = units * price * kept
+	agent.cargo.amount = maxf(agent.cargo.amount - units, 0.0)
+	agent.coins += proceeds
+	agent.income += proceeds - units * agent.cargo.unit_cost
+	lord.tariff_income += units * price - proceeds
+	lord.coffers += units * price - proceeds
+	if agent.cargo.origin != lord.id:
+		lord.imports[agent.cargo.good] += units
+
+
+##Bids for a cartload of the best deal's good. wanted is what the merchant already bids for in this market, which his coins have to cover too.
+static func bid(agent : Agent, town : Town, wanted : float, bids : Array[Market.Order], deal : Dictionary, world : World) -> void:
+	var units : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
+	bids.append(Market.Order.new(minf(deal.value, agent.coins / (wanted + units)), units, _buy.bind(agent, deal.good, world.region_lord[town.region])))
+
+
+static func _buy(units : float, price : float, agent : Agent, good : int, origin : int) -> void:
+	agent.coins = maxf(agent.coins - units * price, 0.0)
+	agent.cargo.good = good
+	agent.cargo.amount = units
+	agent.cargo.unit_cost = price
+	agent.cargo.origin = origin
+
+
+##Decides on the next trip, with this season's prices.
+static func plan(world : World) -> void:
+	var routes : Routes = Routes.new(world)
+	for agent in world.agents:
+		if not can_haul(agent):
+			continue
+		var here : Town = world.towns[agent.place]
+		if agent.cargo.amount > Market.DUST:
+			agent.destination = routes.best_sale(here, agent.cargo.good, agent.cargo.origin).to
+		else:
+			agent.destination = routes.best_start(here, load_size(agent.skill[Jobs.MERCHANT], world.settings))
+
+
+##Somebody who gives up hauling is back home, with what was left of the cargo.
+static func retire(agent : Agent) -> void:
+	agent.place = agent.town
+	agent.destination = agent.town
+	agent.stock[agent.cargo.good] += agent.cargo.amount
+	agent.cargo = Agent.Cargo.new()

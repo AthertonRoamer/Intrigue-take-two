@@ -9,7 +9,8 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 		"season": world.season,
 		"you": lord_id,
 		"size": world.size,
-		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate}),
+		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate, "city": lord.city,
+				"tariff": lord.tariff, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit}),
 		"regions": range(world.region_lord.size()).map(func(region : int) -> Dictionary: return _region(world, region)),
 		"towns": world.towns.map(func(town : Town) -> Dictionary: return {"name": town.name, "region": town.region, "is_city": town.is_city,
 				"lord": world.region_lord[town.region], "price": town.price, "traded": town.traded}),
@@ -27,5 +28,6 @@ static func _region(world : World, region : int) -> Dictionary:
 
 
 static func _agent(agent : Agent) -> Dictionary:
-	return {"town": agent.town, "job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
+	return {"town": agent.town, "place": agent.place, "destination": agent.destination, "cargo_good": agent.cargo.good, "cargo": agent.cargo.amount,
+			"job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
 			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income}

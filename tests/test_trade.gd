@@ -1,0 +1,147 @@
+extends TestCase
+
+const FAR_TOWN : int = 5 #Bo's city, in a world of two lords
+
+
+##A merchant with a cart in Ada's city, who buys first in a world with the given iron prices at home and in Bo's city.
+func _make_merchant(world : World, iron_here : float, iron_there : float) -> Agent:
+	for town in world.towns:
+		town.price = [5.0, iron_here]
+		town.traded = [50.0, 50.0]
+	world.towns[FAR_TOWN].price[Goods.IRON] = iron_there
+	var agent : Agent = world.agents[0]
+	world.move_worker(agent, Agent.NOWHERE)
+	agent.job = Jobs.MERCHANT
+	agent.coins = 500.0
+	agent.tool_life[Jobs.MERCHANT] = 20
+	return agent
+
+
+func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 4.0, 60.0)
+	for miner in world.residents(world.towns[0]):
+		miner.stock[Goods.IRON] = 5.0
+	agent.stock[Goods.IRON] = 0.0
+	Trade.run(world)
+	check(agent.cargo.amount > 1.0 and agent.cargo.good == Goods.IRON, "bought %s" % agent.cargo.amount)
+	check_equal(agent.cargo.origin, 0, "bought in Ada's land")
+	world.towns[FAR_TOWN].price[Goods.IRON] = 60.0
+	Merchants.plan(world)
+	check_equal(agent.destination, FAR_TOWN, "destination")
+	check_equal(agent.place, 0, "still in the first town")
+	Merchants.travel(world)
+	check_equal(agent.place, FAR_TOWN, "arrives next season")
+	check_equal(agent.tool_life[Jobs.MERCHANT], 15, "the cart wears by the regions crossed")
+
+
+func test_prices_can_ruin_a_trip() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 4.0, 4.0)
+	agent.place = FAR_TOWN
+	agent.cargo.good = Goods.IRON
+	agent.cargo.amount = 5.0
+	agent.cargo.unit_cost = 90.0
+	agent.tool_life[Jobs.MERCHANT] = 0 #can't take it anywhere else
+	world.lords[1].trade_amount[Goods.IRON] = 50.0
+	world.lords[1].trade_limit[Goods.IRON] = 8.0
+	world.lords[1].coffers = 1000.0
+	Trade.run(world)
+	check_near(agent.cargo.amount, 0.0, "cargo left")
+	check(agent.income < 0.0, "income is %s" % agent.income)
+
+
+func test_tariff_goes_to_the_lord_on_foreign_goods_only() -> void:
+	for origin in [0, 1]:
+		var world : World = make_world()
+		var agent : Agent = _make_merchant(world, 4.0, 4.0)
+		agent.tool_life[Jobs.MERCHANT] = 0
+		agent.place = FAR_TOWN
+		agent.cargo.good = Goods.IRON
+		agent.cargo.amount = 5.0
+		agent.cargo.origin = origin
+		var bo : Lord = world.lords[1]
+		bo.tariff[Goods.IRON] = 0.5
+		bo.trade_amount[Goods.IRON] = 50.0
+		bo.trade_limit[Goods.IRON] = 8.0
+		bo.coffers = 1000.0
+		Trade.run(world)
+		var price : float = world.towns[FAR_TOWN].price[Goods.IRON]
+		if origin == 0:
+			check_near(bo.tariff_income, 2.5 * price, "tariff on foreign iron", 0.01)
+			check_near(bo.imports[Goods.IRON], 5.0, "imports")
+		else:
+			check_near(bo.tariff_income, 0.0, "tariff on his own iron")
+			check_near(bo.imports[Goods.IRON], 0.0, "imports of his own iron")
+
+
+func test_full_tariff_shuts_foreign_goods_out() -> void:
+	var world : World = make_world()
+	for i in 30:
+		Simulation.advance(world, {0: [Orders.set_tariff(Goods.GRAIN, 1.0), Orders.set_tariff(Goods.IRON, 1.0)]})
+		check_equal(world.lords[0].imports, [0.0, 0.0] as Array[float], "imports in season %d" % (i + 1))
+
+
+func test_lands_with_different_strengths_trade_and_tariffs_cut_it() -> void:
+	var free : float = 0.0
+	var taxed : float = 0.0
+	for game_seed in 4:
+		free += _iron_imports(game_seed, 0.0)
+		taxed += _iron_imports(game_seed, 0.5)
+	check(free > 100.0, "only %d iron came in" % free)
+	check(taxed < free * 0.8, "%d with a tariff, %d without" % [taxed, free])
+
+
+func _iron_imports(game_seed : int, tariff : float) -> float:
+	var world : World = make_world(["Ada", "Bo"], game_seed)
+	var imports : float = 0.0
+	for i in 40:
+		Simulation.advance(world, {0: [Orders.set_tariff(Goods.IRON, tariff)], 1: [Orders.set_tariff(Goods.IRON, tariff)]})
+		imports += world.lords[0].imports[Goods.IRON] + world.lords[1].imports[Goods.IRON]
+	return imports
+
+
+func test_lord_buys_every_season_then_sells_until_the_store_is_empty() -> void:
+	var world : World = make_world(["Ada"])
+	var ada : Lord = world.lords[0]
+	play(world, 5, 0.3)
+	Simulation.advance(world, {0: [Orders.set_trade(Goods.GRAIN, 15.0, 30.0)]})
+	var first : float = ada.stockpile[Goods.GRAIN]
+	check_near(first, 15.0, "bought", 0.01)
+	check(ada.trade_income < 0.0, "buying costs coins")
+	Simulation.advance(world, {})
+	check_near(ada.stockpile[Goods.GRAIN], 30.0, "the order stands", 0.01)
+	for i in 3:
+		Simulation.advance(world, {0: [Orders.set_trade(Goods.GRAIN, -20.0, 0.0)]})
+		check(i == 2 or ada.trade_income > 0.0, "selling brings coins")
+	check_near(ada.stockpile[Goods.GRAIN], 0.0, "store")
+
+
+func test_lord_never_spends_more_than_the_coffers() -> void:
+	var world : World = make_world(["Ada"])
+	var before : float = total_coins(world)
+	for i in 30:
+		Simulation.advance(world, {0: [Orders.set_trade(Goods.GRAIN, 10000.0, 50.0), Orders.set_trade(Goods.IRON, 10000.0, 50.0)]})
+		check(world.lords[0].coffers >= 0.0, "coffers")
+	check_near(total_coins(world), before, "coins", 0.01)
+
+
+func test_steady_buying_keeps_miners_at_work() -> void:
+	var with_orders : World = make_world(["Ada"], 2)
+	var without : World = make_world(["Ada"], 2)
+	Simulation.advance(with_orders, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
+	play(with_orders, 24, 0.2)
+	play(without, 25, 0.2)
+	check(with_orders.history[-1].lords[0].miners > without.history[-1].lords[0].miners, "miners")
+
+
+func test_merchants_stay_a_minority() -> void:
+	for game_seed in 4:
+		var world : World = make_world(["Ada", "Bo"], game_seed)
+		play(world, 40, 0.2)
+		for season in world.history:
+			for stats : Dictionary in season.lords:
+				if stats.merchants > stats.people * 0.25:
+					check(false, "%d merchants with seed %d" % [stats.merchants, game_seed])
+					return
+	check(true, "")

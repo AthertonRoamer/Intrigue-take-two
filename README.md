@@ -1,7 +1,7 @@
 # Intrigue-take-two
 A second attempt to make intrigue
 
-The design is in `game_design_docs`. Built so far: step 1 of its build order (map, market, farming and mining, tax, end of season).
+The design is in `game_design_docs`. Built so far: steps 1 and 2 of its build order (map, market, farming, mining, tax, merchants, tariffs, and the lord buying, storing and selling goods).
 
 ## Running it
 

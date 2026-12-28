@@ -7,12 +7,15 @@ class_name Simulation
 static func advance(world : World, orders : Dictionary) -> void:
 	var before : Dictionary = Stats.collect(world)
 	for lord in world.lords:
+		lord.start_season()
 		for order in orders.get(lord.id, []):
 			Orders.apply(order, lord)
+	Merchants.travel(world)
 	Work.choose(world)
 	Work.produce(world)
 	Trade.run(world)
 	_make_tools(world)
+	Merchants.plan(world)
 	_eat(world)
 	_collect_taxes(world)
 	_update_sentiment(world)
@@ -26,7 +29,7 @@ static func _make_tools(world : World) -> void:
 	for agent in world.agents:
 		if agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] >= world.settings.tool_iron - Market.DUST:
 			agent.stock[Goods.IRON] = maxf(agent.stock[Goods.IRON] - world.settings.tool_iron, 0.0)
-			agent.tool_life[agent.job] = world.settings.tool_seasons
+			agent.tool_life[agent.job] = Jobs.tool_life(agent.job, world.settings)
 
 
 static func _eat(world : World) -> void:
@@ -36,13 +39,11 @@ static func _eat(world : World) -> void:
 		agent.hunger = 1.0 - eaten / world.settings.meal
 
 
-##A share of what people earned at the market, or less if they are unhappy.
+##A share of what people earned at the market after costs, or less if they are unhappy.
 static func _collect_taxes(world : World) -> void:
-	for lord in world.lords:
-		lord.tax_income = 0.0
 	for agent in world.agents:
 		var lord : Lord = world.lord_of(world.towns[agent.town])
-		var tax : float = minf(agent.income * lord.tax_rate * agent.willingness(world.settings.unhappy_pay), agent.coins)
+		var tax : float = minf(maxf(agent.income, 0.0) * lord.tax_rate * agent.willingness(world.settings.unhappy_pay), agent.coins)
 		agent.coins -= tax
 		lord.coffers += tax
 		lord.tax_income += tax

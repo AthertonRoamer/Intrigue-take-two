@@ -20,6 +20,7 @@ func fill(headers : Array, rows : Array) -> void:
 	for column in headers.size():
 		set_column_title(column, headers[column])
 		set_column_custom_minimum_width(column, COLUMN_WIDTH)
+		set_column_clip_content(column, false) #longer texts widen their column
 	var root : TreeItem = create_item()
 	for row : Array in rows:
 		var item : TreeItem = create_item(root)

@@ -10,6 +10,14 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	var now : Dictionary = after.lords[lord.id]
 	var lines : Array[String] = []
 	lines.append("%d coins of tax came in." % roundi(now.tax_income))
+	if now.tariff_income >= 0.5:
+		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
+	for good in Goods.ALL:
+		var stored : int = roundi(now.stockpile[good] - was.stockpile[good])
+		if stored != 0:
+			lines.append("You %s %d %s, and have %d in store." % ["bought" if stored > 0 else "sold", absi(stored), Goods.NAMES[good], roundi(now.stockpile[good])])
+		if now.imports[good] >= 0.5:
+			lines.append("%d %s was sold to your people from abroad." % [roundi(now.imports[good]), Goods.NAMES[good]])
 	if now.hungry > 0:
 		lines.append("%s went hungry." % _people(now.hungry))
 	var mood : int = roundi((now.sentiment - was.sentiment) * 100.0)
@@ -25,11 +33,11 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 
 
 static func _write_town(town : Town, was : Dictionary, now : Dictionary, lines : Array[String]) -> void:
-	var to_mines : int = now.miners - was.miners #(there are only two jobs, so whoever leaves one takes the other)
-	if to_mines > 0:
-		lines.append("%s: %s left farming for the mines." % [town.name, _people(to_mines)])
-	elif to_mines < 0:
-		lines.append("%s: %s left the mines for farming." % [town.name, _people(-to_mines)])
+	for job in Jobs.ALL:
+		var key : String = Jobs.NAMES[job] + "s"
+		var change : int = now[key] - was[key]
+		if change != 0:
+			lines.append("%s: %d %s %s." % [town.name, absi(change), "more" if change > 0 else "fewer", key if absi(change) > 1 else Jobs.NAMES[job]])
 	for good in Goods.ALL:
 		var change : float = now.price[good] - was.price[good]
 		if absf(change) >= SMALLEST_PRICE_CHANGE:

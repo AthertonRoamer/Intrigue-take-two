@@ -21,6 +21,10 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.coffers = lord.coffers
 	stats.tax_rate = lord.tax_rate
 	stats.tax_income = lord.tax_income
+	stats.tariff_income = lord.tariff_income
+	stats.trade_income = lord.trade_income
+	stats.stockpile = lord.stockpile.duplicate()
+	stats.imports = lord.imports.duplicate()
 	stats.regions = world.region_lord.count(lord.id)
 	stats.fields = 0
 	for point in world.points.size():
@@ -30,11 +34,12 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 
 
 static func _of_people(people : Array[Agent]) -> Dictionary:
-	var stats : Dictionary = {"people": people.size(), "farmers": 0, "miners": 0, "equipped": 0, "hungry": 0,
+	var stats : Dictionary = {"people": people.size(), "farmers": 0, "miners": 0, "merchants": 0, "equipped": 0, "hungry": 0,
 			"sentiment": 0.0, "wealth": 0.0, "grain": 0.0, "iron": 0.0}
 	for agent in people:
 		stats.farmers += int(agent.job == Jobs.FARMER)
 		stats.miners += int(agent.job == Jobs.MINER)
+		stats.merchants += int(agent.job == Jobs.MERCHANT)
 		stats.equipped += int(agent.tool_life[agent.job] > 0)
 		stats.hungry += int(agent.hunger > 0.01)
 		stats.sentiment += agent.sentiment / people.size()

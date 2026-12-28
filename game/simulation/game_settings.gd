@@ -9,8 +9,8 @@ extends Resource
 @export var village_people : int = 25
 @export var city_points : int = 4 #location points the buildings of a city cover
 @export var village_points : int = 1
-@export var city_mines : Vector2i = Vector2i(4, 6) #fewest and most mine points in the city's region
-@export var village_mines : Vector2i = Vector2i(1, 2)
+@export var city_mines : Vector2i = Vector2i(2, 8) #fewest and most mine points in the city's region
+@export var village_mines : Vector2i = Vector2i(0, 3)
 @export var town_fields : int = 6 #field points in the region of each town
 @export var field_share : float = 0.15 #share of the open country that starts as field
 @export var forest_share : float = 0.35 #the rest is pasture
@@ -25,7 +25,7 @@ extends Resource
 @export var starting_coins : float = 40.0
 @export var starting_meals : float = 3.0
 @export var starting_skill : Vector2 = Vector2(0.4, 0.8) #lowest and highest, in the job a person starts with
-@export var starting_miners : float = 0.3 #share of the people
+@export var starting_miners : float = 0.3 #share of the people (nobody starts as a merchant)
 @export var meal : float = 1.0 #grain one person eats a season
 @export var skill_gain : float = 0.2 #share of what is left to learn, for each season of work
 @export var skill_loss : float = 0.03 #for each season without practice
@@ -39,6 +39,12 @@ extends Resource
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
 @export var tool_iron : float = 3.0 #iron it takes to equip one worker
 @export var tool_seasons : int = 8 #seasons of work before equipment wears out
+
+@export_group("Merchants")
+@export var cart_load : float = 10.0 #units a master merchant hauls
+@export var cart_regions : int = 24 #regions a cart crosses before it is worn out
+
+@export var import_share : float = 0.5 #share of a town's sales that merchants think they can supply
 
 @export_group("Market")
 @export var starting_grain_price : float = 10.0

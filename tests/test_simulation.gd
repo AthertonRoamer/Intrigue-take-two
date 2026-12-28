@@ -94,3 +94,13 @@ func test_history_and_reports_cover_every_lord() -> void:
 	check_equal(world.history.size(), 3, "seasons in the history")
 	check_equal(world.history[0].lords.size(), 2, "lords in the history")
 	check(world.reports.all(func(report : Array) -> bool: return not report.is_empty()), "a lord has no report")
+
+
+func test_tools_and_carts_come_from_iron() -> void:
+	var world : World = make_world(["Ada"])
+	var miner : Agent = world.agents[0]
+	miner.tool_life[Jobs.MINER] = 0
+	miner.stock[Goods.IRON] = world.settings.tool_iron
+	Simulation._make_tools(world)
+	check_equal(miner.tool_life[Jobs.MINER], world.settings.tool_seasons, "pick life")
+	check_near(miner.stock[Goods.IRON], 0.0, "iron left")

@@ -5,16 +5,27 @@ class_name Agent
 const NOWHERE : int = -1
 
 var id : int
-var town : int
+var town : int #where they live
+var place : int #the town they are in: merchants travel
+var destination : int #the town they will be in next season
 var job : int = Jobs.FARMER
 var workplace : int = NOWHERE #a location point of the world
 var coins : float
 var stock : Array[float] = [0.0, 0.0] #by good
-var skill : Array[float] = [0.0, 0.0] #by job, 0 to 1
-var tool_life : Array[int] = [0, 0] #by job: seasons of work left in the equipment
+var skill : Array[float] = [0.0, 0.0, 0.0] #by job, 0 to 1
+var tool_life : Array[int] = [0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
+var cargo : Cargo = Cargo.new()
 var sentiment : float = 1.0
-var income : float = 0.0 #coins earned at the last market
+var income : float = 0.0 #coins earned at the last market, after costs
 var hunger : float = 0.0 #share of the last meal that was missing
+
+
+##Goods a merchant carries to sell.
+class Cargo:
+	var good : int = Goods.GRAIN
+	var amount : float = 0.0
+	var unit_cost : float = 0.0 #what was paid for it
+	var origin : int = World.NOBODY #the lord in whose land it was bought
 
 
 ##How hard somebody works, or how much of their tax they pay: full when happy, down to the given share when not.

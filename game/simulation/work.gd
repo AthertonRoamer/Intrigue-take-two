@@ -5,11 +5,12 @@ class_name Work
 
 ##Everybody without a place to work, and a few others by chance, takes the job that should pay best.
 static func choose(world : World) -> void:
+	var routes : Routes = Routes.new(world)
 	var reach : Array = world.towns.map(func(town : Town) -> Array[int]: return world.points_in_reach(town))
 	for agent in world.agents:
 		var reconsiders : bool = world.random.randf() < world.settings.reconsider_chance
-		if reconsiders or not _has_work(agent, world):
-			_take_best_job(agent, reach[agent.town], world)
+		if reconsiders and agent.cargo.amount <= Market.DUST or not _has_work(agent, world): #(nobody abandons a cargo on the road)
+			_take_best_job(agent, reach[agent.town], routes, world)
 
 
 static func produce(world : World) -> void:
@@ -41,7 +42,9 @@ static func tool_gain(agent : Agent, settings : GameSettings) -> float:
 
 
 ##Coins a job should bring in over the coming seasons, training and equipment included.
-static func prospects(agent : Agent, job : int, point : int, world : World) -> float:
+static func prospects(agent : Agent, job : int, point : int, routes : Routes, world : World) -> float:
+	if job == Jobs.MERCHANT:
+		return Merchants.prospects(agent, routes, world)
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
 	var made_bare : float = 0.0
@@ -57,24 +60,29 @@ static func prospects(agent : Agent, job : int, point : int, world : World) -> f
 	return maxf(made_bare * price, made_equipped * price - tool_cost)
 
 
-static func _take_best_job(agent : Agent, reach : Array[int], world : World) -> void:
+static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, world : World) -> void:
 	var best_job : int = agent.job
 	var best_point : int = Agent.NOWHERE
 	var best_prospects : float = -INF
 	for job in Jobs.ALL:
 		var point : int = agent.workplace if job == agent.job and _has_work(agent, world) else _find_place(job, reach, world)
-		if point == Agent.NOWHERE:
+		if point == Agent.NOWHERE and Jobs.LAND[job] != Jobs.NONE:
 			continue
-		var job_prospects : float = prospects(agent, job, point, world)
+		var job_prospects : float = prospects(agent, job, point, routes, world)
 		if job_prospects > best_prospects:
 			best_job = job
 			best_point = point
 			best_prospects = job_prospects
+	if agent.job == Jobs.MERCHANT and best_job != Jobs.MERCHANT:
+		Merchants.retire(agent)
+	routes.count_merchant(world.towns[agent.town], int(best_job == Jobs.MERCHANT) - int(agent.job == Jobs.MERCHANT))
 	agent.job = best_job
 	world.move_worker(agent, best_point)
 
 
 static func _find_place(job : int, reach : Array[int], world : World) -> int:
+	if Jobs.LAND[job] == Jobs.NONE:
+		return Agent.NOWHERE
 	var point : int = world.free_point(reach, Jobs.LAND[job])
 	if point == Agent.NOWHERE and Jobs.LAND[job] == Land.FIELD: #no field left, so make one
 		for kind in Land.CLEARABLE:
@@ -85,6 +93,8 @@ static func _find_place(job : int, reach : Array[int], world : World) -> int:
 
 
 static func _has_work(agent : Agent, world : World) -> bool:
+	if agent.job == Jobs.MERCHANT:
+		return true
 	return agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind == Jobs.LAND[agent.job]
 
 
@@ -100,7 +110,7 @@ static func _seasons_until_cleared(land : Land, settings : GameSettings) -> int:
 
 static func _practise(agent : Agent, settings : GameSettings) -> void:
 	for job in Jobs.ALL:
-		if job == agent.job and agent.workplace != Agent.NOWHERE:
+		if job == agent.job and (agent.workplace != Agent.NOWHERE or Merchants.can_haul(agent)):
 			agent.skill[job] += (1.0 - agent.skill[job]) * settings.skill_gain
 		else:
 			agent.skill[job] = maxf(agent.skill[job] - settings.skill_loss, 0.0)
