@@ -17,6 +17,7 @@ var lords : Array[Lord] = []
 var towns : Array[Town] = []
 var agents : Array[Agent] = []
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
+var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
 var reports : Array = [] #by lord: lines on what changed last season
 var history : Array = [] #by season: the Stats it ended with
@@ -24,6 +25,21 @@ var history : Array = [] #by season: the Stats it ended with
 
 func lord_of(town : Town) -> Lord:
 	return lords[region_lord[town.region]]
+
+
+func agent_with(id : int) -> Agent:
+	var i : int = mini(id, agents.size() - 1) #they stay in order when somebody dies, so nobody is further back than that
+	while agents[i].id != id:
+		i -= 1
+	return agents[i]
+
+
+##Its town's name, or where it is on the map.
+func region_name(region : int) -> String:
+	for town in towns:
+		if town.region == region:
+			return town.name
+	return "land %d-%d" % [cell_of(region).x + 1, cell_of(region).y + 1]
 
 
 func residents(town : Town) -> Array[Agent]:

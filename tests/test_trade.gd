@@ -6,9 +6,9 @@ const FAR_TOWN : int = 5 #Bo's city, in a world of two lords
 ##A merchant with a cart in Ada's city, who buys first in a world with the given iron prices at home and in Bo's city.
 func _make_merchant(world : World, iron_here : float, iron_there : float) -> Agent:
 	for town in world.towns:
-		town.price = [5.0, iron_here]
-		town.traded = [50.0, 50.0]
-		town.offered = [50.0, 50.0]
+		town.price = [5.0, iron_here, 20.0]
+		town.traded = [50.0, 50.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0]
 	world.towns[FAR_TOWN].price[Goods.IRON] = iron_there
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
@@ -124,7 +124,7 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 1.0, 60.0)
 	agent.tool_life[Jobs.MERCHANT] = 0
-	agent.stock = [0.0, 0.0]
+	agent.stock = Goods.none()
 	agent.coins = 28.0
 	var town : Town = world.towns[0]
 	town.price[Goods.GRAIN] = 40.0
@@ -175,7 +175,7 @@ func test_people_judge_hauling_by_what_they_can_buy() -> void:
 	check(poor > 0.0 and poor < rich, "poor %.1f, rich %.1f" % [poor, rich])
 	agent.coins = 500.0
 	for town in world.towns:
-		town.offered = [0.0, 0.0]
+		town.offered = Goods.none()
 	check_near(Merchants.prospects(agent, Routes.new(world), world), 0.0, "with nothing for sale")
 
 
@@ -260,8 +260,9 @@ func test_debug_tables_show_every_merchant_and_route() -> void:
 	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%People"))
 	var people : Array[TreeItem] = screen.get_node("%People").get_root().get_children()
 	check_equal(people.size(), world.agents.size(), "people listed")
+	var farmers : int = world.history[-1].lords[0].farmers + world.history[-1].lords[1].farmers
 	for i in people.size():
-		check_equal(people[i].get_text(2) == "merchant", i < merchants, "merchants come first, row %d" % i)
+		check_equal(people[i].get_text(2) == "farmer", i >= people.size() - farmers, "farmers come last, row %d" % i)
 	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%Trade"))
 	check(screen.get_node("%Trade").get_root().get_child_count() >= world.trade_log.whole_game.size(), "routes listed")
 	screen.current_match.free()
@@ -295,7 +296,7 @@ func test_full_tariff_shuts_foreign_goods_out() -> void:
 	var world : World = make_world()
 	for i in 30:
 		Simulation.advance(world, {0: [Orders.set_tariff(Goods.GRAIN, 1.0), Orders.set_tariff(Goods.IRON, 1.0)]})
-		check_equal(world.lords[0].imports, [0.0, 0.0] as Array[float], "imports in season %d" % (i + 1))
+		check_equal(world.lords[0].imports, Goods.none(), "imports in season %d" % (i + 1))
 
 
 func test_lands_with_different_strengths_trade_and_tariffs_cut_it() -> void:

@@ -61,6 +61,8 @@ func best_deal(from : Town) -> Dictionary:
 				var value : float = maxf(_value(from, to, good, _world.lord_of(from).id), 0.0)
 				var deal : Dictionary = {"good": good, "from": from.id, "to": to.id, "value": value, "margin": value - _prices[from.id][good],
 						"rounds": _world.rounds_between(from, to)}
+				if from.offered[good] <= Market.DUST: #(there is nothing to buy)
+					deal.margin = minf(deal.margin, 0.0)
 				if best.is_empty() or _pace(deal) > _pace(best):
 					best = deal
 		_deals[from.id] = best

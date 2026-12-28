@@ -30,6 +30,10 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.stockpile = lord.stockpile.duplicate()
 	stats.equipment = lord.equipment.map(func(lives : Array) -> int: return lives.size())
 	stats.imports = lord.imports.duplicate()
+	var soldiers : Array[Agent] = Armies.soldiers_of(lord, world)
+	stats.geared = soldiers.filter(func(agent : Agent) -> bool: return agent.tool_life[Jobs.SOLDIER] > 0).size()
+	stats.strength = Armies.total_strength(soldiers, world.settings)
+	stats.wages = lord.wages_paid
 	stats.regions = world.region_lord.count(lord.id)
 	stats.fields = 0
 	for point in world.points.size():
@@ -39,12 +43,10 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 
 
 static func _of_people(people : Array[Agent]) -> Dictionary:
-	var stats : Dictionary = {"people": people.size(), "farmers": 0, "miners": 0, "merchants": 0, "equipped": 0, "hungry": 0,
+	var stats : Dictionary = {"people": people.size(), "farmers": 0, "miners": 0, "merchants": 0, "smiths": 0, "soldiers": 0, "equipped": 0, "hungry": 0,
 			"sentiment": 0.0, "wealth": 0.0, "grain": 0.0, "iron": 0.0}
 	for agent in people:
-		stats.farmers += int(agent.job == Jobs.FARMER)
-		stats.miners += int(agent.job == Jobs.MINER)
-		stats.merchants += int(agent.job == Jobs.MERCHANT)
+		stats[Jobs.NAMES[agent.job] + "s"] += 1
 		stats.equipped += int(agent.tool_life[agent.job] > 0)
 		stats.hungry += int(agent.hunger > 0.01)
 		stats.sentiment += agent.sentiment / people.size()

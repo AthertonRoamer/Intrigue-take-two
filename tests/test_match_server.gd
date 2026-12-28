@@ -23,7 +23,7 @@ func test_first_player_edits_the_map_and_starts() -> void:
 	check(server.start_game(ADA, land), "Ada starts")
 	check_equal(server.world.land_kinds(), land, "map")
 	check_equal(server.world.agents.size(), 400, "people")
-	check(server.world.agents.all(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER), "nobody mines without mines")
+	check(server.world.agents.all(func(agent : Agent) -> bool: return agent.job in [Jobs.FARMER, Jobs.SOLDIER]), "nobody mines without mines")
 	check_equal(server.view_for(ADA).map_editor, World.NOBODY, "editing is over")
 	check(not server.start_game(ADA, land), "a second start")
 
@@ -70,9 +70,10 @@ func test_turns_that_do_not_count() -> void:
 
 
 func test_illegal_orders_are_left_out() -> void:
-	for order : Variant in [null, 5, "set_tax", {}, {"type": 3}, {"type": "win"}, {"type": "set_tax"}, {"type": "set_loans"}, {"type": "set_equipment_price", "job": 3, "price": 5.0}, {"type": "set_equipment_price", "job": 0}, {"type": "set_loans", "coins": -1.0}, {"type": "set_loans", "coins": NAN}, {"type": "set_tax", "rate": "all"},
+	for order : Variant in [null, 5, "set_tax", {}, {"type": 3}, {"type": "win"}, {"type": "set_tax"}, {"type": "set_loans"}, {"type": "set_equipment_price", "job": Jobs.SOLDIER, "price": 5.0}, {"type": "set_equipment_price", "job": 0}, {"type": "set_loans", "coins": -1.0}, {"type": "set_loans", "coins": NAN}, {"type": "set_tax", "rate": "all"},
 			Orders.set_tax(-0.1), Orders.set_tax(1.1), Orders.set_tax(NAN), Orders.set_tax(INF),
 			Orders.set_tariff(9, 0.1), Orders.set_tariff(Goods.IRON, 2.0), {"type": "set_tariff", "good": "iron", "rate": 0.1},
+			Orders.set_army(-1, 5.0), Orders.set_army(5, NAN), {"type": "set_army", "soldiers": 5.0, "wage": 5.0}, Orders.march(0, 1, 0, false), {"type": "march", "from": 0, "to": 1, "soldiers": 5},
 			Orders.set_trade(-1, 1.0, 1.0), Orders.set_trade(Goods.IRON, INF, 1.0), Orders.set_trade(Goods.IRON, 1.0, -1.0)]:
 		check(not Orders.is_legal(order), "%s passed" % [order])
 	var server : MatchServer = _server()

@@ -13,6 +13,7 @@ const SEASONS : Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 @onready var _tabs : TabContainer = %Tabs
 @onready var _map_editor : MapEditor = %MapEditor
 @onready var _economy : EconomyTab = %Economy
+@onready var _war : WarTab = %War
 @onready var _equipment : EquipmentTab = %EquipmentTab
 @onready var _report : Label = %Report
 @onready var _status : Label = %Status
@@ -27,6 +28,8 @@ func _ready() -> void:
 	current_match.view_received.connect(_show_view)
 	current_match.waiting_changed.connect(_show_waiting)
 	_map.region_selected.connect(_details.show_region)
+	_map.region_selected.connect(_war.show_region)
+	_war.marches_changed.connect(_map.show_marches)
 	_map.points_selected.connect(_on_points_selected)
 	_end_season.disabled = true #until the first view
 
@@ -38,6 +41,7 @@ func _show_view(view : Dictionary) -> void:
 	_season.markup = "%s, year %d ({Season|season} %d)" % [SEASONS[(view.season - 1) % 4], (view.season - 1) / 4 + 1, view.season]
 	_summary.markup = "%s\n{Coffers}: %d coins\n{People}: %d, {Sentiment|sentiment} %d%%" % [lord.name, roundi(stats.coffers), stats.people, roundi(stats.sentiment * 100.0)]
 	_economy.show_view(view)
+	_war.show_view(view)
 	_equipment.show_view(view)
 	_tabs.set_tab_hidden(_tabs.get_tab_idx_from_control(_equipment), not view.loans_on)
 	_report.text = "\n".join(view.report)
@@ -78,7 +82,7 @@ func _on_end_season_pressed() -> void:
 	if _view.map_editor != World.NOBODY:
 		current_match.start_game(_map_editor.land_of(_view))
 		return
-	current_match.end_season(_view.season, _economy.planned_orders() + _equipment.planned_orders())
+	current_match.end_season(_view.season, _economy.planned_orders() + _war.planned_orders() + _equipment.planned_orders())
 
 
 func _on_quit_pressed() -> void:

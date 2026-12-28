@@ -5,7 +5,7 @@ extends TabContainer
 
 @onready var _region_info : StatLabel = %RegionInfo
 @onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %Resources: _fill_resources, %People: _fill_people, %Merchants: _fill_merchants, 
-		%Trade: _fill_trade, %History: _fill_history}
+		%Trade: _fill_trade, %Battles: _fill_battles, %History: _fill_history}
 @onready var _lenders : StatsTable = %Lenders
 @onready var _loan_list : StatsTable = %LoanList
 
@@ -63,6 +63,7 @@ func _describe_region() -> String:
 		if cleared > 0.0:
 			line += ", %.1f seasons of {Clearing|clearing} done" % cleared
 		lines.append(line)
+	lines.append("{Guards}: %d, {Strength|strength} %.1f" % [region.soldiers, region.strength])
 	return "\n".join(lines)
 
 
@@ -70,14 +71,14 @@ func _fill_lords(table : StatsTable) -> void:
 	var rows : Array = []
 	for lord in _view.lords.size():
 		rows.append([_view.lords[lord].name] + _lord_cells(_view.stats.lords[lord]) + _policy_cells(_view.lords[lord]))
-	table.fill(["Lord"] + _lord_columns() + _per_good("%s tariff") + _per_good("%s order"), rows)
+	table.fill(["Lord"] + _lord_columns() + _per_good("%s tariff") + _per_good("%s order") + ["Soldiers wanted", "Wage"], rows)
 
 
 func _policy_cells(lord : Dictionary) -> Array:
 	var orders : Array = Goods.ALL.map(func(good : int) -> String:
 		var amount : float = lord.trade_amount[good]
 		return "none" if amount == 0.0 else "%s %d at %d" % ["buy" if amount > 0.0 else "sell", absf(amount), lord.trade_limit[good]])
-	return lord.tariff.map(_percent) + orders
+	return lord.tariff.map(_percent) + orders + [lord.soldiers_wanted, lord.wage]
 
 
 func _per_good(title : String) -> Array:
@@ -93,12 +94,12 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans", "Plows", "Picks", "Carts"] if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans", "Plows", "Picks", "Carts", "Hammers"] if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Geared", "Strength", "Wages"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
 	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + ([stats.loan_income] + stats.equipment if _view.loans_on else []) + stats.stockpile + stats.imports \
-			+ [stats.regions, stats.fields] + _people_cells(stats)
+			+ [stats.regions, stats.fields, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
 
 
 func _fill_towns(table : StatsTable) -> void:
@@ -109,7 +110,7 @@ func _fill_towns(table : StatsTable) -> void:
 		for good in Goods.ALL:
 			row.append_array(["%.2f" % town.price[good], town.traded[good]])
 		rows.append(row + _people_cells(_view.stats.towns[i]))
-	table.fill(["Town", "Lord", "Grain price", "Grain sold", "Iron price", "Iron sold"] + _people_columns(), rows)
+	table.fill(["Town", "Lord", "Grain price", "Grain sold", "Iron price", "Iron sold", "War Gear price", "War Gear sold"] + _people_columns(), rows)
 
 
 ##The towns of each lord under a row that adds them up.
@@ -155,15 +156,15 @@ func _meal_cells(towns : Array) -> Array:
 
 
 func _people_columns() -> Array:
-	return ["People", "Farmers", "Miners", "Merchants", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
+	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
 
 
 func _people_cells(stats : Dictionary) -> Array:
-	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
+	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
 			stats.grain, stats.iron]
 
 
-##Merchants first and farmers last, because the few merchants would be lost among all the others.
+##Farmers last, because the few merchants, smiths and soldiers would be lost among them.
 func _fill_people(table : StatsTable) -> void:
 	var people : Array = range(_view.agents.size())
 	people.sort_custom(func(a : int, b : int) -> bool:
@@ -174,11 +175,11 @@ func _fill_people(table : StatsTable) -> void:
 	for i : int in people:
 		var agent : Dictionary = _view.agents[i]
 		var cargo : String = "%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]] if agent.cargo > 0.0 else ""
-		rows.append([i, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), cargo, agent.coins, agent.income,
-				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON]] + agent.skill.map(_percent) + agent.tool_life
+		rows.append([agent.id, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), cargo, agent.coins, agent.income,
+				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], agent.stock[Goods.GEAR]] + agent.skill.map(_percent) + agent.tool_life
 				+ [_percent(agent.sentiment), _percent(agent.hunger)])
-	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "Farming", "Mining", "Trading",
-			"Plow life", "Pick life", "Cart life", "Sentiment", "Hunger"], rows)
+	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "War gear", "Farming", "Mining", "Trading",
+			"Smithing", "Soldiering", "Plow life", "Pick life", "Cart life", "Hammer life", "War gear life", "Sentiment", "Hunger"], rows)
 
 
 func _fill_merchants(table : StatsTable) -> void:
@@ -190,7 +191,7 @@ func _fill_merchants(table : StatsTable) -> void:
 		var cargo : Array = ["", "", ""]
 		if agent.cargo > 0.0:
 			cargo = ["%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]], _view.towns[agent.cargo_origin].name, "%.2f" % agent.cargo_cost]
-		rows.append([i, _view.towns[agent.town].name, _whereabouts(agent), _merchant_plan(agent)] + cargo
+		rows.append([agent.id, _view.towns[agent.town].name, _whereabouts(agent), _merchant_plan(agent)] + cargo
 				+ [agent.income, agent.coins, agent.tool_life[Jobs.MERCHANT], _percent(agent.skill[Jobs.MERCHANT])])
 	table.fill(["Person", "Home", "Now in", "Next", "Cargo", "Bought in", "Paid each", "Earned", "Coins", "Cart life", "Trading"], rows)
 
@@ -208,6 +209,21 @@ func _merchant_plan(agent : Dictionary) -> String:
 		var is_poor : bool = agent.coins < _view.towns[agent.place].price[agent.missed_good]
 		return ("stays, can't afford %s" if is_poor else "stays, nobody sells %s") % Goods.NAMES[agent.missed_good]
 	return "%s to %s" % ["hauls" if agent.cargo > 0.0 else "goes empty", _view.towns[agent.destination].name]
+
+
+##One row for every army in last season's battles.
+func _fill_battles(table : StatsTable) -> void:
+	var rows : Array = []
+	for battle : Dictionary in _view.battles:
+		for side : Dictionary in battle.sides:
+			var outcome : String = "lost"
+			if battle.winner == side.lord:
+				outcome = ["won", "took it", "raided it", "won, too few to take it"][battle.outcome]
+			elif battle.winner == World.NOBODY:
+				outcome = "nobody won"
+			rows.append([_view.regions[battle.region].name, _view.lords[side.lord].name, "defends" if side.lord == battle.owner else "attacks", side.soldiers, side.strength,
+					side.lost, outcome, battle.wrecked])
+	table.fill(["Region", "Lord", "Side", "Soldiers sent", "Battle strength", "Fell", "Outcome", "Destroyed"], rows)
 
 
 ##One row for every route ever used, the busiest of last season first.
@@ -261,17 +277,21 @@ func _fill_loans() -> void:
 		return a.season > b.season if a.season != b.season else a.borrower < b.borrower)
 	var rows : Array = []
 	for loan : Dictionary in loans:
-		var agent : Dictionary = _view.agents[loan.borrower]
+		var agent : Dictionary = _borrower(loan)
 		rows.append([loan.borrower, _view.towns[agent.town].name, _view.lords[loan.lord].name, Jobs.TOOLS[loan.job], _loan_status(loan), loan.season,
 				loan.amount, _rate(loan.rate), loan.payment, loan.owed, loan.arrears, loan.missed, loan.paid, loan.unspent, agent.coins])
 	_loan_list.fill(["Person", "Home", "Lord", "Loan for", "Status", "Since", "Borrowed", "Loan rate", "Payment", "Owed", "Arrears", "Missed", "Paid so far",
 			"Unspent", "Coins"], rows)
 
 
+func _borrower(loan : Dictionary) -> Dictionary:
+	return _view.agents.filter(func(agent : Dictionary) -> bool: return agent.id == loan.borrower)[0]
+
+
 func _loan_status(loan : Dictionary) -> String:
 	match loan.state:
 		Loan.LOOKING:
-			return "looking for cargo" if _view.agents[loan.borrower].tool_life[loan.job] > 0 else "looking for iron"
+			return "looking for cargo" if _borrower(loan).tool_life[loan.job] > 0 else "looking for iron"
 		Loan.PAYING:
 			return "paying" if loan.missed == 0 else "behind"
 		Loan.PAID:
@@ -286,6 +306,10 @@ func _rate(rate : float) -> String:
 
 
 func _workplace(agent : Dictionary) -> String:
+	if agent.job == Jobs.SOLDIER:
+		return "guards %s" % _view.regions[agent.post].name
+	if agent.job == Jobs.SMITH and agent.place == agent.town:
+		return "smithy"
 	if agent.job == Jobs.MERCHANT:
 		var here : String = _view.towns[agent.place].name
 		return here if agent.destination == agent.place else "%s to %s" % [here, _view.towns[agent.destination].name]

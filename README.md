@@ -1,7 +1,7 @@
 # Intrigue-take-two
 A second attempt to make intrigue
 
-The design is in `game_design_docs`. Built so far: steps 1 and 2 of its build order (map, market, farming, mining, tax, merchants, tariffs, and the lord buying, storing and selling goods).
+The design is in `game_design_docs`. Built so far: steps 1 to 3 of its build order (map, market, farming, mining, tax, merchants, tariffs, the lord buying, storing and selling goods, and war: soldiers, war gear, taking and raiding regions).
 
 ## Running it
 
@@ -11,6 +11,12 @@ Run the tests from the project folder (open the project in the editor once first
 
 ```bash
 godot --headless --path . -s tests/run_tests.gd
+```
+
+They take a few minutes. To run only some files, name them:
+
+```bash
+godot --headless --path . -s tests/run_tests.gd -- test_war.gd test_trade.gd
 ```
 
 ## The web build

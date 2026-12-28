@@ -23,7 +23,7 @@ func test_produced_and_consumed_explain_what_there_is() -> void:
 	var world : World = make_world()
 	var before : Array[float] = _total_goods(world)
 	for i in 40:
-		Simulation.advance(world, {0: [Orders.set_trade(Goods.IRON, 5.0, 15.0)], 1: [Orders.set_trade(Goods.GRAIN, 5.0, 15.0)]})
+		Simulation.advance(world, {0: [Orders.set_trade(Goods.IRON, 5.0, 15.0)], 1: [Orders.set_trade(Goods.GRAIN, 5.0, 15.0), Orders.set_trade(Goods.GEAR, 5.0, 40.0)]})
 	var after : Array[float] = _total_goods(world)
 	for good in Goods.ALL:
 		var produced : float = 0.0
@@ -43,7 +43,7 @@ func test_produced_and_consumed_explain_what_there_is() -> void:
 
 
 func _total_goods(world : World) -> Array[float]:
-	var total : Array[float] = [0.0, 0.0]
+	var total : Array[float] = Goods.none()
 	for agent in world.agents:
 		total[agent.cargo.good] += agent.cargo.amount
 		for good in Goods.ALL:
@@ -63,10 +63,20 @@ func test_nothing_goes_below_zero() -> void:
 			check(lowest >= 0.0 and agent.sentiment >= 0.0 and agent.sentiment <= 1.0 and agent.skill.max() <= 1.0, "agent %d" % agent.id)
 
 
-func test_economy_feeds_itself_at_a_moderate_tax() -> void:
+func test_economy_feeds_itself_at_a_moderate_tax_without_an_army() -> void:
+	_check_economy(0.2, 0)
+
+
+func test_economy_feeds_the_starting_army_at_the_starting_tax() -> void:
+	var settings : GameSettings = GameSettings.new()
+	_check_economy(settings.starting_tax, settings.city_soldiers + 4 * settings.village_soldiers)
+
+
+func _check_economy(tax : float, soldiers : int) -> void:
 	for game_seed in 5:
 		var world : World = make_world(["Ada"], game_seed)
-		play(world, 40, 0.2)
+		Simulation.advance(world, {0: [Orders.set_tax(tax), Orders.set_army(soldiers, world.settings.starting_wage)]})
+		play(world, 39, tax)
 		var stats : Dictionary = world.history[-1].lords[0]
 		check(stats.hungry < stats.people * 0.1, "%d hungry with seed %d" % [stats.hungry, game_seed])
 		check(stats.miners > 0 and stats.equipped > stats.people / 2, "seed %d has %d miners and %d equipped" % [game_seed, stats.miners, stats.equipped])

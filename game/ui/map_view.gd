@@ -12,6 +12,7 @@ const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
 		Color("e86bb5"), Color("9aa6b8")]
 const GAP : float = 3.0 #between regions, showing whose they are
+const SOLDIERS_SIZE : int = 12
 const ZOOM_STEP : float = 1.15
 const MAX_ZOOM : float = 8.0
 
@@ -21,6 +22,7 @@ var selecting : bool = false:
 		_dragging = false
 		queue_redraw()
 var _view : Dictionary
+var _marches : Array[Dictionary] = [] #planned orders
 var _selected : int = -1
 var _dragging : bool = false
 var _drag_start : Vector2i #in points from the top left of the map, so the rectangle stays put when the map moves
@@ -39,6 +41,11 @@ func show_view(view : Dictionary) -> void:
 	queue_redraw()
 
 
+func show_marches(marches : Array[Dictionary]) -> void:
+	_marches = marches
+	queue_redraw()
+
+
 func _draw() -> void:
 	if _view.is_empty():
 		return
@@ -46,6 +53,10 @@ func _draw() -> void:
 		_draw_region(region)
 	for town : Dictionary in _view.towns:
 		_draw_town_name(town)
+	for region in _view.regions.size():
+		_draw_soldiers(region)
+	for order in _marches:
+		_draw_march(order)
 	if _selected >= 0:
 		draw_rect(_region_rect(_selected), Color.WHITE, false, 2.0)
 	if _dragging:
@@ -72,6 +83,27 @@ func _draw_town_name(town : Dictionary) -> void:
 	var spot : Vector2 = Vector2(rect.get_center().x - text.x / 2.0, rect.get_center().y + font_size / 3.0)
 	draw_string_outline(font, spot, town.name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color.BLACK)
 	draw_string(font, spot, town.name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+
+
+##How many there are, in the corner of their region.
+func _draw_soldiers(region : int) -> void:
+	var count : int = _view.regions[region].soldiers
+	if count > 0:
+		var corner : Vector2 = _region_rect(region).position + Vector2.ONE * GAP
+		var font : Font = get_theme_default_font()
+		var width : float = font.get_string_size(str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, SOLDIERS_SIZE).x
+		draw_rect(Rect2(corner, Vector2(width + 6.0, SOLDIERS_SIZE + 3.0)), Color(0.1, 0.1, 0.12, 0.9))
+		draw_string(font, corner + Vector2(3.0, SOLDIERS_SIZE), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, SOLDIERS_SIZE)
+
+
+func _draw_march(order : Dictionary) -> void:
+	var from : Vector2 = _region_rect(order.from).get_center()
+	var to : Vector2 = _region_rect(order.to).get_center()
+	var back : Vector2 = (from - to).normalized() * 12.0
+	for line : Array in [[Color.BLACK, 6.0], [Color.WHITE, 3.0]]:
+		draw_line(from, to, line[0], line[1], true)
+		for side : float in [0.5, -0.5]:
+			draw_line(to, to + back.rotated(side), line[0], line[1], true)
 
 
 func _draw_selection() -> void:

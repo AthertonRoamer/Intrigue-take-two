@@ -145,16 +145,16 @@ func test_merchants_bring_goods_to_the_lord() -> void:
 ##A merchant in the lord's city without a coin or a cart, with iron to haul from there.
 func _make_poor_merchant(world : World) -> Agent:
 	for town in world.towns:
-		town.price = [2.0, 5.0]
-		town.traded = [50.0, 50.0]
-		town.offered = [50.0, 50.0]
+		town.price = [2.0, 5.0, 20.0]
+		town.traded = [50.0, 50.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0]
 	world.towns[1].price[Goods.IRON] = 15.0
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
 	agent.job = Jobs.MERCHANT
 	agent.tool_life[Jobs.MERCHANT] = 0
 	agent.coins = 0.0
-	agent.stock = [5.0, 0.0]
+	agent.stock = [5.0, 0.0, 0.0]
 	world.lords[0].coffers = 1000.0
 	world.lords[0].loan_fund = 1000.0
 	return agent
@@ -266,7 +266,7 @@ func test_nothing_of_loans_is_left_when_they_are_off() -> void:
 		view.map_editor = World.NOBODY
 		screen._show_view(view)
 		var details : DebugDetails = screen.get_node("%Details")
-		check_equal(screen.get_node("%Tabs").is_tab_hidden(1), not is_on, "equipment tab hidden")
+		check_equal(screen.get_node("%Tabs").is_tab_hidden(screen.get_node("%Tabs").get_tab_idx_from_control(screen.get_node("%EquipmentTab"))), not is_on, "equipment tab hidden")
 		check_equal(details.is_tab_hidden(details.get_tab_idx_from_control(screen.get_node("%LoanList").get_parent())), not is_on, "debug tab hidden")
 		check_equal(screen.get_node("%Loans").visible, is_on, "slider visible")
 	screen.current_match.free()

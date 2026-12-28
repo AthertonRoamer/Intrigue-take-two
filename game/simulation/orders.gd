@@ -8,9 +8,12 @@ const SET_TARIFF : String = "set_tariff"
 const SET_TRADE : String = "set_trade"
 const SET_LOANS : String = "set_loans"
 const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
+const SET_ARMY : String = "set_army"
+const MARCH : String = "march"
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0
+const MOST_SOLDIERS : int = 10000
 
 
 static func set_tax(rate : float) -> Dictionary:
@@ -37,6 +40,16 @@ static func set_equipment_price(job : int, price : float) -> Dictionary:
 	return {"type": SET_EQUIPMENT_PRICE, "job": job, "price": price}
 
 
+##Keeps up to this many soldiers from now on, and pays each of them this much every season. Any more are sent home.
+static func set_army(soldiers : int, wage : float) -> Dictionary:
+	return {"type": SET_ARMY, "soldiers": soldiers, "wage": wage}
+
+
+##Sends soldiers from one region to another this season. If it isn't the lord's own, they take it, or raid it and come back.
+static func march(from : int, to : int, soldiers : int, raids : bool) -> Dictionary:
+	return {"type": MARCH, "from": from, "to": to, "soldiers": soldiers, "raids": raids}
+
+
 ##Whether the order is well formed and within the rules.
 static func is_legal(order : Variant) -> bool:
 	if not order is Dictionary:
@@ -55,7 +68,11 @@ static func is_legal(order : Variant) -> bool:
 		SET_LOANS:
 			return _is_number(order.get("coins"), 0.0, MOST_COINS)
 		SET_EQUIPMENT_PRICE:
-			return order.get("job") is int and order.job in Jobs.ALL and _is_number(order.get("price"), 0.0, HIGHEST_LIMIT)
+			return order.get("job") is int and order.job in Jobs.CIVIL and _is_number(order.get("price"), 0.0, HIGHEST_LIMIT)
+		SET_ARMY:
+			return _is_count(order.get("soldiers"), 0) and _is_number(order.get("wage"), 0.0, HIGHEST_LIMIT)
+		MARCH: #(whether there are such regions and soldiers is up to Armies)
+			return order.get("from") is int and order.get("to") is int and order.get("raids") is bool and _is_count(order.get("soldiers"), 1)
 	return false
 
 
@@ -72,10 +89,24 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 			lord.loan_fund = order.coins
 		SET_EQUIPMENT_PRICE:
 			lord.equipment_price[order.job] = order.price
+		SET_ARMY:
+			lord.soldiers_wanted = order.soldiers
+			lord.wage = order.wage
+		MARCH:
+			var march_order : Lord.March = Lord.March.new()
+			march_order.from = order.from
+			march_order.to = order.to
+			march_order.soldiers = order.soldiers
+			march_order.raids = order.raids
+			lord.marches.append(march_order)
 
 
 static func _is_number(value : Variant, lowest : float, highest : float) -> bool:
 	return value is float and value >= lowest and value <= highest #(not a number fails both)
+
+
+static func _is_count(value : Variant, lowest : int) -> bool:
+	return value is int and value >= lowest and value <= MOST_SOLDIERS
 
 
 static func _is_good(value : Variant) -> bool:

@@ -10,6 +10,7 @@ static func advance(world : World, orders : Dictionary) -> void:
 		lord.start_season()
 		for order in orders.get(lord.id, []):
 			Orders.apply(order, lord)
+		Armies.dismiss_extra(lord, world)
 	for town in world.towns:
 		town.start_season()
 	world.trade_log.start_season()
@@ -26,13 +27,16 @@ static func advance(world : World, orders : Dictionary) -> void:
 		Equipment.sell(world)
 		Trade.run(world)
 		_make_tools(world)
+	Armies.equip(world)
 	_eat(world)
 	_collect_taxes(world)
+	Armies.pay(world)
 	Loans.collect(world)
 	Merchants.plan(world)
 	Loans.plan_visits(world)
 	Equipment.plan_visits(world)
 	_update_sentiment(world)
+	Armies.march(world)
 	var after : Dictionary = Stats.collect(world)
 	world.reports = world.lords.map(func(lord : Lord) -> Array[String]: return Report.write(world, lord, before, after))
 	world.history.append(after)
@@ -41,8 +45,8 @@ static func advance(world : World, orders : Dictionary) -> void:
 
 static func _make_tools(world : World) -> void:
 	for agent in world.agents:
-		var iron : float = Jobs.iron_cost(agent.job, world.settings)
-		if agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] >= iron - Market.DUST:
+		var iron : float = Work.tool_iron(agent, world)
+		if iron > 0.0 and agent.stock[Goods.IRON] >= iron - Market.DUST:
 			agent.stock[Goods.IRON] = maxf(agent.stock[Goods.IRON] - iron, 0.0)
 			world.towns[agent.town].count_consumed(Goods.IRON, iron)
 			agent.equip(Jobs.tool_life(agent.job, world.settings))

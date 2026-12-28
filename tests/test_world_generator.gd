@@ -17,7 +17,7 @@ func test_every_lord_starts_as_the_brief_says() -> void:
 func test_everybody_starts_with_work_within_the_limits() -> void:
 	var world : World = make_world()
 	for agent in world.agents:
-		check(agent.workplace != Agent.NOWHERE, "agent %d has no work" % agent.id)
+		check(agent.job == Jobs.SOLDIER or agent.workplace != Agent.NOWHERE, "agent %d has no work" % agent.id)
 	_check_workers(world)
 	play(world, 30, 0.3)
 	_check_workers(world)

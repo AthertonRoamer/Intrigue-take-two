@@ -11,10 +11,11 @@ var destination : int #the town they are going to
 var rounds_left : int = 0 #markets until they arrive, or 0 if they aren't on the road
 var job : int = Jobs.FARMER
 var workplace : int = NOWHERE #a location point of the world
+var post : int = NOWHERE #the region a soldier guards. He still shops and eats at home
 var coins : float
-var stock : Array[float] = [0.0, 0.0] #by good
-var skill : Array[float] = [0.0, 0.0, 0.0] #by job, 0 to 1
-var tool_life : Array[int] = [0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
+var stock : Array[float] = Goods.none() #by good
+var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
+var tool_life : Array[int] = [0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
 var cargo : Cargo = Cargo.new()
 var missed_good : int = NOWHERE #what a merchant wanted to buy at the last market but got nothing of: he was too poor, or nobody sold
 var loan : Loan = null #the one they have to pay back

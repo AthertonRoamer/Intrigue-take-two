@@ -7,7 +7,7 @@ func _make_world() -> World:
 		Equipment.add(Jobs.FARMER, life, world.lords[0])
 	world.lords[0].equipment_price[Jobs.FARMER] = 10.0
 	for agent in world.agents:
-		agent.tool_life = [1, 1, 1] as Array[int]
+		agent.tool_life = [1, 1, 1, 1, 1] as Array[int]
 	for town in world.towns:
 		town.price[Goods.GRAIN] = 20.0
 	return world

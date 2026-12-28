@@ -25,7 +25,7 @@ extends Resource
 @export var starting_coins : float = 40.0
 @export var starting_meals : float = 3.0
 @export var starting_skill : Vector2 = Vector2(0.4, 0.8) #lowest and highest, in the job a person starts with
-@export var starting_miners : float = 0.3 #share of the people (nobody starts as a merchant)
+@export var starting_miners : float = 0.3 #share of the people (nobody starts as a merchant or smith)
 @export var meal : float = 1.0 #grain one person eats a season
 @export var skill_gain : float = 0.2 #share of what is left to learn, for each season of work
 @export var skill_loss : float = 0.03 #for each season without practice
@@ -38,7 +38,9 @@ extends Resource
 @export var iron_yield : float = 1.0
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
 @export var rich_boost : float = 1.5 #the same for high quality fields and mines
-@export var tool_iron : float = 3.0 #iron it takes to make a plow or pick
+@export var gear_yield : float = 2.0 #sets of war gear
+@export var gear_iron : float = 2.0 #iron that goes into one set
+@export var tool_iron : float = 3.0 #iron it takes to make a plow, pick or hammer
 @export var tool_seasons : int = 8 #seasons of work before equipment wears out
 
 @export_group("Merchants")
@@ -53,9 +55,20 @@ extends Resource
 @export_group("Market")
 @export var starting_grain_price : float = 10.0
 @export var starting_iron_price : float = 10.0
+@export var starting_gear_price : float = 20.0
 @export var reserve_meals : int = 3 #meals people like to have in store
 @export var food_share : float = 0.2 #share of their money people would pay for the last meal of that reserve
 @export var patience : float = 0.9 #each further meal or tool's worth of iron in store is worth this share of the one before
+
+@export_group("War")
+@export var city_soldiers : int = 10 #each lord starts with these, trained and equipped. They count as part of the people
+@export var village_soldiers : int = 5
+@export var starting_wage : float = 8.0
+@export var gear_seasons : int = 12 #seasons before war gear is worn out
+@export var gear_boost : float = 2.0 #a soldier's strength is multiplied by this with war gear
+@export var defender_boost : float = 1.2 #the same for all who defend their lord's region
+@export var deadliness : float = 0.25 #men killed for each point of the enemy's strength
+@export var fewest_to_take : int = 5 #soldiers it takes to take over a region
 
 @export_group("Loans")
 @export var loans_on : bool = false #whether lords can lend. Without it they get no equipment to sell either, so the screen shows neither

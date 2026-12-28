@@ -13,7 +13,7 @@ var _price : Array[SpinBox] = []
 
 
 func _ready() -> void:
-	for job in Jobs.ALL:
+	for job in Jobs.CIVIL:
 		_add_label(HORIZONTAL_ALIGNMENT_LEFT).text = Jobs.TOOLS[job].capitalize() + "s"
 		_owned.append(_add_label(HORIZONTAL_ALIGNMENT_RIGHT))
 		_life.append(_add_label(HORIZONTAL_ALIGNMENT_RIGHT))
@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func show_view(view : Dictionary) -> void:
 	_lord = view.lords[view.you]
-	for job in Jobs.ALL:
+	for job in Jobs.CIVIL:
 		var lives : Array = _lord.equipment[job]
 		var total : int = lives.reduce(func(sum : int, life : int) -> int: return sum + life, 0)
 		_owned[job].text = str(lives.size())
@@ -42,7 +42,7 @@ func show_view(view : Dictionary) -> void:
 ##The orders for the plans made here.
 func planned_orders() -> Array:
 	var orders : Array = []
-	for job in Jobs.ALL:
+	for job in Jobs.CIVIL:
 		if _price[job].get_line_edit().has_focus(): #(the others may still hold old text)
 			_price[job].apply() #what was typed counts, also without Enter
 		if _price[job].value != _lord.equipment_price[job]:
