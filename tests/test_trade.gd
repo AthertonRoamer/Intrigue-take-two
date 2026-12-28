@@ -92,7 +92,7 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	var asks : Array[Market.Order] = [Market.Order.new(1.0, 5.0)]
 	Trade._order_iron(agent, town, bids, asks, Routes.new(world), world)
 	Market.clear(bids, asks, 1.0)
-	check_near(agent.stock[Goods.IRON], world.settings.tool_iron, "iron for a cart")
+	check_near(agent.stock[Goods.IRON], world.settings.cart_iron, "iron for a cart")
 
 
 func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
@@ -112,6 +112,19 @@ func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
 	Trade.run(world)
 	Simulation._make_tools(world)
 	check(Merchants.can_haul(agent), "makes a cart there")
+
+
+func test_a_cart_takes_less_iron_than_a_plow() -> void:
+	var world : World = make_world()
+	var merchant : Agent = _make_merchant(world, 1.0, 5.0)
+	var farmer : Agent = world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0]
+	for agent : Agent in [merchant, farmer]:
+		agent.tool_life[agent.job] = 0
+		agent.stock[Goods.IRON] = 1.0
+	Simulation._make_tools(world)
+	check(Merchants.can_haul(merchant), "one iron makes a cart")
+	check_near(merchant.stock[Goods.IRON], 0.0, "iron left")
+	check_equal(farmer.tool_life[Jobs.FARMER], 0, "one iron makes no plow")
 
 
 func test_merchants_without_a_cart_stay_if_iron_is_too_dear() -> void:

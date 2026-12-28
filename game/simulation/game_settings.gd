@@ -38,11 +38,12 @@ extends Resource
 @export var iron_yield : float = 1.0
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
 @export var rich_boost : float = 1.5 #the same for high quality fields and mines
-@export var tool_iron : float = 3.0 #iron it takes to equip one worker
+@export var tool_iron : float = 3.0 #iron it takes to make a plow or pick
 @export var tool_seasons : int = 8 #seasons of work before equipment wears out
 
 @export_group("Merchants")
 @export var cart_load : float = 20.0 #units a master merchant hauls
+@export var cart_iron : float = 1.0 #iron it takes to make a cart
 @export var cart_regions : int = 36 #regions a cart crosses before it is worn out
 
 @export var import_share : float = 0.5 #share of a town's sales that merchants think they can supply

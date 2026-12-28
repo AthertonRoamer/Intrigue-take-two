@@ -32,24 +32,24 @@ const _TEXTS : Dictionary = {
 	"Farmers": "People whose job is farming, including those clearing land for a field. Each season everybody without work, and {reconsider_chance%} of the others by chance, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment.",
 	"Miners": "People whose job is mining. Each season everybody without work, and {reconsider_chance%} of the others by chance, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment. A mine point only holds {workers_per_point} of them.",
 	"Merchants": "People whose job is hauling goods, counted where they live, not where they are. People take it up when the best trip from or to their town should earn more than farming or mining. They expect every other trip to be an empty one, and share a town's demand ({import_share%} of what it sold last season) with the merchants already serving it.",
-	"Equipped": "People with working equipment for the job they have now. Making it takes {tool_iron} iron. Farmers and miners produce {tool_boost} times as much with it, and merchants can't haul without it.",
+	"Equipped": "People with working equipment for the job they have now. Making it takes {tool_iron} iron for a plow or pick, {cart_iron} for a cart. Farmers and miners produce {tool_boost} times as much with it, and merchants can't haul without it.",
 	"Hungry": "People who missed more than 1% of last season's meal ({meal} grain). They eat after the market, so these are the ones who had too little and couldn't afford more.",
 	"Sentiment": "Each season a person's sentiment moves {mood_speed%} of the way to a target: 100% - tax rate × {tax_grief} - hunger × {hunger_grief}, but never below 0%. For a town or lord: the average of the people. Sentiment decides how hard people work (from {unhappy_work%} at 0% to 100%) and how much of their tax they pay (from {unhappy_pay%} at 0% to 100%).",
 	"Wealth": "All the people's coins together. The lord's coffers aren't in it.",
 	"Grain": "Grain people hold for themselves, after eating. Goes up by what they farm and buy, and down by what they sell and by a meal of {meal} each season. Merchants' cargo isn't in it.",
-	"Iron": "Iron people hold for themselves. Goes up by what they mine and buy, and down by what they sell and by {tool_iron} for each piece of equipment they make. Merchants' cargo isn't in it.",
+	"Iron": "Iron people hold for themselves. Goes up by what they mine and buy, and down by what they sell and by what goes into equipment ({tool_iron} iron for a plow or pick, {cart_iron} for a cart). Merchants' cargo isn't in it.",
 
 	#towns
 	"Town": "The city or village. Each has its own market. In the Resources table, All towns adds up those of one lord.",
 	"Grain price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nWhat people bid: all their coins for the meal they are about to eat, and for the nth meal to keep after it, their coins × {food_share%} × {patience}^(n - {reserve_meals}). They offer stored meals for those same values. So the price rises when grain is short or people are rich.\nWithout a trade, it is what the remaining bids and asks point to.",
-	"Iron price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nPeople without equipment bid what it should earn them over its life ÷ {tool_iron} iron, as far as their coins go after keeping the price of a meal (merchants who couldn't have bought one anyway don't keep it). People with spare iron ask last season's price, and {patience} times as much for each further {tool_iron} iron.\nWithout a trade, it is what the remaining bids and asks point to.",
+	"Iron price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nPeople without equipment bid what it should earn them over its life ÷ the iron it takes ({tool_iron} iron for a plow or pick, {cart_iron} for a cart), as far as their coins go after keeping the price of a meal (merchants who couldn't have bought one anyway don't keep it). People with spare iron ask last season's price, and {patience} times as much for each further {tool_iron} iron.\nWithout a trade, it is what the remaining bids and asks point to.",
 	"{good} sold": "Units of {good} that changed hands in this town's market last season, whoever bought and sold them: its people, merchants and the lord.",
 
 	"{good} produced": "Units of {good} the town's people made last season, wherever they worked. See Farming and Mining for what one person makes.",
 	"Grain consumed": "Grain the town's people ate last season: {meal} each, or less if they had less. Merchants count for the town they live in, wherever they are: see Eaten at home and Eaten away.",
 	"Eaten at home": "The part of Grain consumed that was eaten in the town itself. Close to {meal} for each person at home means the town is really being fed.",
 	"Eaten away": "The part of Grain consumed that merchants from this town ate in other towns. They buy those meals there for themselves, so they aren't in the Trade table.",
-	"Iron consumed": "Iron the town's people made into equipment last season: {tool_iron} for each plow, pick or cart. Merchants count for the town they live in, wherever they are.",
+	"Iron consumed": "Iron the town's people made into equipment last season: {tool_iron} for each plow or pick, {cart_iron} for each cart. Merchants count for the town they live in, wherever they are.",
 	"{good} left over": "Produced - consumed last season. Below 0, the town used more {good} than it made, so it lived on stores or on what was brought in.",
 	"{good} produced in all": "Units of {good} the town's people have made since the game began.",
 	"{good} consumed in all": "Units of {good} the town's people have used up since the game began: grain by eating it, iron by making it into equipment.",
@@ -62,7 +62,7 @@ const _TEXTS : Dictionary = {
 	"Owned": "How many you own. You take equipment from people who don't pay their loan. It doesn't wear while you have it.",
 	"Life left": "How good they are on average: 100% is as good as new. A new plow or pick lasts {tool_seasons} seasons of work, and a new cart {cart_regions} regions.",
 	"Price as new": "What you ask for one that is as good as new. Worn ones cost less: one with half its life left costs half. At 0, you keep them. People buy if they have none, are in your city, can pay, and it costs no more than the iron for a new one or than it should earn them. Others of your people walk to your city for it, which takes a season without work. They can use a loan. The coins count as Trade.",
-	"Iron for one": "What {tool_iron} iron last cost in your city: enough for a new plow, pick or cart. Nobody pays you more than that for one as good as new, unless no iron was for sale.",
+	"Iron for one": "What the iron for a new one last cost in your city: {tool_iron} iron for a plow or pick, {cart_iron} for a cart. Nobody pays you more than that for one as good as new, unless no iron was for sale.",
 
 	#loans
 	"For loans": "The most coins the lord lends out in a season, as far as they are in his coffers. It stays until he changes it. People borrow for a plow, pick or cart if they have none, can't afford it, and either iron was for sale last season or the lord sells one himself. A loan is {loan_margin} times what the cheaper of the two costs, minus their own spare coins, but at least {smallest_loan}. They have to be in the lord's city to get it: villagers walk there, which takes a season without work, if they would get a loan at what he lends now. They can spend it on nothing else.",
@@ -79,7 +79,7 @@ const _TEXTS : Dictionary = {
 	"Lost in all": "Coins lent that will never come back, because the borrower defaulted. Interest they didn't pay isn't in it.",
 	"Defaults in all": "Loans given up on since the game began. That happens after {loan_patience} payments in a row that weren't made in full. The borrower loses the equipment the loan bought to the lord, and gets no new loan for {loan_ban} seasons.",
 	"Taken in all": "Plows, picks and carts taken from people who defaulted, since the game began. Nothing is taken if what the loan bought wore out, even if they paid for another one themselves.",
-	"Loan for": "The equipment the loan was asked for: a plow, pick or cart, each made from {tool_iron} iron.",
+	"Loan for": "The equipment the loan was asked for: a plow, pick or cart. It takes {tool_iron} iron for a plow or pick, {cart_iron} for a cart.",
 	"Status": "Looking for iron: has the coins, but not the equipment yet, and nothing to pay until then. After {loan_patience} seasons the coins go back. Paying: made the last payment in full. Behind: didn't. Paid off, defaulted, or gave it back (all of it, unspent): stays on this list for {loan_memory} seasons.",
 	"Since": "The season the loan was given in.",
 	"Borrowed": "Coins borrowed. What is left once they have the equipment goes back at once and isn't counted.",
@@ -102,7 +102,7 @@ const _TEXTS : Dictionary = {
 	"Trading": "Skill at hauling goods. A season as a merchant with a cart teaches {skill_gain%} of what is left to learn, and any other season takes off {skill_loss%}. The load is {cart_load} units × skill, which counts from {untrained_output%} at 0% to 100%.",
 	"Plow life": "Seasons of farming left before the plow is worn out. A new one lasts {tool_seasons}, and is made from {tool_iron} iron as soon as a farmer without one has that much. It only wears while they farm a field.",
 	"Pick life": "Seasons of mining left before the pick is worn out. A new one lasts {tool_seasons}, and is made from {tool_iron} iron as soon as a miner without one has that much. It only wears while they mine.",
-	"Cart life": "Regions the cart can still cross. A new one lasts {cart_regions}, and is made from {tool_iron} iron as soon as a merchant without one has that much. A trip wears it by the regions between the towns, where a diagonal step counts as one.",
+	"Cart life": "Regions the cart can still cross. A new one lasts {cart_regions}, and is made from {cart_iron} iron as soon as a merchant without one has that much. A trip wears it by the regions between the towns, where a diagonal step counts as one.",
 	"Hunger": "The share of last season's meal ({meal} grain) that was missing. 0% means they ate enough.",
 
 	#merchants

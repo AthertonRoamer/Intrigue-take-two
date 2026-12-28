@@ -68,7 +68,7 @@ static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array
 ##Returns the units bid for.
 static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], asks : Array[Market.Order], routes : Routes, world : World) -> float:
 	var settings : GameSettings = world.settings
-	var needed : float = settings.tool_iron if agent.tool_life[agent.job] == 0 else 0.0
+	var needed : float = Jobs.iron_cost(agent.job, settings) if agent.tool_life[agent.job] == 0 else 0.0
 	var spare : float = agent.stock[Goods.IRON] - needed
 	if spare < -Market.DUST:
 		bids.append(Market.Order.new(iron_limit(agent, town, -spare, routes, world), -spare, _buy_for_equipment.bind(agent)))
@@ -85,7 +85,7 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 ##The most somebody would pay in a town for each unit of the iron that is missing for their equipment.
 static func iron_limit(agent : Agent, town : Town, missing : float, routes : Routes, world : World) -> float:
 	var affordable : float = equipment_money(agent, town, world.settings) / missing
-	return maxf(minf(equipment_gain(agent, routes, world) / world.settings.tool_iron, affordable), 0.0)
+	return maxf(minf(equipment_gain(agent, routes, world) / Jobs.iron_cost(agent.job, world.settings), affordable), 0.0)
 
 
 ##Coins that new equipment should earn its owner over its whole life.
@@ -110,7 +110,7 @@ static func pay_for_equipment(agent : Agent, price : float) -> void:
 
 ##What the iron somebody lacks for new equipment last cost, in the lord's city or at home, or for a merchant anywhere. INF if none was for sale.
 static func cost_of_new(agent : Agent, city : Town, world : World) -> float:
-	var missing : float = world.settings.tool_iron - agent.stock[Goods.IRON]
+	var missing : float = Jobs.iron_cost(agent.job, world.settings) - agent.stock[Goods.IRON]
 	var cost : float = INF
 	for town in world.towns:
 		if (town == city or town.id == agent.town or agent.job == Jobs.MERCHANT) and town.offered[Goods.IRON] >= missing:

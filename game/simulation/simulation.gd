@@ -35,9 +35,10 @@ static func advance(world : World, orders : Dictionary) -> void:
 
 static func _make_tools(world : World) -> void:
 	for agent in world.agents:
-		if agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] >= world.settings.tool_iron - Market.DUST:
-			agent.stock[Goods.IRON] = maxf(agent.stock[Goods.IRON] - world.settings.tool_iron, 0.0)
-			world.towns[agent.town].count_consumed(Goods.IRON, world.settings.tool_iron)
+		var iron : float = Jobs.iron_cost(agent.job, world.settings)
+		if agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] >= iron - Market.DUST:
+			agent.stock[Goods.IRON] = maxf(agent.stock[Goods.IRON] - iron, 0.0)
+			world.towns[agent.town].count_consumed(Goods.IRON, iron)
 			agent.equip(Jobs.tool_life(agent.job, world.settings))
 
 

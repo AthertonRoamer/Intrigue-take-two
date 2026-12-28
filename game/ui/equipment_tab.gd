@@ -35,7 +35,8 @@ func show_view(view : Dictionary) -> void:
 		_life[job].text = "" if lives.is_empty() else "%d%%" % roundi(100.0 * total / (lives.size() * Jobs.tool_life(job, GameSettings.new())))
 		_price[job].value = _lord.equipment_price[job]
 	var city : Dictionary = view.towns[_lord.city]
-	_explanation.markup = "People buy them in %s.\n{Iron for one} costs %.1f coins there" % [city.name, city.price[Goods.IRON] * GameSettings.new().tool_iron]
+	_explanation.markup = "People buy them in %s.\n{Iron for one} costs %.1f coins there, or %.1f for a cart" % [city.name,
+			city.price[Goods.IRON] * Jobs.iron_cost(Jobs.FARMER, GameSettings.new()), city.price[Goods.IRON] * Jobs.iron_cost(Jobs.MERCHANT, GameSettings.new())]
 
 
 ##The orders for the plans made here.

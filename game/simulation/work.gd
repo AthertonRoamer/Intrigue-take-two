@@ -65,7 +65,7 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 		made_equipped += _bare_output(job, skill, settings) * quality * settings.tool_boost
 		skill += (1.0 - skill) * settings.skill_gain
 	var missing_tool : float = 1.0 - minf(float(agent.tool_life[job]) / settings.planning_seasons, 1.0)
-	var tool_cost : float = missing_tool * settings.tool_iron * town.price[Goods.IRON]
+	var tool_cost : float = missing_tool * Jobs.iron_cost(job, settings) * town.price[Goods.IRON]
 	var price : float = town.price[Jobs.GOOD[job]]
 	return maxf(made_bare * price, made_equipped * price - tool_cost)
 
@@ -105,7 +105,7 @@ static func _is_better_place(point : int, current : int, world : World) -> bool:
 
 ##Whether somebody has work to do, but no equipment for it, nor the iron to make it.
 static func needs_tool(agent : Agent, world : World) -> bool:
-	return agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] < world.settings.tool_iron - Market.DUST \
+	return agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] < Jobs.iron_cost(agent.job, world.settings) - Market.DUST \
 			and (agent.job == Jobs.MERCHANT or has_work(agent, world))
 
 

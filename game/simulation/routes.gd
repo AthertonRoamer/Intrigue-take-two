@@ -94,7 +94,7 @@ func best_start(from : Town, load_size : float) -> int:
 ##Coins of cart used up on a trip.
 func wear(from : Town, to : Town) -> float:
 	var settings : GameSettings = _world.settings
-	return _world.distance_between(from, to) * settings.tool_iron * _prices[from.id][Goods.IRON] / settings.cart_regions
+	return _world.distance_between(from, to) * settings.cart_iron * _prices[from.id][Goods.IRON] / settings.cart_regions
 
 
 func tariff(to : Town, good : int, origin : int) -> float:

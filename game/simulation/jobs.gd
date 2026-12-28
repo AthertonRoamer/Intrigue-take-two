@@ -18,3 +18,8 @@ static func base_yield(job : int, settings : GameSettings) -> float:
 ##How long new equipment lasts: seasons of work, or for a merchant's cart, regions crossed.
 static func tool_life(job : int, settings : GameSettings) -> int:
 	return settings.cart_regions if job == MERCHANT else settings.tool_seasons
+
+
+##Iron it takes to make equipment for a job.
+static func iron_cost(job : int, settings : GameSettings) -> float:
+	return settings.cart_iron if job == MERCHANT else settings.tool_iron
