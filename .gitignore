@@ -1,3 +1,5 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+# The web build is no part of the game itself
+/index.*.import

@@ -15,10 +15,10 @@ godot --headless --path . -s tests/run_tests.gd
 
 ## The web build
 
-`deploy` holds the game exported for browsers. Upload the whole folder to a web host; `index.html` doesn't run when opened straight from disk. It isn't updated by itself. After changes, export it again (with Godot's export templates installed):
+The `index.*` files in the project folder are the game exported for browsers. A web host needs all of them; `index.html` doesn't run when opened straight from disk. It isn't updated by itself. After changes, export it again (with Godot's export templates installed):
 
 ```bash
-godot --headless --path . --export-release Web deploy/index.html
+godot --headless --path . --export-release Web index.html
 ```
 
 Single player works. Multiplayer in a browser needs a dedicated server on WebRTC first: see Online Transport in `multiplayer_template/main/configuration/configuration.gd`.
