@@ -35,13 +35,14 @@ func best_sale(from : Town, good : int, origin : int) -> Dictionary:
 	return _sales[key]
 
 
-##The best thing to buy in a town and sell elsewhere: {good, to, value, margin}, with the margin and value of one unit.
+##The best thing to buy in a town and sell elsewhere: {good, from, to, value, margin}, with the margin and value of one unit.
 func best_deal(from : Town) -> Dictionary:
 	if not _deals.has(from.id):
 		var best : Dictionary = {}
 		for good in Goods.ALL:
 			var deal : Dictionary = best_sale(from, good, _world.lord_of(from).id).duplicate()
 			deal.good = good
+			deal.from = from.id
 			deal.margin = deal.value - _prices[from.id][good]
 			if best.is_empty() or deal.margin > best.margin:
 				best = deal
@@ -67,12 +68,15 @@ func count_merchant(home : Town, change : int) -> void:
 	_merchants[key] = _merchants.get(key, 0) + change
 
 
-##Coins a merchant living in a town should earn on a full trip. The buyers at the other end only take so much, and all merchants after them share it.
-func trip_profit(home : Town, load_size : float, is_merchant : bool) -> float:
+##Coins a merchant living in a town should earn on a trip, with this many coins to buy cargo. There is only so much for sale, and the buyers at the
+##other end only take so much. All merchants after the same deal share both.
+func trip_profit(home : Town, load_size : float, coins : float, is_merchant : bool) -> float:
 	var deal : Dictionary = local_deal(home)
 	var sharing : int = _merchants.get(_deal_key(deal), 0) + int(not is_merchant)
 	var demand : float = maxf(_sold[deal.to][deal.good] * _world.settings.import_share, load_size) #(there is always room for one)
-	return deal.margin * minf(load_size, demand / sharing)
+	var supply : float = _world.towns[deal.from].offered[deal.good]
+	var affordable : float = coins / maxf(_prices[deal.from][deal.good], Market.DUST)
+	return deal.margin * minf(minf(load_size, affordable), minf(demand, supply) / sharing)
 
 
 func _deal_key(deal : Dictionary) -> Vector2i:

@@ -8,6 +8,7 @@ func _make_merchant(world : World, iron_here : float, iron_there : float) -> Age
 	for town in world.towns:
 		town.price = [5.0, iron_here]
 		town.traded = [50.0, 50.0]
+		town.offered = [50.0, 50.0]
 	world.towns[FAR_TOWN].price[Goods.IRON] = iron_there
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
@@ -82,10 +83,10 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	for case : Array in [[0.0, 28.0, "nobody sells meals"], [10.0, 28.0, "meals are too dear"], [10.0, 45.0, "a meal can be had"]]:
 		town.traded[Goods.GRAIN] = case[0]
 		agent.coins = case[1]
-		check_near(Trade._meal_money(agent, town, world.settings), 40.0 if case[1] > 40.0 else 0.0, case[2])
+		check_near(Trade.meal_money(agent, town, world.settings), 40.0 if case[1] > 40.0 else 0.0, case[2])
 	town.traded[Goods.GRAIN] = 0.0
 	agent.job = Jobs.FARMER
-	check_near(Trade._meal_money(agent, town, world.settings), 40.0, "others save for food")
+	check_near(Trade.meal_money(agent, town, world.settings), 40.0, "others save for food")
 	agent.job = Jobs.MERCHANT
 	agent.coins = 28.0
 	var bids : Array[Market.Order] = []
@@ -101,6 +102,9 @@ func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
 	agent.tool_life[Jobs.MERCHANT] = 0
 	agent.stock[Goods.IRON] = 0.0
 	agent.coins = 40.0
+	for town in world.towns:
+		town.offered[Goods.IRON] = 0.0
+	world.towns[FAR_TOWN].price[Goods.GRAIN] = 12.0 #so there is something else to haul
 	Merchants.plan(world)
 	check_equal(agent.destination, 0, "nobody sells iron anywhere")
 	world.towns[FAR_TOWN].offered[Goods.IRON] = 10.0
@@ -112,6 +116,19 @@ func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
 	Trade.run(world)
 	Simulation._make_tools(world)
 	check(Merchants.can_haul(agent), "makes a cart there")
+
+
+func test_people_judge_hauling_by_what_they_can_buy() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 1.0, 5.0)
+	var rich : float = Merchants.prospects(agent, Routes.new(world), world)
+	agent.coins = 8.0
+	var poor : float = Merchants.prospects(agent, Routes.new(world), world)
+	check(poor > 0.0 and poor < rich, "poor %.1f, rich %.1f" % [poor, rich])
+	agent.coins = 500.0
+	for town in world.towns:
+		town.offered = [0.0, 0.0]
+	check_near(Merchants.prospects(agent, Routes.new(world), world), 0.0, "with nothing for sale")
 
 
 func test_a_cart_takes_less_iron_than_a_plow() -> void:

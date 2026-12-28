@@ -25,16 +25,28 @@ static func load_size(skill : float, settings : GameSettings) -> float:
 static func prospects(agent : Agent, routes : Routes, world : World) -> float:
 	var skill : float = agent.skill[Jobs.MERCHANT]
 	var earned : float = 0.0
+	var coins : float = _cargo_money(agent, world)
 	for season in world.settings.planning_seasons:
-		earned += routes.trip_profit(world.towns[agent.town], load_size(skill, world.settings), agent.job == Jobs.MERCHANT) / 2.0
+		earned += maxf(routes.trip_profit(world.towns[agent.town], load_size(skill, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0) / 2.0
 		skill += (1.0 - skill) * world.settings.skill_gain
 	return earned
+
+
+##Coins somebody would have left for cargo, once they have a cart and their next meal.
+static func _cargo_money(agent : Agent, world : World) -> float:
+	var home : Town = world.towns[agent.town]
+	var meal : float = 0.0 if agent.stock[Goods.GRAIN] >= world.settings.meal else Trade.meal_money(agent, home, world.settings)
+	var cart : float = 0.0
+	if agent.tool_life[Jobs.MERCHANT] == 0:
+		var borrowed : float = agent.loan.unspent if agent.loan != null else 0.0
+		cart = maxf(maxf(world.settings.cart_iron - agent.stock[Goods.IRON], 0.0) * home.price[Goods.IRON] - borrowed, 0.0)
+	return maxf(agent.coins - cart - meal, 0.0)
 
 
 ##What a new cart should earn its owner.
 static func cart_gain(agent : Agent, routes : Routes, world : World) -> float:
 	var haul : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
-	return routes.trip_profit(world.towns[agent.town], haul, true) * world.settings.planning_seasons / 2.0
+	return routes.trip_profit(world.towns[agent.town], haul, _cargo_money(agent, world), true) * world.settings.planning_seasons / 2.0
 
 
 ##Offers the cargo, for no less than it should fetch elsewhere next season.

@@ -96,7 +96,7 @@ static func equipment_gain(agent : Agent, routes : Routes, world : World) -> flo
 
 ##Coins somebody would spend on equipment: their own that they don't need for a meal, and what they borrowed for it.
 static func equipment_money(agent : Agent, town : Town, settings : GameSettings) -> float:
-	return maxf(agent.coins - _meal_money(agent, town, settings), 0.0) + (agent.loan.unspent if agent.loan != null else 0.0)
+	return maxf(agent.coins - meal_money(agent, town, settings), 0.0) + (agent.loan.unspent if agent.loan != null else 0.0)
 
 
 ##Borrowed coins go first.
@@ -120,7 +120,7 @@ static func cost_of_new(agent : Agent, city : Town, world : World) -> float:
 
 ##What somebody keeps for the next meal when they buy equipment: its price. Only merchants don't save for one they couldn't have bought anyway,
 ##because a cart takes them to where there is food.
-static func _meal_money(agent : Agent, town : Town, settings : GameSettings) -> float:
+static func meal_money(agent : Agent, town : Town, settings : GameSettings) -> float:
 	var meal_price : float = town.price[Goods.GRAIN] * settings.meal
 	var can_have_meal : bool = town.traded[Goods.GRAIN] > Market.DUST and meal_price <= agent.coins
 	return 0.0 if agent.job == Jobs.MERCHANT and not can_have_meal else meal_price
