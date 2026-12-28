@@ -68,7 +68,7 @@ extends Resource
 @export var loan_memory : int = 8 #seasons an ended loan stays on the list
 
 @export_group("Tax and sentiment")
-@export var starting_tax : float = 0.2
+@export var starting_tax : float = 0.05
 @export var tax_grief : float = 1.0 #sentiment lost to a tax of 100%
 @export var hunger_grief : float = 1.0 #sentiment lost to an empty stomach
 @export var mood_speed : float = 0.25 #how much of the way to its new level sentiment moves each season
