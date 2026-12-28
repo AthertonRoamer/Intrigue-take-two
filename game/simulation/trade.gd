@@ -70,7 +70,7 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 	if spare < -Market.DUST:
 		var gain : float = Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
 				else Work.tool_gain(agent, settings) * town.price[Jobs.GOOD[agent.job]]
-		var spare_coins : float = maxf(agent.coins - town.price[Goods.GRAIN] * settings.meal, 0.0) #keeps the next meal's money
+		var spare_coins : float = maxf(agent.coins - _meal_money(agent, town, settings), 0.0)
 		bids.append(Market.Order.new(maxf(minf(gain / settings.tool_iron, spare_coins / -spare), 0.0), -spare, _buy.bind(agent, Goods.IRON)))
 		return -spare
 	var batch : int = 0
@@ -80,6 +80,14 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 		spare -= amount
 		batch += 1
 	return 0.0
+
+
+##What somebody keeps for the next meal when they buy equipment: its price. Only merchants don't save for one they couldn't have bought anyway,
+##because a cart takes them to where there is food.
+static func _meal_money(agent : Agent, town : Town, settings : GameSettings) -> float:
+	var meal_price : float = town.price[Goods.GRAIN] * settings.meal
+	var can_have_meal : bool = town.traded[Goods.GRAIN] > Market.DUST and meal_price <= agent.coins
+	return 0.0 if agent.job == Jobs.MERCHANT and not can_have_meal else meal_price
 
 
 static func _buy(units : float, price : float, agent : Agent, good : int) -> void:

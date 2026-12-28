@@ -71,6 +71,30 @@ func test_merchants_who_stay_say_why() -> void:
 	details.owner.free()
 
 
+func test_starving_merchants_still_buy_a_cart() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 1.0, 60.0)
+	agent.tool_life[Jobs.MERCHANT] = 0
+	agent.stock = [0.0, 0.0]
+	agent.coins = 28.0
+	var town : Town = world.towns[0]
+	town.price[Goods.GRAIN] = 40.0
+	for case : Array in [[0.0, 28.0, "nobody sells meals"], [10.0, 28.0, "meals are too dear"], [10.0, 45.0, "a meal can be had"]]:
+		town.traded[Goods.GRAIN] = case[0]
+		agent.coins = case[1]
+		check_near(Trade._meal_money(agent, town, world.settings), 40.0 if case[1] > 40.0 else 0.0, case[2])
+	town.traded[Goods.GRAIN] = 0.0
+	agent.job = Jobs.FARMER
+	check_near(Trade._meal_money(agent, town, world.settings), 40.0, "others save for food")
+	agent.job = Jobs.MERCHANT
+	agent.coins = 28.0
+	var bids : Array[Market.Order] = []
+	var asks : Array[Market.Order] = [Market.Order.new(1.0, 5.0)]
+	Trade._order_iron(agent, town, bids, asks, Routes.new(world), world)
+	Market.clear(bids, asks, 1.0)
+	check_near(agent.stock[Goods.IRON], world.settings.tool_iron, "iron for a cart")
+
+
 func test_prices_can_ruin_a_trip() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 4.0)
