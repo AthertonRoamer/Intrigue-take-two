@@ -104,3 +104,30 @@ func test_tools_and_carts_come_from_iron() -> void:
 	Simulation._make_tools(world)
 	check_equal(miner.tool_life[Jobs.MINER], world.settings.tool_seasons, "pick life")
 	check_near(miner.stock[Goods.IRON], 0.0, "iron left")
+
+
+func test_merchant_without_a_trip_goes_back_to_the_land() -> void:
+	var world : World = make_world(["Ada"])
+	world.settings.reconsider_chance = 0.0
+	for job in [Jobs.FARMER, Jobs.MINER]:
+		for town in world.towns: #the same everywhere, so there is nothing to haul
+			town.price[Jobs.GOOD[job]] = 20.0
+			town.price[Jobs.GOOD[1 - job]] = 1.0
+		var agent : Agent = world.agents[0]
+		world.move_worker(agent, Agent.NOWHERE)
+		agent.job = Jobs.MERCHANT
+		Work.choose(world)
+		check_equal(agent.job, job, "job")
+		check(agent.workplace != Agent.NOWHERE, "has a place to work")
+
+
+func test_merchant_with_a_cargo_finishes_the_trip() -> void:
+	var world : World = make_world(["Ada"])
+	world.settings.reconsider_chance = 1.0
+	var agent : Agent = world.agents[0]
+	world.move_worker(agent, Agent.NOWHERE)
+	agent.job = Jobs.MERCHANT
+	agent.cargo.amount = 5.0
+	agent.cargo.origin = 0
+	Work.choose(world)
+	check_equal(agent.job, Jobs.MERCHANT, "job")

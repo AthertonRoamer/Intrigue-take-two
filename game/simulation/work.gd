@@ -3,7 +3,7 @@ class_name Work
 ##Choosing a job and doing it.
 
 
-##Everybody without a place to work, and a few others by chance, takes the job that should pay best.
+##Everybody without work (merchants without a trip to make too), and a few others by chance, takes the job that should pay best.
 static func choose(world : World) -> void:
 	var routes : Routes = Routes.new(world)
 	var reach : Array = world.towns.map(func(town : Town) -> Array[int]: return world.points_in_reach(town))
@@ -94,7 +94,7 @@ static func _find_place(job : int, reach : Array[int], world : World) -> int:
 
 static func _has_work(agent : Agent, world : World) -> bool:
 	if agent.job == Jobs.MERCHANT:
-		return true
+		return agent.cargo.amount > Market.DUST or agent.destination != agent.place
 	return agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind == Jobs.LAND[agent.job]
 
 

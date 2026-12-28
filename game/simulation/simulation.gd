@@ -11,8 +11,8 @@ static func advance(world : World, orders : Dictionary) -> void:
 		for order in orders.get(lord.id, []):
 			Orders.apply(order, lord)
 	world.trade_log.start_season()
-	Merchants.travel(world)
 	Work.choose(world)
+	Merchants.travel(world)
 	Work.produce(world)
 	Trade.run(world)
 	_make_tools(world)
