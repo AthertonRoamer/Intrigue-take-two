@@ -21,6 +21,8 @@ func fill(headers : Array, rows : Array) -> void:
 		set_column_title(column, headers[column])
 		set_column_custom_minimum_width(column, COLUMN_WIDTH)
 	var root : TreeItem = create_item()
+	if rows.is_empty():
+		create_item(root).set_text(0, "None yet")
 	for row : Array in rows:
 		var item : TreeItem = create_item(root)
 		for column in row.size():

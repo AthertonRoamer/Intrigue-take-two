@@ -89,6 +89,11 @@ func test_debug_tables_show_every_merchant_and_route() -> void:
 	var merchants : int = world.history[-1].lords[0].merchants + world.history[-1].lords[1].merchants
 	check(merchants > 0, "nobody trades")
 	check_equal(screen.get_node("%Merchants").get_root().get_child_count(), merchants, "merchants listed")
+	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%People"))
+	var people : Array[TreeItem] = screen.get_node("%People").get_root().get_children()
+	check_equal(people.size(), world.agents.size(), "people listed")
+	for i in people.size():
+		check_equal(people[i].get_text(2) == "merchant", i < merchants, "merchants come first, row %d" % i)
 	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%Trade"))
 	check(screen.get_node("%Trade").get_root().get_child_count() >= world.trade_log.whole_game.size(), "routes listed")
 	screen.current_match.free()

@@ -115,9 +115,15 @@ func _people_cells(stats : Dictionary) -> Array:
 			stats.grain, stats.iron]
 
 
+##Merchants first and farmers last, because the few merchants would be lost among all the others.
 func _fill_people(table : StatsTable) -> void:
+	var people : Array = range(_view.agents.size())
+	people.sort_custom(func(a : int, b : int) -> bool:
+		var job_a : int = _view.agents[a].job
+		var job_b : int = _view.agents[b].job
+		return job_a > job_b if job_a != job_b else a < b)
 	var rows : Array = []
-	for i in _view.agents.size():
+	for i : int in people:
 		var agent : Dictionary = _view.agents[i]
 		var cargo : String = "%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]] if agent.cargo > 0.0 else ""
 		rows.append([i, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), cargo, agent.coins, agent.income,
