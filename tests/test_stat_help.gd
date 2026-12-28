@@ -9,7 +9,9 @@ func _open_screen() -> World:
 	_screen = load("res://game/ui/match_screen.tscn").instantiate()
 	_screen.current_match = Match.new()
 	add_child(_screen)
-	_screen._show_view(WorldView.for_lord(world, 0))
+	var view : Dictionary = WorldView.for_lord(world, 0)
+	view.map_editor = World.NOBODY
+	_screen._show_view(view)
 	return world
 
 

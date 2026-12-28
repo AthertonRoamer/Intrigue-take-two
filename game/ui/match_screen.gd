@@ -10,6 +10,8 @@ const SEASONS : Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 
 @onready var _season : StatLabel = %Season
 @onready var _summary : StatLabel = %Summary
+@onready var _tabs : TabContainer = %Tabs
+@onready var _map_editor : MapEditor = %MapEditor
 @onready var _economy : EconomyTab = %Economy
 @onready var _report : Label = %Report
 @onready var _status : Label = %Status
@@ -24,6 +26,7 @@ func _ready() -> void:
 	current_match.view_received.connect(_show_view)
 	current_match.waiting_changed.connect(_show_waiting)
 	_map.region_selected.connect(_details.show_region)
+	_map.point_painted.connect(_on_point_painted)
 	_end_season.disabled = true #until the first view
 
 
@@ -39,14 +42,39 @@ func _show_view(view : Dictionary) -> void:
 	_details.show_view(view)
 	_status.text = ""
 	_end_season.disabled = false
+	_show_setup(view.map_editor)
+
+
+##Before the game starts, the map editor takes the place of the lord's menu.
+func _show_setup(editor : int) -> void:
+	var editing : bool = editor == _view.you
+	_tabs.visible = editor == World.NOBODY
+	_map_editor.visible = editing
+	_map.painting = editing
+	_end_season.text = "End season" if editor == World.NOBODY else "Start game"
+	if editor != World.NOBODY:
+		_summary.markup = _view.lords[_view.you].name
+		_report.text = ""
+		if not editing:
+			_end_season.disabled = true
+			_status.text = "%s can edit the map, and starts the game" % _view.lords[editor].name
 
 
 func _show_waiting(names : Array) -> void:
 	_status.text = "Waiting for %s" % ", ".join(names)
 
 
+func _on_point_painted(point : int) -> void:
+	if _map_editor.paint(_view, point):
+		_map.show_view(_view)
+		_details.show_view(_view)
+
+
 func _on_end_season_pressed() -> void:
 	_end_season.disabled = true
+	if _view.map_editor != World.NOBODY:
+		current_match.start_game(_map_editor.land_of(_view))
+		return
 	current_match.end_season(_view.season, _economy.planned_orders())
 
 

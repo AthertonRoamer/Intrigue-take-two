@@ -24,6 +24,8 @@ func start() -> void: #everybody has loaded the game
 	for member in lobby.members:
 		names[member.id] = member.name
 	server = MatchServer.new(randi(), names)
+	if not MatchOptions.from_dictionary(lobby.match_settings).map_editing:
+		server.start_game(server.map_editor(), server.world.land_kinds())
 	Main.output("Game seed: %d" % server.game_seed)
 	lobby.member_left.connect(_on_member_left)
 	_send_views()
@@ -31,6 +33,10 @@ func start() -> void: #everybody has loaded the game
 
 func end() -> void:
 	$NetworkUnloader.initiate_unload()
+
+
+func start_game(land : PackedByteArray) -> void:
+	submit_map.rpc_id(1, land)
 
 
 func end_season(season : int, orders : Array) -> void:
@@ -42,6 +48,12 @@ func leave() -> void: #the lobby's host ends the match for everybody, others onl
 		lobby.trigger_request_end_game()
 	else:
 		Main.mode.leave_lobby()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func submit_map(land : PackedByteArray) -> void:
+	if server != null and server.start_game(multiplayer.get_remote_sender_id(), land):
+		_send_views()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -61,7 +73,7 @@ func receive_waiting(names : Array) -> void:
 
 
 func _continue() -> void:
-	if server.advance_if_ready():
+	if not server.started or server.advance_if_ready(): #(before the start, somebody else may be editing the map now)
 		_send_views()
 	else:
 		for player : int in server.players():

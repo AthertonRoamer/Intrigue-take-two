@@ -1,13 +1,16 @@
 class_name MatchServer
 
-##Runs one game: gives every player a lord, gathers their turns and advances the season once everybody has ended theirs.
+##Runs one game: gives every player a lord, lets the first of them edit the map, then gathers everybody's turns and advances the season once all
+##have ended theirs.
 ##It is plain data and code, and knows players only by a number.
 
 const MAX_ORDERS : int = 100 #in one turn, so nobody can flood the server
 
 var world : World
 var game_seed : int
-var turn_log : Array[Dictionary] = [] #by season: the orders of every lord. With the seed and the names, enough to replay the game
+var started : bool = false #until then the map can be edited, and nobody lives on it
+var land : PackedByteArray #the map the game started with
+var turn_log : Array[Dictionary] = [] #by season: the orders of every lord. With the seed, the names and the land, enough to replay the game
 var _lord_of_player : Dictionary = {}
 var _turns : Dictionary = {} #lord id -> orders, of the players who have ended this season
 
@@ -19,17 +22,32 @@ func _init(new_seed : int, player_names : Dictionary, settings : GameSettings = 
 	for player in player_names:
 		_lord_of_player[player] = names.size()
 		names.append(player_names[player])
-	world = WorldGenerator.generate(game_seed, names, settings)
+	world = WorldGenerator.lay_out(game_seed, names, settings)
 
 
 func players() -> Array:
 	return _lord_of_player.keys()
 
 
+##The player who may edit the map and start the game: the lobby's host, who is always its first member.
+func map_editor() -> int:
+	return _lord_of_player.keys()[0]
+
+
+##Starts the game on this map, and returns whether it did.
+func start_game(player : int, edited_land : PackedByteArray) -> bool:
+	if started or not _lord_of_player.has(player) or player != map_editor() or not WorldGenerator.is_legal_map(world, edited_land):
+		return false
+	land = edited_land
+	WorldGenerator.settle(world, land)
+	started = true
+	return true
+
+
 ##Takes a player's turn, and returns whether it was accepted. An order that breaks the rules is left out, and the rest of the turn still counts.
 ##The season says which one the turn was meant for, so a late message can't end the next one.
 func end_turn(player : int, season : int, orders : Array) -> bool:
-	if not _lord_of_player.has(player) or season != world.season or _turns.has(_lord_of_player[player]):
+	if not started or not _lord_of_player.has(player) or season != world.season or _turns.has(_lord_of_player[player]):
 		return false
 	_turns[_lord_of_player[player]] = orders.slice(0, MAX_ORDERS).filter(Orders.is_legal)
 	return true
@@ -51,7 +69,7 @@ func waiting_for() -> Array[String]:
 
 ##Advances the season if everybody is ready, and returns whether it did.
 func advance_if_ready() -> bool:
-	if _lord_of_player.is_empty() or not waiting_for().is_empty():
+	if not started or _lord_of_player.is_empty() or not waiting_for().is_empty():
 		return false
 	turn_log.append(_turns)
 	Simulation.advance(world, _turns)
@@ -59,5 +77,8 @@ func advance_if_ready() -> bool:
 	return true
 
 
+##What a player sees. map_editor is the lord whose player is editing the map, or World.NOBODY once the game has started.
 func view_for(player : int) -> Dictionary:
-	return WorldView.for_lord(world, _lord_of_player[player])
+	var view : Dictionary = WorldView.for_lord(world, _lord_of_player[player])
+	view.map_editor = World.NOBODY if started else _lord_of_player[map_editor()]
+	return view

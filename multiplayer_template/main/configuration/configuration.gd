@@ -20,6 +20,7 @@ extends Resource
 @export var use_debug_menu : bool = false
 @export var menu_scene : PackedScene #= preload("res://multiplayer_template/menu/p2p_host_noray_menu/p2p_host_noray_menu.tscn")
 @export var multiplayer_menu_scene : PackedScene #what the start menu opens for Multiplayer (when menu_scene is start_menu.tscn). Unset: the start menu only offers Single Player
+@export var settings_menu_scene : PackedScene #what the start menu opens for Settings. It needs an is_on_first_screen() method to get a Back button, as the multiplayer menu does. Unset: there is no Settings button
 @export var debug_menu_scene : PackedScene = preload("res://multiplayer_template/menu/debug_menu/debug_menu.tscn")
 
 @export_group("Lobby")

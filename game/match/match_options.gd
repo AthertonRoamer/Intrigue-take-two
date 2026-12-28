@@ -1,0 +1,40 @@
+class_name MatchOptions
+
+##What a player chose on the settings page. Every player has their own, and a match goes by those of its host: MatchManager hands them to the
+##lobby, and only the server reads them.
+
+const PATH : String = "user://match_options.cfg"
+const SECTION : String = "options"
+
+var map_editing : bool = true #whether the host can edit the map before the game starts
+
+
+static func load_from(path : String = PATH) -> MatchOptions:
+	var file : ConfigFile = ConfigFile.new()
+	var saved : Dictionary = {}
+	if file.load(path) == OK and file.has_section(SECTION): #(there is no file until something is changed)
+		for key in file.get_section_keys(SECTION):
+			saved[key] = file.get_value(SECTION, key)
+	return from_dictionary(saved)
+
+
+func save_to(path : String = PATH) -> void:
+	var file : ConfigFile = ConfigFile.new()
+	var options : Dictionary = to_dictionary()
+	for key : String in options:
+		file.set_value(SECTION, key, options[key])
+	var error : Error = file.save(path)
+	if error != OK:
+		push_warning("Cannot save the settings: %s" % error_string(error))
+
+
+func to_dictionary() -> Dictionary:
+	return {"map_editing": map_editing}
+
+
+##Anything missing, or of the wrong type, keeps its default: this comes from a file or another player.
+static func from_dictionary(dictionary : Dictionary) -> MatchOptions:
+	var options : MatchOptions = MatchOptions.new()
+	if dictionary.get("map_editing") is bool:
+		options.map_editing = dictionary.map_editing
+	return options

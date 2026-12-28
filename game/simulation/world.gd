@@ -36,6 +36,11 @@ func cell_of(region : int) -> Vector2i:
 	return Vector2i(region % size.x, region / size.x)
 
 
+##The kind of every location point.
+func land_kinds() -> PackedByteArray:
+	return PackedByteArray(points.map(func(land : Land) -> int: return land.kind))
+
+
 ##The location points people of a town can work: those of its lord within reach, nearest first.
 func points_in_reach(town : Town) -> Array[int]:
 	var home : Vector2i = cell_of(town.region)

@@ -1,9 +1,10 @@
 class_name MapView
 extends Control
 
-##Draws the regions with their location points, and tells which region is clicked. The mouse wheel zooms, and dragging with it held down pans.
+##Draws the regions with their location points, and tells which region is clicked, or with painting on, which points are. The mouse wheel zooms, and dragging with it held down pans.
 
 signal region_selected(region : int)
+signal point_painted(point : int)
 
 const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6b3d"), Color("5d5a66"), Color("a5573f")] #by Land kind
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
@@ -12,6 +13,7 @@ const GAP : float = 3.0 #between regions, showing whose they are
 const ZOOM_STEP : float = 1.15
 const MAX_ZOOM : float = 8.0
 
+var painting : bool = false #dragging with the left button goes over points one by one
 var _view : Dictionary
 var _selected : int = -1
 var _zoom : float = 1.0 #1 fits the whole map
@@ -76,14 +78,29 @@ func _gui_input(event : InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		_move_to(_pan + event.relative)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and painting:
+		_paint(event.position - event.relative, event.position)
 	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				_select(_region_at(event.position))
+				if painting:
+					_paint(event.position, event.position)
 			MOUSE_BUTTON_WHEEL_UP:
 				_zoom_at(event.position, ZOOM_STEP)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_zoom_at(event.position, 1.0 / ZOOM_STEP)
+
+
+##Paints everything on the way, because the mouse can jump several points at once.
+func _paint(from : Vector2, to : Vector2) -> void:
+	var steps : int = ceili(from.distance_to(to) / _region_side() * World.POINTS_PER_SIDE * 2.0)
+	var last : int = -1
+	for step in steps + 1:
+		var point : int = _point_at(from.lerp(to, float(step) / maxi(steps, 1)))
+		if point >= 0 and point != last:
+			point_painted.emit(point)
+			last = point
 
 
 func _select(region : int) -> void:
@@ -111,12 +128,19 @@ func _move_to(pan : Vector2) -> void:
 
 
 func _get_tooltip(at_position : Vector2) -> String:
-	var region : int = -1 if _view.is_empty() else _region_at(at_position)
-	if region < 0:
+	var index : int = -1 if _view.is_empty() else _point_at(at_position)
+	if index < 0:
 		return ""
-	var spot : Vector2i = ((at_position - _region_rect(region).position) / _region_side() * World.POINTS_PER_SIDE).floor()
-	var point : Dictionary = _view.regions[region].points[spot.y * World.POINTS_PER_SIDE + spot.x]
+	var point : Dictionary = _view.regions[index / World.POINTS_PER_REGION].points[index % World.POINTS_PER_REGION]
 	return "%s, %d workers" % [Land.NAMES[point.kind].capitalize(), point.workers]
+
+
+func _point_at(at_position : Vector2) -> int: #-1 outside the map
+	var region : int = _region_at(at_position)
+	if region < 0:
+		return -1
+	var spot : Vector2i = ((at_position - _region_rect(region).position) / _region_side() * World.POINTS_PER_SIDE).floor()
+	return region * World.POINTS_PER_REGION + spot.y * World.POINTS_PER_SIDE + spot.x
 
 
 func _region_at(at_position : Vector2) -> int: #-1 outside the map

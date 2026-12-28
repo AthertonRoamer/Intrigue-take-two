@@ -1,6 +1,7 @@
 class_name WorldGenerator
 
-##Builds the world a game starts with. The same seed, lords and settings always give the same world.
+##Builds the world a game starts with: first the map, then the people, so the map can be edited in between. The same seed, lords, settings and
+##land always give the same world.
 
 const VILLAGE_CELLS : Array[Vector2] = [Vector2(0.25, 0.0), Vector2(1.0, 0.25), Vector2(0.75, 1.0), Vector2(0.0, 0.75)] #as a share of the home land
 const TOWN_NAMES : Array[String] = ["Aldmoor", "Brackwell", "Caldry", "Dunmere", "Eastlow", "Fenwick", "Garrow", "Holt", "Ironby", "Jarrowby",
@@ -10,6 +11,13 @@ const TOWN_NAMES : Array[String] = ["Aldmoor", "Brackwell", "Caldry", "Dunmere",
 
 
 static func generate(game_seed : int, lord_names : Array[String], settings : GameSettings = GameSettings.new()) -> World:
+	var world : World = lay_out(game_seed, lord_names, settings)
+	settle(world, world.land_kinds())
+	return world
+
+
+##The map with its lords and towns, but nobody living there yet.
+static func lay_out(game_seed : int, lord_names : Array[String], settings : GameSettings) -> World:
 	var world : World = World.new()
 	world.settings = settings
 	world.random.seed = game_seed
@@ -18,10 +26,26 @@ static func generate(game_seed : int, lord_names : Array[String], settings : Gam
 	_lay_out_country(world)
 	for lord_name in lord_names:
 		_settle_lord(lord_name, world)
-	for town in world.towns:
-		_populate(town, world)
 	world.reports = world.lords.map(func(_lord : Lord) -> Array[String]: return ["Your rule begins."] as Array[String])
 	return world
+
+
+##Gives every location point its final kind of land, and brings in the people.
+static func settle(world : World, land : PackedByteArray) -> void:
+	for point in world.points.size():
+		world.points[point].kind = land[point]
+	for town in world.towns:
+		_populate(town, world)
+
+
+##Whether an edited map fits a laid out world: every point has a kind of land, and the towns still stand where they did.
+static func is_legal_map(world : World, land : PackedByteArray) -> bool:
+	if land.size() != world.points.size():
+		return false
+	for point in land.size():
+		if land[point] >= Land.NAMES.size() or (land[point] == Land.BUILT) != (world.points[point].kind == Land.BUILT):
+			return false
+	return true
 
 
 static func _lay_out_country(world : World) -> void:

@@ -40,6 +40,15 @@ func test_two_players_play_over_the_network() -> void:
 	check_equal([_views[ada].you, _views[bo].you], [0, 1], "lords")
 	check(ada.server == null, "a player's machine runs no server")
 
+	check(bo.get_node("MatchScreen/%EndSeason").disabled and not ada.get_node("MatchScreen/%EndSeason").disabled, "only Ada can start")
+	var land : PackedByteArray = _matches[0].server.world.land_kinds()
+	var painted : int = land.find(Land.PASTURE)
+	ada.get_node("MatchScreen/%MapEditor").kind = Land.MINE
+	ada.get_node("MatchScreen/%Map").point_painted.emit(painted)
+	ada.get_node("MatchScreen/%EndSeason").pressed.emit()
+	check(await _until(func() -> bool: return _views[bo].map_editor == World.NOBODY), "the game starts for Bo")
+	check_equal(_views[bo].regions[painted / 16].points[painted % 16].kind, Land.MINE, "Bo sees Ada's mine")
+
 	ada.end_season(1, [Orders.set_tax(0.55)])
 	check(await _until(func() -> bool: return ada.get_node("MatchScreen/%Status").text == "Waiting for Bo"), "Ada sees who is late")
 	check_equal(_views[bo].season, 1, "season before Bo is done")
@@ -55,6 +64,22 @@ func test_two_players_play_over_the_network() -> void:
 		game.get_parent().get_parent().multiplayer.multiplayer_peer.close()
 	for lobby in _lobbies:
 		lobby.free()
+
+
+func test_host_settings_can_skip_the_map_editor() -> void:
+	var branch : Node = Node.new()
+	add_child(branch)
+	get_tree().set_multiplayer(SceneMultiplayer.new(), branch.get_path())
+	branch.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	var ada : LobbyMember = LobbyMember.new()
+	ada.id = 1
+	_add_match(branch, [ada], true)
+	_lobbies[0].single_player = true
+	_lobbies[0].match_settings = {"map_editing": false}
+	_matches[0].start()
+	check_equal(_views[_matches[0]].map_editor, World.NOBODY, "nobody edits")
+	check_equal(_views[_matches[0]].agents.size(), 200, "people")
+	_lobbies[0].free()
 
 
 func _add_branch(peer : MultiplayerPeer) -> Node:
