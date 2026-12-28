@@ -62,11 +62,12 @@ func distance_between(a : Town, b : Town) -> int:
 	return _distance(cell_of(a.region), cell_of(b.region))
 
 
-##The first point of a kind with room for another worker, or Agent.NOWHERE.
-func free_point(among : Array[int], kind : int) -> int:
-	for point in among:
-		if points[point].kind == kind and points[point].workers < settings.workers_per_point:
-			return point
+##The first point with room for another worker, trying one kind of land after the other, or Agent.NOWHERE.
+func free_point(among : Array[int], kinds : Array) -> int:
+	for kind : int in kinds:
+		for point in among:
+			if points[point].kind == kind and points[point].workers < settings.workers_per_point:
+				return point
 	return Agent.NOWHERE
 
 

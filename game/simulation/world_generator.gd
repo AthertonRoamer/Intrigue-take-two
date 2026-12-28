@@ -120,7 +120,7 @@ static func _populate(town : Town, world : World) -> void:
 		var place : int = world.free_point(reach, Jobs.LAND[agent.job])
 		if place == Agent.NOWHERE:
 			agent.job = Jobs.FARMER
-			place = world.free_point(reach, Land.FIELD)
+			place = world.free_point(reach, Jobs.LAND[Jobs.FARMER])
 		world.move_worker(agent, place) #(NOWHERE if the fields are full too: they look for work in the first season)
 		agent.skill[agent.job] = world.random.randf_range(settings.starting_skill.x, settings.starting_skill.y)
 		agent.tool_life[agent.job] = world.random.randi_range(1, settings.tool_seasons) #so equipment doesn't all wear out at once

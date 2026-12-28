@@ -7,7 +7,8 @@ extends Control
 signal region_selected(region : int)
 signal points_selected(points : Array[int]) #once the button is let go
 
-const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6b3d"), Color("5d5a66"), Color("a5573f"), Color("efe4c4")] #by Land kind
+const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6b3d"), Color("5d5a66"), Color("a5573f"), Color("efe4c4"),
+		Color("ff9f1c"), Color("4b3fb5")] #by Land kind
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
 		Color("e86bb5"), Color("9aa6b8")]
 const GAP : float = 3.0 #between regions, showing whose they are

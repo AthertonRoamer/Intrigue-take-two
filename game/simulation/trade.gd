@@ -69,7 +69,7 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 	var spare : float = agent.stock[Goods.IRON] - needed
 	if spare < -Market.DUST:
 		var gain : float = Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
-				else Work.tool_gain(agent, settings) * town.price[Jobs.GOOD[agent.job]]
+				else Work.tool_gain(agent, world) * town.price[Jobs.GOOD[agent.job]]
 		var spare_coins : float = maxf(agent.coins - _meal_money(agent, town, settings), 0.0)
 		bids.append(Market.Order.new(maxf(minf(gain / settings.tool_iron, spare_coins / -spare), 0.0), -spare, _buy.bind(agent, Goods.IRON)))
 		return -spare

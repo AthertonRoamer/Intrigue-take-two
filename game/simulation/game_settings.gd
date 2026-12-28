@@ -37,6 +37,7 @@ extends Resource
 @export var grain_yield : float = 1.15 #a master's output in a season, without equipment
 @export var iron_yield : float = 1.0
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
+@export var rich_boost : float = 1.5 #the same for high quality fields and mines
 @export var tool_iron : float = 3.0 #iron it takes to equip one worker
 @export var tool_seasons : int = 8 #seasons of work before equipment wears out
 

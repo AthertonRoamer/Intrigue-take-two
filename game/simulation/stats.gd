@@ -28,7 +28,7 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.regions = world.region_lord.count(lord.id)
 	stats.fields = 0
 	for point in world.points.size():
-		if world.points[point].kind == Land.FIELD and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
+		if world.points[point].kind in Jobs.LAND[Jobs.FARMER] and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
 			stats.fields += 1
 	return stats
 

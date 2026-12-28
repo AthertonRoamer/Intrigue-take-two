@@ -82,6 +82,35 @@ func test_nobody_uses_desert() -> void:
 	check(world.points.all(func(point : Land) -> bool: return point.workers == 0 and point.cleared == 0.0), "nobody works on it")
 
 
+func test_rich_land_gives_more_and_is_taken_first() -> void:
+	var world : World = WorldGenerator.lay_out(7, ["Ada"] as Array[String], GameSettings.new())
+	var land : PackedByteArray = world.land_kinds()
+	var city : Town = world.towns[world.lords[0].city]
+	var painted : Dictionary = {} #kind -> point
+	for point in range(city.region * World.POINTS_PER_REGION, (city.region + 1) * World.POINTS_PER_REGION):
+		if land[point] != Land.BUILT and painted.size() < 2:
+			land[point] = Land.RICH[painted.size()]
+			painted[land[point]] = point
+	WorldGenerator.settle(world, land)
+	for kind : int in painted:
+		check_equal(world.points[painted[kind]].workers, world.settings.workers_per_point, "workers on a %s" % Land.NAMES[kind])
+		var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.workplace == painted[kind])[0]
+		var rich : float = Work.output(agent, world)
+		world.points[painted[kind]].kind = Jobs.LAND[agent.job][1]
+		check_near(rich, Work.output(agent, world) * world.settings.rich_boost, "output on a %s" % Land.NAMES[kind])
+
+
+func test_workers_move_to_rich_land_when_there_is_room() -> void:
+	var world : World = make_world(["Ada"])
+	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER and someone.workplace != Agent.NOWHERE)[0]
+	var reach : Array[int] = world.points_in_reach(world.towns[agent.town])
+	var rich_point : int = world.free_point(reach, [Land.PASTURE])
+	world.points[rich_point].kind = Land.RICH_FIELD
+	check(Work._is_better_place(rich_point, agent.workplace, world), "a rich field is better")
+	Work._take_best_job(agent, reach, Routes.new(world), world)
+	check_equal(agent.workplace, rich_point, "workplace")
+
+
 func test_tax_pays_and_costs_sentiment() -> void:
 	var low : World = make_world(["Ada"])
 	var high : World = make_world(["Ada"])
@@ -95,9 +124,9 @@ func test_unhappy_people_work_and_pay_less() -> void:
 	var world : World = make_world(["Ada"])
 	var agent : Agent = world.agents[0]
 	agent.sentiment = 1.0
-	var happy_output : float = Work.output(agent, world.settings)
+	var happy_output : float = Work.output(agent, world)
 	agent.sentiment = 0.0
-	check(Work.output(agent, world.settings) < happy_output, "output")
+	check(Work.output(agent, world) < happy_output, "output")
 	check(agent.willingness(world.settings.unhappy_pay) < 1.0, "tax")
 
 

@@ -3,7 +3,7 @@ extends VBoxContainer
 
 ##Picks the kind of land to paint on the map before the game starts. The painted land is kept in the view until the game starts with it.
 
-const KINDS : Array[int] = [Land.FIELD, Land.PASTURE, Land.FOREST, Land.MINE, Land.DESERT]
+const KINDS : Array[int] = [Land.FIELD, Land.RICH_FIELD, Land.PASTURE, Land.FOREST, Land.MINE, Land.RICH_MINE, Land.DESERT]
 
 var kind : int = Land.MINE
 

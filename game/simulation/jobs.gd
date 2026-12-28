@@ -7,7 +7,7 @@ const NONE : int = -1
 const ALL : Array[int] = [FARMER, MINER, MERCHANT]
 const NAMES : Array[String] = ["farmer", "miner", "merchant"]
 const GOOD : Array[int] = [Goods.GRAIN, Goods.IRON, NONE] #what each job produces
-const LAND : Array[int] = [Land.FIELD, Land.MINE, NONE] #where it is done
+const LAND : Array[Array] = [[Land.RICH_FIELD, Land.FIELD], [Land.RICH_MINE, Land.MINE], []] #the kinds it is done on, best first
 
 
 static func base_yield(job : int, settings : GameSettings) -> float:

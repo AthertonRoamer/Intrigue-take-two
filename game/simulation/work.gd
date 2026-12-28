@@ -21,7 +21,7 @@ static func produce(world : World) -> void:
 			if land.kind in Land.CLEARABLE:
 				land.cleared += agent.willingness(settings.unhappy_work)
 			else:
-				var made : float = output(agent, settings)
+				var made : float = output(agent, world)
 				agent.stock[Jobs.GOOD[agent.job]] += made
 				world.towns[agent.town].count_produced(Jobs.GOOD[agent.job], made)
 				agent.tool_life[agent.job] = maxi(agent.tool_life[agent.job] - 1, 0)
@@ -32,15 +32,20 @@ static func produce(world : World) -> void:
 			land.cleared = 0.0
 
 
-static func output(agent : Agent, settings : GameSettings) -> float:
-	var made : float = _bare_output(agent.job, agent.skill[agent.job], settings) * agent.willingness(settings.unhappy_work)
-	return made * settings.tool_boost if agent.tool_life[agent.job] > 0 else made
+static func output(agent : Agent, world : World) -> float:
+	var made : float = _output_without_tool(agent, world)
+	return made * world.settings.tool_boost if agent.tool_life[agent.job] > 0 else made
 
 
 ##What equipment adds to its owner's output over its whole life, in units of what they produce.
-static func tool_gain(agent : Agent, settings : GameSettings) -> float:
-	return _bare_output(agent.job, agent.skill[agent.job], settings) * agent.willingness(settings.unhappy_work) \
-			* (settings.tool_boost - 1.0) * settings.tool_seasons
+static func tool_gain(agent : Agent, world : World) -> float:
+	return _output_without_tool(agent, world) * (world.settings.tool_boost - 1.0) * world.settings.tool_seasons
+
+
+static func _output_without_tool(agent : Agent, world : World) -> float:
+	var settings : GameSettings = world.settings
+	var quality : float = 1.0 if agent.workplace == Agent.NOWHERE else Land.quality(world.points[agent.workplace].kind, settings)
+	return _bare_output(agent.job, agent.skill[agent.job], settings) * quality * agent.willingness(settings.unhappy_work)
 
 
 ##Coins a job should bring in over the coming seasons, training and equipment included.
@@ -52,9 +57,10 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 	var made_bare : float = 0.0
 	var made_equipped : float = 0.0
 	var skill : float = agent.skill[job]
+	var quality : float = Land.quality(world.points[point].kind, settings)
 	for season in range(_seasons_until_cleared(world.points[point], settings), settings.planning_seasons):
-		made_bare += _bare_output(job, skill, settings)
-		made_equipped += _bare_output(job, skill, settings) * settings.tool_boost
+		made_bare += _bare_output(job, skill, settings) * quality
+		made_equipped += _bare_output(job, skill, settings) * quality * settings.tool_boost
 		skill += (1.0 - skill) * settings.skill_gain
 	var missing_tool : float = 1.0 - minf(float(agent.tool_life[job]) / settings.planning_seasons, 1.0)
 	var tool_cost : float = missing_tool * settings.tool_iron * town.price[Goods.IRON]
@@ -67,8 +73,10 @@ static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, w
 	var best_point : int = Agent.NOWHERE
 	var best_prospects : float = -INF
 	for job in Jobs.ALL:
-		var point : int = agent.workplace if job == agent.job and _has_work(agent, world) else _find_place(job, reach, world)
-		if point == Agent.NOWHERE and Jobs.LAND[job] != Jobs.NONE:
+		var point : int = _find_place(job, reach, world)
+		if job == agent.job and _has_work(agent, world) and not _is_better_place(point, agent.workplace, world):
+			point = agent.workplace
+		if point == Agent.NOWHERE and not Jobs.LAND[job].is_empty():
 			continue
 		var job_prospects : float = prospects(agent, job, point, routes, world)
 		if job_prospects > best_prospects:
@@ -82,22 +90,21 @@ static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, w
 	world.move_worker(agent, best_point)
 
 
+##Rich land first. If there is no field left, farmers make one.
 static func _find_place(job : int, reach : Array[int], world : World) -> int:
-	if Jobs.LAND[job] == Jobs.NONE:
-		return Agent.NOWHERE
 	var point : int = world.free_point(reach, Jobs.LAND[job])
-	if point == Agent.NOWHERE and Jobs.LAND[job] == Land.FIELD: #no field left, so make one
-		for kind in Land.CLEARABLE:
-			point = world.free_point(reach, kind)
-			if point != Agent.NOWHERE:
-				break
-	return point
+	return world.free_point(reach, Land.CLEARABLE) if point == Agent.NOWHERE and job == Jobs.FARMER else point
+
+
+static func _is_better_place(point : int, current : int, world : World) -> bool:
+	return point != Agent.NOWHERE and current != Agent.NOWHERE \
+			and Land.quality(world.points[point].kind, world.settings) > Land.quality(world.points[current].kind, world.settings)
 
 
 static func _has_work(agent : Agent, world : World) -> bool:
 	if agent.job == Jobs.MERCHANT:
 		return agent.cargo.amount > Market.DUST or agent.destination != agent.place
-	return agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind == Jobs.LAND[agent.job]
+	return agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind in Jobs.LAND[agent.job]
 
 
 static func _bare_output(job : int, skill : float, settings : GameSettings) -> float:
