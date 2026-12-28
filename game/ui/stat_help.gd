@@ -59,7 +59,7 @@ const _TEXTS : Dictionary = {
 	"Home": "The town where they live, and whose lord they pay tax to.",
 	"Job": "What they do now. Each season somebody without work, or with a chance of {reconsider_chance%} anybody else, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment. A merchant sells his cargo before he changes.",
 	"Works at": "The kind of land they work, within {reach} region of home. Pasture or forest means they are clearing it for a field. For a merchant: the town he is in, and the one he goes to next.",
-	"Cargo": "Goods a merchant carries to sell. A load is up to {cart_load} units × skill, which counts from {untrained_output%} at 0% trading skill to 100%, and only as much as he can pay for.",
+	"Cargo": "Goods a merchant carries to sell. A load is up to {cart_load} units × skill, which counts from {untrained_output%} at 0% trading skill to 100%, and only as much as he can pay for along with his next meal.",
 	"Coins": "Their own money. Goes up by what they sell, and down by what they buy and by tax. Everybody starts with {starting_coins}.",
 	"Earned": "Coins made at the last market, before tax: what their own grain and iron sold for. For a merchant's cargo: the sale, minus the tariff and what he paid for the goods. Buying food or iron for themselves isn't taken off.",
 	"Farming": "Skill at farming. A season of doing it teaches {skill_gain%} of what is left to learn, and a season without takes off {skill_loss%}.\nA farmer grows {grain_yield} grain × skill × effort a season, × {tool_boost} with equipment. Skill counts from {untrained_output%} at 0% to 100%, and effort from {unhappy_work%} at 0% sentiment to 100%.",
@@ -72,7 +72,7 @@ const _TEXTS : Dictionary = {
 
 	#merchants
 	"Now in": "The town the merchant is in this season. He buys and sells everything there, his own food too.",
-	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays.",
+	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again.",
 	"Bought in": "The town where he bought the cargo. Whose land that is decides whether a tariff is due.",
 	"Paid each": "Coins he paid for each unit of the cargo.",
 

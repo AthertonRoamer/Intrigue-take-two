@@ -23,19 +23,19 @@ static func run(world : World) -> void:
 static func _hold_market(town : Town, good : int, visitors : Array, routes : Routes, world : World) -> Dictionary:
 	var bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = []
+	var deal : Dictionary = routes.best_deal(town)
 	for agent : Agent in visitors:
+		var is_loading : bool = deal.good == good and Merchants.is_buying(agent, deal)
 		var wanted : float
 		if good == Goods.GRAIN:
-			wanted = _order_grain(agent, bids, asks, world.settings)
+			wanted = _order_grain(agent, bids, asks, 0 if is_loading else world.settings.reserve_meals, world.settings) #(cargo comes before a store of meals)
 		else:
 			wanted = _order_iron(agent, town, bids, asks, routes, world)
 		if agent.cargo.amount > Market.DUST:
 			if agent.cargo.good == good:
 				Merchants.ask(agent, town, asks, routes, world)
-		elif Merchants.can_haul(agent):
-			var deal : Dictionary = routes.best_deal(town)
-			if deal.good == good and deal.margin > 0.0:
-				Merchants.bid(agent, town, wanted, bids, deal, world)
+		elif is_loading:
+			Merchants.bid(agent, town, wanted, bids, deal, world)
 	var lord : Lord = world.lord_of(town)
 	if lord.city == town.id:
 		_order_for_lord(lord, good, bids, asks)
@@ -44,11 +44,11 @@ static func _hold_market(town : Town, good : int, visitors : Array, routes : Rou
 
 ##People buy the meals they lack and offer the ones they have, each for what it is worth to them. The meal they are about to eat is worth all their
 ##money. Every further one is worth a part of it, less the bigger their store is. So prices follow how much money and grain there is around.
-##Returns the units bid for.
-static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array[Market.Order], settings : GameSettings) -> float:
+##reserve is how many meals they want to keep in store. Returns the units bid for.
+static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array[Market.Order], reserve : int, settings : GameSettings) -> float:
 	var held : float = agent.stock[Goods.GRAIN] / settings.meal
 	var wanted : float = 0.0
-	for meal in maxi(ceili(held), settings.reserve_meals) + 1:
+	for meal in maxi(ceili(held), reserve) + 1:
 		var worth : float = agent.coins * settings.food_share * pow(settings.patience, meal - settings.reserve_meals)
 		var have : float = clampf(held - meal, 0.0, 1.0) * settings.meal
 		var lack : float = settings.meal - have

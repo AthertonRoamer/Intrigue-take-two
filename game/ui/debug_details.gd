@@ -193,7 +193,10 @@ func _merchant_plan(agent : Dictionary) -> String:
 	if agent.tool_life[Jobs.MERCHANT] == 0:
 		return "stays, has no cart"
 	if agent.destination == agent.place:
-		return "stays, no trip pays"
+		if agent.cargo > 0.0 or agent.missed_good == Agent.NOWHERE:
+			return "stays, no trip pays"
+		var is_poor : bool = agent.coins < _view.towns[agent.place].price[agent.missed_good]
+		return ("stays, can't afford %s" if is_poor else "stays, nobody sells %s") % Goods.NAMES[agent.missed_good]
 	return "%s to %s" % ["hauls" if agent.cargo > 0.0 else "goes empty", _view.towns[agent.destination].name]
 
 

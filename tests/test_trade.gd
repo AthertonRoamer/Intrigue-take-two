@@ -47,6 +47,30 @@ func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
 	check_equal(agent.tool_life[Jobs.MERCHANT], 15, "the cart wears by the regions crossed")
 
 
+func test_poor_merchants_buy_part_of_a_load() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 10.0, 60.0)
+	agent.coins = 35.0
+	var bids : Array[Market.Order] = []
+	var asks : Array[Market.Order] = [Market.Order.new(10.0, 100.0)]
+	Merchants.bid(agent, world.towns[0], 0.0, bids, {"good": Goods.IRON, "value": 50.0}, world)
+	var price : float = Market.clear(bids, asks, 10.0).price
+	check_near(agent.cargo.amount, 3.0, "as much as 35 coins pay for at 10 each")
+	check_near(agent.coins, 35.0 - 3.0 * price, "coins left")
+
+
+func test_merchants_who_stay_say_why() -> void:
+	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
+	details._view = {"towns": [{"name": "Aldmoor", "price": [9.0, 9.0]}]}
+	var agent : Dictionary = {"tool_life": [0, 0, 5], "place": 0, "destination": 0, "cargo": 0.0, "coins": 5.0, "missed_good": Goods.GRAIN}
+	check_equal(details._merchant_plan(agent), "stays, can't afford grain", "poor")
+	agent.coins = 50.0
+	check_equal(details._merchant_plan(agent), "stays, nobody sells grain", "rich")
+	agent.missed_good = Agent.NOWHERE
+	check_equal(details._merchant_plan(agent), "stays, no trip pays", "nothing worth buying")
+	details.owner.free()
+
+
 func test_prices_can_ruin_a_trip() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 4.0)

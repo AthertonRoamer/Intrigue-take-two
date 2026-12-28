@@ -15,6 +15,7 @@ var stock : Array[float] = [0.0, 0.0] #by good
 var skill : Array[float] = [0.0, 0.0, 0.0] #by job, 0 to 1
 var tool_life : Array[int] = [0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
 var cargo : Cargo = Cargo.new()
+var missed_good : int = NOWHERE #what a merchant wanted to buy at the last market but got nothing of: he was too poor, or nobody sold
 var sentiment : float = 1.0
 var income : float = 0.0 #coins earned at the last market, after costs
 var hunger : float = 0.0 #share of the last meal that was missing

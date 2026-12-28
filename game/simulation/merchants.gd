@@ -64,16 +64,26 @@ static func _origin_lord(agent : Agent, world : World) -> int:
 	return world.lord_of(world.towns[agent.cargo.origin]).id
 
 
-##Bids for a cartload of the best deal's good. wanted is what the merchant already bids for in this market, which his coins have to cover too.
+##Whether a merchant is out to buy the best deal's good.
+static func is_buying(agent : Agent, deal : Dictionary) -> bool:
+	return can_haul(agent) and agent.cargo.amount <= Market.DUST and deal.margin > 0.0
+
+
+##Bids for a cartload of the best deal's good, unit by unit, so he gets as much of it as his coins allow. wanted is what he already bids for in this
+##market, which they have to cover too.
 static func bid(agent : Agent, town : Town, wanted : float, bids : Array[Market.Order], deal : Dictionary, world : World) -> void:
-	var units : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
-	bids.append(Market.Order.new(minf(deal.value, agent.coins / (wanted + units)), units, _buy.bind(agent, deal.good, town.id)))
+	var room : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
+	while room > Market.DUST:
+		var units : float = minf(room, 1.0)
+		room -= units
+		wanted += units
+		bids.append(Market.Order.new(minf(deal.value, agent.coins / wanted), units, _buy.bind(agent, deal.good, town.id)))
 
 
 static func _buy(units : float, price : float, agent : Agent, good : int, origin : int) -> void:
 	agent.coins = maxf(agent.coins - units * price, 0.0)
 	agent.cargo.good = good
-	agent.cargo.amount = units
+	agent.cargo.amount += units
 	agent.cargo.unit_cost = price
 	agent.cargo.origin = origin
 
@@ -88,6 +98,8 @@ static func plan(world : World) -> void:
 		if agent.cargo.amount > Market.DUST:
 			agent.destination = routes.best_sale(here, agent.cargo.good, _origin_lord(agent, world)).to
 		else:
+			var deal : Dictionary = routes.best_deal(here)
+			agent.missed_good = deal.good if is_buying(agent, deal) else Agent.NOWHERE
 			agent.destination = routes.best_start(here, load_size(agent.skill[Jobs.MERCHANT], world.settings))
 
 
