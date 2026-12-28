@@ -1,7 +1,7 @@
 class_name MapView
 extends Control
 
-##Draws the regions with their location points, and tells which region is clicked.
+##Draws the regions with their location points, and tells which region is clicked. The mouse wheel zooms, and dragging with it held down pans.
 
 signal region_selected(region : int)
 
@@ -9,9 +9,18 @@ const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
 		Color("e86bb5"), Color("9aa6b8")]
 const GAP : float = 3.0 #between regions, showing whose they are
+const ZOOM_STEP : float = 1.15
+const MAX_ZOOM : float = 8.0
 
 var _view : Dictionary
 var _selected : int = -1
+var _zoom : float = 1.0 #1 fits the whole map
+var _pan : Vector2 = Vector2.ZERO #how far the map's middle is from the middle of this control
+
+
+func _ready() -> void:
+	clip_contents = true
+	resized.connect(func() -> void: _move_to(_pan))
 
 
 func show_view(view : Dictionary) -> void:
@@ -54,22 +63,51 @@ func _draw_town_name(town : Dictionary) -> void:
 
 func _region_rect(region : int) -> Rect2:
 	var side : float = _region_side()
-	var corner : Vector2 = (size - Vector2(_view.size) * side) / 2.0
+	var corner : Vector2 = (size - Vector2(_view.size) * side) / 2.0 + _pan
 	return Rect2(corner + Vector2(region % _view.size.x, region / _view.size.x) * side, Vector2.ONE * side)
 
 
 func _region_side() -> float:
-	return minf(size.x / _view.size.x, size.y / _view.size.y)
+	return minf(size.x / _view.size.x, size.y / _view.size.y) * _zoom
 
 
 func _gui_input(event : InputEvent) -> void:
-	if _view.is_empty() or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+	if _view.is_empty():
 		return
-	var region : int = _region_at(event.position)
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		_move_to(_pan + event.relative)
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				_select(_region_at(event.position))
+			MOUSE_BUTTON_WHEEL_UP:
+				_zoom_at(event.position, ZOOM_STEP)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_zoom_at(event.position, 1.0 / ZOOM_STEP)
+
+
+func _select(region : int) -> void:
 	if region >= 0:
 		_selected = region
 		region_selected.emit(region)
 		queue_redraw()
+
+
+##Zooms so that whatever is under the mouse stays there.
+func _zoom_at(spot : Vector2, factor : float) -> void:
+	var old_zoom : float = _zoom
+	_zoom = clampf(_zoom * factor, 1.0, MAX_ZOOM)
+	var from_middle : Vector2 = spot - size / 2.0
+	_move_to(from_middle - (from_middle - _pan) * _zoom / old_zoom)
+
+
+##Pans, but never past the edge of the map.
+func _move_to(pan : Vector2) -> void:
+	if _view.is_empty():
+		return
+	var limit : Vector2 = ((Vector2(_view.size) * _region_side() - size) / 2.0).max(Vector2.ZERO)
+	_pan = pan.clamp(-limit, limit)
+	queue_redraw()
 
 
 func _get_tooltip(at_position : Vector2) -> String:
