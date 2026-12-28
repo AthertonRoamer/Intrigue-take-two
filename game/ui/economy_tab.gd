@@ -4,9 +4,9 @@ extends VBoxContainer
 ##What the lord can do about the economy: set the tax, and for each good a tariff and what to buy or sell every season.
 
 @onready var _tax : HSlider = %Tax
-@onready var _tax_label : Label = %TaxLabel
+@onready var _tax_label : StatLabel = %TaxLabel
 @onready var _goods : GridContainer = %Goods
-@onready var _overview : Label = %Overview
+@onready var _overview : StatLabel = %Overview
 
 var _lord : Dictionary = {} #as the server last sent it
 var _tariff : Array[SpinBox] = [] #by good, as the ones below
@@ -42,7 +42,7 @@ func show_view(view : Dictionary) -> void:
 		_amount[good].value = _lord.trade_amount[good]
 		_limit[good].value = _lord.trade_limit[good]
 		_stored[good].text = str(roundi(stats.stockpile[good]))
-	_overview.text = "In %s, grain costs %.1f and iron %.1f\nTax %d, tariffs %d, buying and selling %d coins\nThe people have %d coins, %d are hungry" % [
+	_overview.markup = "In %s, {Grain price|grain costs} %.1f and {Iron price|iron} %.1f\n{Tax income|Tax} %d, {Tariffs|tariffs} %d, {Trade|buying and selling} %d coins\n{Wealth|The people have} %d coins, %d are {Hungry|hungry}" % [
 			city.name, city.price[Goods.GRAIN], city.price[Goods.IRON], roundi(stats.tax_income), roundi(stats.tariff_income),
 			roundi(stats.trade_income), roundi(stats.wealth), stats.hungry]
 
@@ -74,7 +74,7 @@ func _add_number(lowest : float, highest : float, explanation : String) -> SpinB
 
 
 func _show_tax() -> void:
-	_tax_label.text = "Tax on what people earn: %d%%" % _tax.value
+	_tax_label.markup = "{Tax} on what people earn: %d%%" % _tax.value
 
 
 func _on_tax_value_changed(_value : float) -> void:

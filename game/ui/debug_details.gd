@@ -3,7 +3,7 @@ extends TabContainer
 
 ##The debug tables under the map, with everything the view holds. Only the table on show is filled in, because the one of all people is long.
 
-@onready var _region_info : Label = %RegionInfo
+@onready var _region_info : StatLabel = %RegionInfo
 @onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %People: _fill_people, %Merchants: _fill_merchants, %Trade: _fill_trade,
 		%History: _fill_history}
 
@@ -33,14 +33,14 @@ func _refresh() -> void:
 	if _tables.has(shown):
 		_tables[shown].call(shown)
 	else:
-		_region_info.text = _describe_region()
+		_region_info.markup = _describe_region()
 
 
 func _describe_region() -> String:
 	if _region < 0:
 		return "Click a region on the map."
 	var region : Dictionary = _view.regions[_region]
-	var lines : Array[String] = ["Ruled by %s" % ("nobody" if region.lord == World.NOBODY else _view.lords[region.lord].name)]
+	var lines : Array[String] = ["{Ruled by} %s" % ("nobody" if region.lord == World.NOBODY else _view.lords[region.lord].name)]
 	for town : Dictionary in _view.towns:
 		if town.region == _region:
 			lines[0] = "%s, %s. %s" % [town.name, "a city" if town.is_city else "a village", lines[0]]
@@ -53,9 +53,9 @@ func _describe_region() -> String:
 		for point : Dictionary in points:
 			workers += point.workers
 			cleared += point.cleared
-		var line : String = "%s: %d of %d points, %d workers" % [Land.NAMES[kind].capitalize(), points.size(), region.points.size(), workers]
+		var line : String = "{%s}: %d of %d points, %d {Workers|workers}" % [Land.NAMES[kind].capitalize(), points.size(), region.points.size(), workers]
 		if cleared > 0.0:
-			line += ", %.1f seasons of clearing done" % cleared
+			line += ", %.1f seasons of {Clearing|clearing} done" % cleared
 		lines.append(line)
 	return "\n".join(lines)
 

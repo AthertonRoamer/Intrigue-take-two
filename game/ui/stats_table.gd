@@ -1,7 +1,7 @@
 class_name StatsTable
 extends Tree
 
-##A plain table.
+##A plain table. Its column titles are names of stats, explained when the mouse is over them.
 
 const FONT_SIZE : int = 13
 const COLUMN_WIDTH : int = 92
@@ -19,6 +19,7 @@ func fill(headers : Array, rows : Array) -> void:
 	hide_root = true
 	for column in headers.size():
 		set_column_title(column, headers[column])
+		set_column_title_tooltip_text(column, StatHelp.explain(headers[column]))
 		set_column_custom_minimum_width(column, COLUMN_WIDTH)
 	var root : TreeItem = create_item()
 	if rows.is_empty():

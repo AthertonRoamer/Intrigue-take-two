@@ -8,8 +8,8 @@ const SEASONS : Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 
 @export var current_match : Match
 
-@onready var _season : Label = %Season
-@onready var _summary : Label = %Summary
+@onready var _season : StatLabel = %Season
+@onready var _summary : StatLabel = %Summary
 @onready var _economy : EconomyTab = %Economy
 @onready var _report : Label = %Report
 @onready var _status : Label = %Status
@@ -31,8 +31,8 @@ func _show_view(view : Dictionary) -> void:
 	_view = view
 	var lord : Dictionary = view.lords[view.you]
 	var stats : Dictionary = view.stats.lords[view.you]
-	_season.text = "%s, year %d (season %d)" % [SEASONS[(view.season - 1) % 4], (view.season - 1) / 4 + 1, view.season]
-	_summary.text = "%s\nCoffers: %d coins\nPeople: %d, sentiment %d%%" % [lord.name, roundi(stats.coffers), stats.people, roundi(stats.sentiment * 100.0)]
+	_season.markup = "%s, year %d ({Season|season} %d)" % [SEASONS[(view.season - 1) % 4], (view.season - 1) / 4 + 1, view.season]
+	_summary.markup = "%s\n{Coffers}: %d coins\n{People}: %d, {Sentiment|sentiment} %d%%" % [lord.name, roundi(stats.coffers), stats.people, roundi(stats.sentiment * 100.0)]
 	_economy.show_view(view)
 	_report.text = "\n".join(view.report)
 	_map.show_view(view)

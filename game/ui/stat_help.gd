@@ -1,0 +1,128 @@
+class_name StatHelp
+
+##Explains how every stat on the screen comes about, by the name it is shown under. Whoever changes a rule in the simulation changes its
+##explanation here. {name} stands for a number from GameSettings, and {name%} for the same as a percentage.
+
+const LINE_LENGTH : int = 80
+const _GOOD : String = "{good}" #in the names of stats there is one of for each good
+
+const _TEXTS : Dictionary = {
+	#lords
+	"Season": "Goes up by one when every player has ended the season. Four seasons make a year. In the History table: the season the row was recorded at the end of.",
+	"Lord": "The player's name in the lobby. For a town: whoever rules the region it stands in.",
+	"Coffers": "The lord's coins. Last season's amount + tax income + tariffs + trade. Starts at 0.",
+	"Tax": "The tax rate the lord has set. Starts at {starting_tax%}. See Tax income for what it brings in, and Sentiment for what it costs.",
+	"Tax income": "Coins of tax from last season, added up over the lord's people. Each pays: coins earned × tax rate × willingness. Willingness runs from {unhappy_pay%} at 0% sentiment to 100% at 100% sentiment. Nobody pays on a loss, or more than they have.",
+	"Tariffs": "Coins of tariffs from last season. When a merchant sells goods bought in another lord's land in one of this lord's towns: units × price × tariff on that good.",
+	"Trade": "Coins the lord himself made last season: units sold × price, minus units bought × price. Below 0 when he bought for more than he sold.",
+	"{good} stored": "The lord's own stockpile of {good}. Goes up by what he buys in his city's market and down by what he sells there. It doesn't spoil, and his people can't use it.",
+	"{good} imports": "Units of {good} merchants sold in this lord's towns last season that they had bought in another lord's land.",
+	"Regions": "Regions the lord rules, with or without a town. He starts with {home_size} × {home_size}.",
+	"Fields": "Location points of field in all the lord's regions. Goes up when people clear pasture or forest.",
+	"{good} tariff": "The share of a sale of {good} that merchants pay this lord if they bought it in another lord's land.",
+	"{good} order": "The lord's standing order for {good} in his city's market: how many units a season, and at which price limit. It stays until he changes it. He buys at most coffers ÷ limit units, and sells at most what he has stored.",
+	"Tariff %": "The share of the sale that merchants pay you on goods from another lord's land. It lands in your coffers. Merchants ask more to make up for it, or stay away.",
+	"Buy / season": "Units you buy in your city's market every season, until you change it. Below 0, you sell that many from your store instead. You never buy more than coffers ÷ price limit, or sell more than you have.",
+	"Price limit": "The most you pay for one unit when buying, or the least you take when selling. Everybody in the market pays the same price, so you often get a better one. If the price is past your limit, nothing happens.",
+	"Stored": "Units in your own stockpile: everything you bought minus everything you sold.",
+
+	#groups of people
+	"People": "How many people live there, or live under this lord. Nobody is born or dies yet, so it doesn't change.",
+	"Farmers": "People whose job is farming, including those clearing land for a field. Each season everybody without work, and {reconsider_chance%} of the others by chance, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment.",
+	"Miners": "People whose job is mining. Each season everybody without work, and {reconsider_chance%} of the others by chance, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment. A mine point only holds {workers_per_point} of them.",
+	"Merchants": "People whose job is hauling goods, counted where they live, not where they are. People take it up when the best trip from or to their town should earn more than farming or mining. They expect every other trip to be an empty one, and share a town's demand ({import_share%} of what it sold last season) with the merchants already serving it.",
+	"Equipped": "People with working equipment for the job they have now. Making it takes {tool_iron} iron. Farmers and miners produce {tool_boost} times as much with it, and merchants can't haul without it.",
+	"Hungry": "People who missed more than 1% of last season's meal ({meal} grain). They eat after the market, so these are the ones who had too little and couldn't afford more.",
+	"Sentiment": "Each season a person's sentiment moves {mood_speed%} of the way to a target: 100% - tax rate × {tax_grief} - hunger × {hunger_grief}, but never below 0%. For a town or lord: the average of the people. Sentiment decides how hard people work (from {unhappy_work%} at 0% to 100%) and how much of their tax they pay (from {unhappy_pay%} at 0% to 100%).",
+	"Wealth": "All the people's coins together. The lord's coffers aren't in it.",
+	"Grain": "Grain people hold for themselves, after eating. Goes up by what they farm and buy, and down by what they sell and by a meal of {meal} each season. Merchants' cargo isn't in it.",
+	"Iron": "Iron people hold for themselves. Goes up by what they mine and buy, and down by what they sell and by {tool_iron} for each piece of equipment they make. Merchants' cargo isn't in it.",
+
+	#towns
+	"Town": "The city or village. Each has its own market.",
+	"Grain price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nWhat people bid: all their coins for the meal they are about to eat, and for the nth meal to keep after it, their coins × {food_share%} × {patience}^(n - {reserve_meals}). They offer stored meals for those same values. So the price rises when grain is short or people are rich.\nWithout a trade, it is what the remaining bids and asks point to.",
+	"Iron price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nPeople without equipment bid what it should earn them over its life ÷ {tool_iron} iron, as far as their coins go after keeping the price of a meal. People with spare iron ask last season's price, and {patience} times as much for each further {tool_iron} iron.\nWithout a trade, it is what the remaining bids and asks point to.",
+	"{good} sold": "Units of {good} that changed hands in this town's market last season, whoever bought and sold them: its people, merchants and the lord.",
+
+	#persons
+	"Person": "A number that tells people apart.",
+	"Home": "The town where they live, and whose lord they pay tax to.",
+	"Job": "What they do now. Each season somebody without work, or with a chance of {reconsider_chance%} anybody else, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment. A merchant sells his cargo before he changes.",
+	"Works at": "The kind of land they work, within {reach} region of home. Pasture or forest means they are clearing it for a field. For a merchant: the town he is in, and the one he goes to next.",
+	"Cargo": "Goods a merchant carries to sell. A load is up to {cart_load} units × skill, which counts from {untrained_output%} at 0% trading skill to 100%, and only as much as he can pay for.",
+	"Coins": "Their own money. Goes up by what they sell, and down by what they buy and by tax. Everybody starts with {starting_coins}.",
+	"Earned": "Coins made at the last market, before tax: what their own grain and iron sold for. For a merchant's cargo: the sale, minus the tariff and what he paid for the goods. Buying food or iron for themselves isn't taken off.",
+	"Farming": "Skill at farming. A season of doing it teaches {skill_gain%} of what is left to learn, and a season without takes off {skill_loss%}.\nA farmer grows {grain_yield} grain × skill × effort a season, × {tool_boost} with equipment. Skill counts from {untrained_output%} at 0% to 100%, and effort from {unhappy_work%} at 0% sentiment to 100%.",
+	"Mining": "Skill at mining. A season of doing it teaches {skill_gain%} of what is left to learn, and a season without takes off {skill_loss%}.\nA miner digs {iron_yield} iron × skill × effort a season, × {tool_boost} with equipment. Skill counts from {untrained_output%} at 0% to 100%, and effort from {unhappy_work%} at 0% sentiment to 100%.",
+	"Trading": "Skill at hauling goods. A season as a merchant with a cart teaches {skill_gain%} of what is left to learn, and any other season takes off {skill_loss%}. The load is {cart_load} units × skill, which counts from {untrained_output%} at 0% to 100%.",
+	"Plow life": "Seasons of farming left before the plow is worn out. A new one lasts {tool_seasons}, and is made from {tool_iron} iron as soon as a farmer without one has that much. It only wears while they farm a field.",
+	"Pick life": "Seasons of mining left before the pick is worn out. A new one lasts {tool_seasons}, and is made from {tool_iron} iron as soon as a miner without one has that much. It only wears while they mine.",
+	"Cart life": "Regions the cart can still cross. A new one lasts {cart_regions}, and is made from {tool_iron} iron as soon as a merchant without one has that much. A trip wears it by the regions between the towns, where a diagonal step counts as one.",
+	"Hunger": "The share of last season's meal ({meal} grain) that was missing. 0% means they ate enough.",
+
+	#merchants
+	"Now in": "The town the merchant is in this season. He buys and sells everything there, his own food too.",
+	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays.",
+	"Bought in": "The town where he bought the cargo. Whose land that is decides whether a tariff is due.",
+	"Paid each": "Coins he paid for each unit of the cargo.",
+
+	#trade between towns
+	"From": "The town where merchants bought the goods.",
+	"To": "The town where they sold them, or are taking them. The same as From if they gave up on selling them elsewhere.",
+	"Good": "What was traded. Each good has its own row.",
+	"Sold": "Units merchants sold on this route last season. What a town's own people sell each other isn't in it.",
+	"For coins": "What the buyers paid last season for the units sold on this route: units × price.",
+	"Profit": "What merchants kept of last season's sales on this route: coins paid - tariff - what the goods had cost them. Cart wear and tax aren't taken off.",
+	"On the way": "Units being hauled along this route now, to be offered next season.",
+	"Sold in all": "Units merchants have sold on this route since the game began.",
+	"Coins in all": "What the buyers have paid on this route since the game began.",
+	"Profit in all": "What merchants have kept on this route since the game began: coins paid - tariffs - what the goods had cost them. Cart wear and tax aren't taken off.",
+
+	#regions
+	"Ruled by": "The lord this region belongs to. His people can work its land, if they live within {reach} region of it.",
+	"Field": "Location points where grain grows. {workers_per_point} people can work each. New ones come from clearing pasture or forest.",
+	"Pasture": "Location points that produce nothing. When the fields in reach are full, people can turn one into field with {pasture_effort} seasons of one person's work.",
+	"Forest": "Location points that produce nothing. When the fields and pastures in reach are full, people can turn one into field with {forest_effort} seasons of one person's work.",
+	"Mine": "Location points where iron is dug. {workers_per_point} people can work each. Mines never run out, and no new ones appear.",
+	"Built Up": "Location points covered by buildings: {city_points} for a city, {village_points} for a village. Nobody works on them.",
+	"Workers": "People working these points this season, wherever they live. A point holds at most {workers_per_point}.",
+	"Clearing": "Work done so far on turning these points into field. Each worker adds from {unhappy_work%} of a season at 0% sentiment to a whole one at 100%. A pasture point takes {pasture_effort} and a forest point {forest_effort}.",
+}
+
+
+##The explanation of a stat, or nothing if there is none by that name. (Every game uses the default settings. If that changes, the view has to
+##bring the settings along.)
+static func explain(stat : String, settings : GameSettings = GameSettings.new()) -> String:
+	if _TEXTS.has(stat):
+		return _fill_in(_TEXTS[stat], settings)
+	for good_name in Goods.NAMES:
+		var general : String = stat.replacen(good_name, _GOOD)
+		if general != stat and _TEXTS.has(general):
+			return _fill_in(_TEXTS[general].replace(_GOOD, good_name), settings)
+	return ""
+
+
+static func _fill_in(text : String, settings : GameSettings) -> String:
+	for property in settings.get_script().get_script_property_list():
+		var value : Variant = settings.get(property.name)
+		if value is float or value is int:
+			text = text.replace("{%s}" % property.name, _number(value)).replace("{%s%%}" % property.name, _number(value * 100.0) + "%")
+	return _wrap(text)
+
+
+static func _number(value : float) -> String:
+	return String.num(value, 2).trim_suffix(".0")
+
+
+static func _wrap(text : String) -> String: #tooltips don't do it themselves
+	var lines : PackedStringArray = []
+	for paragraph in text.split("\n"):
+		var line : String = ""
+		for word in paragraph.split(" "):
+			if line != "" and line.length() + word.length() >= LINE_LENGTH:
+				lines.append(line)
+				line = word
+			else:
+				line += word if line == "" else " " + word
+		lines.append(line)
+	return "\n".join(lines)
