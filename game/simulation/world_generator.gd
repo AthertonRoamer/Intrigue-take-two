@@ -67,6 +67,7 @@ static func _settle_lord(lord_name : String, world : World) -> void:
 	lord.id = world.lords.size()
 	lord.name = lord_name
 	lord.tax_rate = settings.starting_tax
+	lord.last_tax_rate = lord.tax_rate
 	world.lords.append(lord)
 	var homes_per_row : int = world.size.x / settings.home_size
 	var corner : Vector2i = Vector2i(lord.id % homes_per_row, lord.id / homes_per_row) * settings.home_size

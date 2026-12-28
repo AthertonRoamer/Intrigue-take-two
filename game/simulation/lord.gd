@@ -4,6 +4,7 @@ var id : int
 var name : String
 var city : int #the town the lord is in. Whoever deals with him has to be there
 var tax_rate : float
+var last_tax_rate : float #what people paid last, and what they go by before they hear of a new one
 var tariff : Array[float] = [0.0, 0.0] #by good: share of the sale that merchants pay on goods from another lord's land
 var trade_amount : Array[float] = [0.0, 0.0] #by good: units to buy every season, or to sell from the stockpile if below zero
 var trade_limit : Array[float] = [0.0, 0.0] #by good: the most to pay for a unit, or the least to take

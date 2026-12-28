@@ -142,6 +142,57 @@ func test_merchants_bring_goods_to_the_lord() -> void:
 	check(hauled > 0.0, "nothing was hauled")
 
 
+##A merchant in the lord's city without a coin or a cart, with iron to haul from there.
+func _make_poor_merchant(world : World) -> Agent:
+	for town in world.towns:
+		town.price = [2.0, 5.0]
+		town.traded = [50.0, 50.0]
+		town.offered = [50.0, 50.0]
+	world.towns[1].price[Goods.IRON] = 15.0
+	var agent : Agent = world.agents[0]
+	world.move_worker(agent, Agent.NOWHERE)
+	agent.job = Jobs.MERCHANT
+	agent.tool_life[Jobs.MERCHANT] = 0
+	agent.coins = 0.0
+	agent.stock = [5.0, 0.0]
+	world.lords[0].coffers = 1000.0
+	world.lords[0].loan_fund = 1000.0
+	return agent
+
+
+func test_a_merchant_borrows_for_a_cart_and_a_first_cargo() -> void:
+	var world : World = make_world(["Ada"])
+	var agent : Agent = _make_poor_merchant(world)
+	Loans.lend(world)
+	var loan : Loan = agent.loan
+	check(loan != null, "no loan")
+	var cart : float = 5.0 * world.settings.cart_iron
+	check(loan.unspent > cart * world.settings.loan_margin + 5.0, "%.1f coins are only enough for a cart" % loan.unspent)
+	Trade._buy_for_equipment(world.settings.cart_iron, 5.0, agent)
+	Simulation._make_tools(world)
+	Loans.collect(world)
+	check_equal(loan.state, Loan.LOOKING, "state with a cart, but no cargo")
+	Merchants._buy(3.0, 5.0, agent, Goods.IRON, 0)
+	check_equal(agent.coins, 0.0, "the loan paid for the cargo")
+	Loans.collect(world)
+	check_equal(loan.state, Loan.PAYING, "state with a cargo")
+	check_near(loan.principal, cart + 15.0, "owed, without what went back")
+
+
+func test_nobody_borrows_at_a_loss() -> void:
+	var world : World = make_world(["Ada"])
+	var agent : Agent = _make_poor_merchant(world)
+	var is_asking : Callable = func() -> bool: return Loans.requests(world, world.lords[0]).any(func(request : Dictionary) -> bool: return request.person == agent.id)
+	check(is_asking.call(), "asks when hauling pays")
+	for town in world.towns:
+		town.price[Goods.GRAIN] = 60.0
+	check(not is_asking.call(), "asks although food takes the profit")
+	for town in world.towns:
+		town.price[Goods.GRAIN] = 2.0
+	world.towns[1].price[Goods.IRON] = 5.0
+	check(not is_asking.call(), "asks although nothing is worth hauling")
+
+
 func test_unspent_loans_go_back() -> void:
 	var world : World = make_world(["Ada"])
 	var agent : Agent = _make_poor_farmer(world)

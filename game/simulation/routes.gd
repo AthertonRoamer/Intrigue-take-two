@@ -68,15 +68,25 @@ func count_merchant(home : Town, change : int) -> void:
 	_merchants[key] = _merchants.get(key, 0) + change
 
 
-##Coins a merchant living in a town should earn on a trip, with this many coins to buy cargo. There is only so much for sale, and the buyers at the
-##other end only take so much. All merchants after the same deal share both.
+##Coins a merchant living in a town should earn on a trip, with this many coins to buy cargo.
 func trip_profit(home : Town, load_size : float, coins : float, is_merchant : bool) -> float:
+	return local_deal(home).margin * _trip_units(home, load_size, coins, is_merchant)
+
+
+##What the cargo for such a trip costs, for somebody who has the coins.
+func cargo_cost(home : Town, load_size : float) -> float:
+	var deal : Dictionary = local_deal(home)
+	return _prices[deal.from][deal.good] * _trip_units(home, load_size, INF, true) if deal.margin > 0.0 else 0.0
+
+
+##There is only so much for sale, and the buyers at the other end only take so much. All merchants after the same deal share both.
+func _trip_units(home : Town, load_size : float, coins : float, is_merchant : bool) -> float:
 	var deal : Dictionary = local_deal(home)
 	var sharing : int = _merchants.get(_deal_key(deal), 0) + int(not is_merchant)
 	var demand : float = maxf(_sold[deal.to][deal.good] * _world.settings.import_share, load_size) #(there is always room for one)
 	var supply : float = _world.towns[deal.from].offered[deal.good]
 	var affordable : float = coins / maxf(_prices[deal.from][deal.good], Market.DUST)
-	return deal.margin * minf(minf(load_size, affordable), minf(demand, supply) / sharing)
+	return minf(minf(load_size, affordable), minf(demand, supply) / sharing)
 
 
 func _deal_key(deal : Dictionary) -> Vector2i:

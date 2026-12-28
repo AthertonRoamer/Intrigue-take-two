@@ -36,17 +36,23 @@ static func prospects(agent : Agent, routes : Routes, world : World) -> float:
 static func _cargo_money(agent : Agent, world : World) -> float:
 	var home : Town = world.towns[agent.town]
 	var meal : float = 0.0 if agent.stock[Goods.GRAIN] >= world.settings.meal else Trade.meal_money(agent, home, world.settings)
-	var cart : float = 0.0
-	if agent.tool_life[Jobs.MERCHANT] == 0:
-		var borrowed : float = agent.loan.unspent if agent.loan != null else 0.0
-		cart = maxf(maxf(world.settings.cart_iron - agent.stock[Goods.IRON], 0.0) * home.price[Goods.IRON] - borrowed, 0.0)
-	return maxf(agent.coins - cart - meal, 0.0)
+	var cart : float = 0.0 if agent.tool_life[Jobs.MERCHANT] > 0 else maxf(world.settings.cart_iron - agent.stock[Goods.IRON], 0.0) * home.price[Goods.IRON]
+	return maxf(maxf(agent.coins - meal, 0.0) + agent.borrowed() - cart, 0.0)
 
 
-##What a new cart should earn its owner.
+##What a new cart should earn its owner, with the cargo they could pay for.
 static func cart_gain(agent : Agent, routes : Routes, world : World) -> float:
+	return _gain_with(_cargo_money(agent, world), agent, routes, world)
+
+
+##The same for somebody who can pay for all the cargo there is to haul.
+static func best_cart_gain(agent : Agent, routes : Routes, world : World) -> float:
+	return _gain_with(INF, agent, routes, world)
+
+
+static func _gain_with(coins : float, agent : Agent, routes : Routes, world : World) -> float:
 	var haul : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
-	return routes.trip_profit(world.towns[agent.town], haul, _cargo_money(agent, world), true) * world.settings.planning_seasons / 2.0
+	return routes.trip_profit(world.towns[agent.town], haul, coins, true) * world.settings.planning_seasons / 2.0
 
 
 ##Offers the cargo, for no less than it should fetch elsewhere next season.
@@ -90,11 +96,11 @@ static func bid(agent : Agent, town : Town, wanted : float, bids : Array[Market.
 		var units : float = minf(room, 1.0)
 		room -= units
 		wanted += units
-		bids.append(Market.Order.new(minf(deal.value, agent.coins / wanted), units, _buy.bind(agent, deal.good, town.id)))
+		bids.append(Market.Order.new(minf(deal.value, (agent.coins + agent.borrowed()) / wanted), units, _buy.bind(agent, deal.good, town.id)))
 
 
 static func _buy(units : float, price : float, agent : Agent, good : int, origin : int) -> void:
-	agent.coins = maxf(agent.coins - units * price, 0.0)
+	Trade.pay_with_loan(agent, units * price)
 	agent.cargo.good = good
 	agent.cargo.amount += units
 	agent.cargo.unit_cost = price

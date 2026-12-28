@@ -31,6 +31,11 @@ class Cargo:
 	var origin : int = NOWHERE #the town where it was bought
 
 
+##Coins of their loan that aren't spent yet.
+func borrowed() -> float:
+	return loan.unspent if loan != null else 0.0
+
+
 ##Gives them equipment for their job, with this much life left.
 func equip(life : int) -> void:
 	tool_life[job] = life

@@ -54,6 +54,8 @@ static func _eat(world : World) -> void:
 
 ##A share of what people earned at the market after costs, or less if they are unhappy.
 static func _collect_taxes(world : World) -> void:
+	for lord in world.lords:
+		lord.last_tax_rate = lord.tax_rate
 	for agent in world.agents:
 		var lord : Lord = world.lord_of(world.towns[agent.town])
 		var tax : float = minf(maxf(agent.income, 0.0) * lord.tax_rate * agent.willingness(world.settings.unhappy_pay), agent.coins)

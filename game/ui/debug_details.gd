@@ -266,7 +266,7 @@ func _fill_loans() -> void:
 func _loan_status(loan : Dictionary) -> String:
 	match loan.state:
 		Loan.LOOKING:
-			return "looking for iron"
+			return "looking for cargo" if _view.agents[loan.borrower].tool_life[loan.job] > 0 else "looking for iron"
 		Loan.PAYING:
 			return "paying" if loan.missed == 0 else "behind"
 		Loan.PAID:

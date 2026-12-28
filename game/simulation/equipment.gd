@@ -69,7 +69,7 @@ static func _sell_to(agent : Agent, lord : Lord, world : World) -> void:
 		var life : int = lord.equipment[agent.job][i]
 		var price : float = cost(agent.job, life, lord, world.settings)
 		if price <= money:
-			Trade.pay_for_equipment(agent, price)
+			Trade.pay_with_loan(agent, price)
 			lord.coffers += price
 			lord.trade_income += price
 			lord.equipment[agent.job].remove_at(i)

@@ -77,21 +77,31 @@ static func _request(agent : Agent, lord : Lord, routes : Routes, world : World)
 	if not Work.needs_tool(agent, world) or not is_coming and agent.cargo.amount > Market.DUST:
 		return {}
 	var cost : float = Trade.cost_of_new(agent, city, world)
-	var gain : float = Trade.equipment_gain(agent, routes, world)
+	var share : float = 1.0 #of the life of new equipment
 	if Equipment.is_for_sale(agent.job, lord) and lord.equipment_price[agent.job] < cost: #the lord's own is the better deal
 		cost = Equipment.cost(agent.job, lord.equipment[agent.job][0], lord, settings)
-		gain *= Equipment.share_left(agent.job, lord.equipment[agent.job][0], settings)
+		share = Equipment.share_left(agent.job, lord.equipment[agent.job][0], settings)
+	var cargo : float = 0.0
+	var gain : float = 0.0
+	if agent.job == Jobs.MERCHANT: #a cart is no use without cargo, so the loan pays for the first one too
+		cargo = routes.cargo_cost(world.towns[agent.town], Merchants.load_size(agent.skill[Jobs.MERCHANT], settings))
+		gain = share * Merchants.best_cart_gain(agent, routes, world) - Merchants.cart_gain(agent, routes, world) #only what they couldn't earn without it
+	else:
+		gain = share * Trade.equipment_gain(agent, routes, world)
 	var own : float = Trade.equipment_money(agent, city, settings)
-	if cost == INF or own >= cost:
+	if cost == INF or own >= cost + cargo:
 		return {}
 	if not is_coming:
 		gain -= Work.trip_cost(agent, world)
-	var amount : float = maxf(cost * settings.loan_margin - own, settings.smallest_loan)
-	var top_rate : float = _top_rate(amount, gain, settings)
+	gain *= 1.0 - lord.last_tax_rate * agent.willingness(settings.unhappy_pay)
+	if agent.job == Jobs.MERCHANT: #he has to buy all his food as well, before he can pay anything back
+		gain -= settings.meal * city.price[Goods.GRAIN] * settings.loan_seasons
+	var amount : float = maxf(cost * settings.loan_margin + cargo - own, settings.smallest_loan)
+	var top_rate : float = _top_rate(amount, gain + minf(cargo, amount), settings) #(what they paid for cargo comes back when they sell it)
 	return {} if top_rate < 0.0 else {"person": agent.id, "amount": amount, "top_rate": top_rate}
 
 
-##The highest interest at which the payments are no more than the equipment earns, or -1 if it can't even earn back the loan itself.
+##The highest interest at which the payments are no more than what the loan brings in, or -1 if it can't even earn back the loan itself.
 static func _top_rate(amount : float, gain : float, settings : GameSettings) -> float:
 	if gain < amount:
 		return -1.0
@@ -130,10 +140,11 @@ static func _give(agent : Agent, amount : float, rate : float, lord : Lord, worl
 	lord.lent_in_all += amount
 
 
-##Once somebody has their equipment, or has looked for iron too long, what is left of the loan goes back and the payments begin, a season later.
+##Once somebody has what they borrowed for, or has looked for it too long, what is left of the loan goes back and the payments begin, a season later.
 static func _check_purchase(loan : Loan, world : World) -> void:
 	var agent : Agent = world.agents[loan.borrower]
-	if agent.tool_life[agent.job] == 0 and world.season - loan.season < world.settings.loan_patience:
+	var has_all : bool = agent.tool_life[agent.job] > 0 and (agent.job != Jobs.MERCHANT or agent.cargo.amount > Market.DUST)
+	if not has_all and world.season - loan.season < world.settings.loan_patience:
 		return
 	var lord : Lord = world.lords[loan.lord]
 	lord.coffers += loan.unspent

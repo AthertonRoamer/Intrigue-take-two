@@ -96,11 +96,11 @@ static func equipment_gain(agent : Agent, routes : Routes, world : World) -> flo
 
 ##Coins somebody would spend on equipment: their own that they don't need for a meal, and what they borrowed for it.
 static func equipment_money(agent : Agent, town : Town, settings : GameSettings) -> float:
-	return maxf(agent.coins - meal_money(agent, town, settings), 0.0) + (agent.loan.unspent if agent.loan != null else 0.0)
+	return maxf(agent.coins - meal_money(agent, town, settings), 0.0) + agent.borrowed()
 
 
 ##Borrowed coins go first.
-static func pay_for_equipment(agent : Agent, price : float) -> void:
+static func pay_with_loan(agent : Agent, price : float) -> void:
 	if agent.loan != null:
 		var borrowed : float = minf(agent.loan.unspent, price)
 		agent.loan.unspent -= borrowed
@@ -133,7 +133,7 @@ static func _buy(units : float, price : float, agent : Agent, good : int) -> voi
 
 static func _buy_for_equipment(units : float, price : float, agent : Agent) -> void:
 	agent.stock[Goods.IRON] += units
-	pay_for_equipment(agent, units * price)
+	pay_with_loan(agent, units * price)
 
 
 static func _sell(units : float, price : float, agent : Agent, good : int) -> void:
