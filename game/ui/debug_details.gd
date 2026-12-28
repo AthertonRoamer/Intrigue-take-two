@@ -4,7 +4,8 @@ extends TabContainer
 ##The debug tables under the map, with everything the view holds. Only the table on show is filled in, because the one of all people is long.
 
 @onready var _region_info : Label = %RegionInfo
-@onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %People: _fill_people, %History: _fill_history}
+@onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %People: _fill_people, %Merchants: _fill_merchants, %Trade: _fill_trade,
+		%History: _fill_history}
 
 var _view : Dictionary
 var _region : int = -1
@@ -124,6 +125,55 @@ func _fill_people(table : StatsTable) -> void:
 				+ [_percent(agent.sentiment), _percent(agent.hunger)])
 	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "Farming", "Mining", "Trading",
 			"Plow life", "Pick life", "Cart life", "Sentiment", "Hunger"], rows)
+
+
+func _fill_merchants(table : StatsTable) -> void:
+	var rows : Array = []
+	for i in _view.agents.size():
+		var agent : Dictionary = _view.agents[i]
+		if agent.job != Jobs.MERCHANT:
+			continue
+		var cargo : Array = ["", "", ""]
+		if agent.cargo > 0.0:
+			cargo = ["%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]], _view.towns[agent.cargo_origin].name, "%.2f" % agent.cargo_cost]
+		rows.append([i, _view.towns[agent.town].name, _view.towns[agent.place].name, _merchant_plan(agent)] + cargo
+				+ [agent.income, agent.coins, agent.tool_life[Jobs.MERCHANT], _percent(agent.skill[Jobs.MERCHANT])])
+	table.fill(["Person", "Home", "Now in", "Next", "Cargo", "Bought in", "Paid each", "Earned", "Coins", "Cart life", "Trading"], rows)
+
+
+func _merchant_plan(agent : Dictionary) -> String:
+	if agent.tool_life[Jobs.MERCHANT] == 0:
+		return "stays, has no cart"
+	if agent.destination == agent.place:
+		return "stays, no trip pays"
+	return "%s to %s" % ["hauls" if agent.cargo > 0.0 else "goes empty", _view.towns[agent.destination].name]
+
+
+##One row for every route ever used, the busiest of last season first.
+func _fill_trade(table : StatsTable) -> void:
+	var on_the_way : Dictionary = {}
+	for agent : Dictionary in _view.agents:
+		if agent.cargo > 0.0 and agent.destination != agent.place:
+			var route : Vector3i = Vector3i(agent.cargo_origin, agent.destination, agent.cargo_good)
+			on_the_way[route] = on_the_way.get(route, 0.0) + agent.cargo
+	var nothing : Dictionary = {"units": 0.0, "coins": 0.0, "profit": 0.0}
+	var routes : Array = _view.trade_whole_game.keys()
+	for route : Vector3i in on_the_way:
+		if not routes.has(route):
+			routes.append(route)
+	var units_of : Callable = func(sales : Dictionary, route : Vector3i) -> float: return sales.get(route, nothing).units
+	routes.sort_custom(func(a : Vector3i, b : Vector3i) -> bool:
+		for sales : Dictionary in [_view.trade_last_season, _view.trade_whole_game]:
+			if units_of.call(sales, a) != units_of.call(sales, b):
+				return units_of.call(sales, a) > units_of.call(sales, b)
+		return a < b)
+	var rows : Array = []
+	for route : Vector3i in routes:
+		var last : Dictionary = _view.trade_last_season.get(route, nothing)
+		var total : Dictionary = _view.trade_whole_game.get(route, nothing)
+		rows.append([_view.towns[route.x].name, _view.towns[route.y].name, Goods.NAMES[route.z], last.units, last.coins, last.profit,
+				on_the_way.get(route, 0.0), total.units, total.coins, total.profit])
+	table.fill(["From", "To", "Good", "Sold", "For coins", "Profit", "On the way", "Sold in all", "Coins in all", "Profit in all"], rows)
 
 
 func _workplace(agent : Dictionary) -> String:

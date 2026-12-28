@@ -25,7 +25,7 @@ func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
 	agent.stock[Goods.IRON] = 0.0
 	Trade.run(world)
 	check(agent.cargo.amount > 1.0 and agent.cargo.good == Goods.IRON, "bought %s" % agent.cargo.amount)
-	check_equal(agent.cargo.origin, 0, "bought in Ada's land")
+	check_equal(agent.cargo.origin, 0, "bought in Ada's city")
 	world.towns[FAR_TOWN].price[Goods.IRON] = 60.0
 	Merchants.plan(world)
 	check_equal(agent.destination, FAR_TOWN, "destination")
@@ -42,6 +42,7 @@ func test_prices_can_ruin_a_trip() -> void:
 	agent.cargo.good = Goods.IRON
 	agent.cargo.amount = 5.0
 	agent.cargo.unit_cost = 90.0
+	agent.cargo.origin = 0
 	agent.tool_life[Jobs.MERCHANT] = 0 #can't take it anywhere else
 	world.lords[1].trade_amount[Goods.IRON] = 50.0
 	world.lords[1].trade_limit[Goods.IRON] = 8.0
@@ -49,6 +50,48 @@ func test_prices_can_ruin_a_trip() -> void:
 	Trade.run(world)
 	check_near(agent.cargo.amount, 0.0, "cargo left")
 	check(agent.income < 0.0, "income is %s" % agent.income)
+	var logged : Dictionary = world.trade_log.last_season[Vector3i(0, FAR_TOWN, Goods.IRON)]
+	check_near(logged.units, 5.0, "units in the trade log")
+	check_near(logged.profit, agent.income, "profit in the trade log")
+
+
+func test_trade_log_adds_up() -> void:
+	var world : World = make_world()
+	var seasons : float = 0.0
+	var foreign : float = 0.0
+	var imports : float = 0.0
+	for i in 30:
+		play(world, 1, 0.2)
+		for route : Vector3i in world.trade_log.last_season:
+			var units : float = world.trade_log.last_season[route].units
+			seasons += units
+			if world.lord_of(world.towns[route.x]) != world.lord_of(world.towns[route.y]):
+				foreign += units
+		for lord in world.lords:
+			imports += lord.imports[Goods.GRAIN] + lord.imports[Goods.IRON]
+	var total : float = 0.0
+	for route : Vector3i in world.trade_log.whole_game:
+		total += world.trade_log.whole_game[route].units
+	check(total > 0.0, "nothing was traded")
+	check_near(seasons, total, "all seasons together", 0.01)
+	check_near(foreign, imports, "sales between lords, against their imports", 0.01)
+
+
+func test_debug_tables_show_every_merchant_and_route() -> void:
+	var world : World = make_world()
+	play(world, 25, 0.2)
+	var screen : Node = load("res://game/ui/match_screen.tscn").instantiate()
+	screen.current_match = Match.new()
+	add_child(screen)
+	var details : DebugDetails = screen.get_node("%Details")
+	details.show_view(WorldView.for_lord(world, 0))
+	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%Merchants"))
+	var merchants : int = world.history[-1].lords[0].merchants + world.history[-1].lords[1].merchants
+	check(merchants > 0, "nobody trades")
+	check_equal(screen.get_node("%Merchants").get_root().get_child_count(), merchants, "merchants listed")
+	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%Trade"))
+	check(screen.get_node("%Trade").get_root().get_child_count() >= world.trade_log.whole_game.size(), "routes listed")
+	screen.current_match.free()
 
 
 func test_tariff_goes_to_the_lord_on_foreign_goods_only() -> void:
@@ -59,7 +102,7 @@ func test_tariff_goes_to_the_lord_on_foreign_goods_only() -> void:
 		agent.place = FAR_TOWN
 		agent.cargo.good = Goods.IRON
 		agent.cargo.amount = 5.0
-		agent.cargo.origin = origin
+		agent.cargo.origin = FAR_TOWN * origin #a town of that lord
 		var bo : Lord = world.lords[1]
 		bo.tariff[Goods.IRON] = 0.5
 		bo.trade_amount[Goods.IRON] = 50.0

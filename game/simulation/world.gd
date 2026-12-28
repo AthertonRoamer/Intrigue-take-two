@@ -15,6 +15,7 @@ var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []
 var agents : Array[Agent] = []
+var trade_log : TradeLog = TradeLog.new()
 var reports : Array = [] #by lord: lines on what changed last season
 var history : Array = [] #by season: the Stats it ended with
 

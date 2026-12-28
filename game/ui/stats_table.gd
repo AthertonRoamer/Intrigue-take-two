@@ -20,9 +20,9 @@ func fill(headers : Array, rows : Array) -> void:
 	for column in headers.size():
 		set_column_title(column, headers[column])
 		set_column_custom_minimum_width(column, COLUMN_WIDTH)
-		set_column_clip_content(column, false) #longer texts widen their column
 	var root : TreeItem = create_item()
 	for row : Array in rows:
 		var item : TreeItem = create_item(root)
 		for column in row.size():
 			item.set_text(column, "%.1f" % row[column] if row[column] is float else str(row[column]))
+			item.set_text_overrun_behavior(column, TextServer.OVERRUN_NO_TRIMMING) #so longer texts widen their column

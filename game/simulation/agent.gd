@@ -25,7 +25,7 @@ class Cargo:
 	var good : int = Goods.GRAIN
 	var amount : float = 0.0
 	var unit_cost : float = 0.0 #what was paid for it
-	var origin : int = World.NOBODY #the lord in whose land it was bought
+	var origin : int = NOWHERE #the town where it was bought
 
 
 ##How hard somebody works, or how much of their tax they pay: full when happy, down to the given share when not.

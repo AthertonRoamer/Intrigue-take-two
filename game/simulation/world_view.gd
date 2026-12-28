@@ -15,6 +15,8 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 		"towns": world.towns.map(func(town : Town) -> Dictionary: return {"name": town.name, "region": town.region, "is_city": town.is_city,
 				"lord": world.region_lord[town.region], "price": town.price, "traded": town.traded}),
 		"agents": world.agents.map(_agent),
+		"trade_last_season": world.trade_log.last_season,
+		"trade_whole_game": world.trade_log.whole_game,
 		"stats": Stats.collect(world),
 		"report": world.reports[lord_id],
 		"history": world.history.map(func(season_stats : Dictionary) -> Array: return season_stats.lords),
@@ -29,5 +31,6 @@ static func _region(world : World, region : int) -> Dictionary:
 
 static func _agent(agent : Agent) -> Dictionary:
 	return {"town": agent.town, "place": agent.place, "destination": agent.destination, "cargo_good": agent.cargo.good, "cargo": agent.cargo.amount,
+			"cargo_cost": agent.cargo.unit_cost, "cargo_origin": agent.cargo.origin,
 			"job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
 			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income}

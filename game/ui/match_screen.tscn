@@ -177,6 +177,16 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5")
 
+[node name="Merchants" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="Trade" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
 [node name="History" type="Tree" parent="Margin/Columns/World/Details"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -10,6 +10,7 @@ static func advance(world : World, orders : Dictionary) -> void:
 		lord.start_season()
 		for order in orders.get(lord.id, []):
 			Orders.apply(order, lord)
+	world.trade_log.start_season()
 	Merchants.travel(world)
 	Work.choose(world)
 	Work.produce(world)
