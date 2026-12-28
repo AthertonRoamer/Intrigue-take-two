@@ -37,6 +37,8 @@ static func plan_visits(world : World) -> void:
 
 static func _everybody_wanting(world : World, lord : Lord) -> Array[Dictionary]:
 	var found : Array[Dictionary] = []
+	if not world.settings.loans_on:
+		return found
 	var routes : Routes = Routes.new(world)
 	for agent in world.agents:
 		if world.lord_of(world.towns[agent.town]) == lord and agent.tool_life[agent.job] == 0 and agent.loan == null and world.season >= agent.no_loan_before:

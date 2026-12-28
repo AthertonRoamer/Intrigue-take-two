@@ -4,7 +4,7 @@ var _screen : Node
 
 
 func _open_screen() -> World:
-	var world : World = make_world()
+	var world : World = make_world_with_loans(["Ada", "Bo"])
 	play(world, 25, 0.2)
 	_screen = load("res://game/ui/match_screen.tscn").instantiate()
 	_screen.current_match = Match.new()
@@ -56,7 +56,7 @@ func test_explanations_use_the_real_settings() -> void:
 
 ##The sums the explanations promise, checked in a game where everything happens.
 func test_explained_sums_are_true() -> void:
-	var world : World = make_world()
+	var world : World = make_world_with_loans(["Ada", "Bo"])
 	for i in 30:
 		var before : Dictionary = Stats.collect(world)
 		var sentiments : Array = world.agents.map(func(agent : Agent) -> float: return agent.sentiment)

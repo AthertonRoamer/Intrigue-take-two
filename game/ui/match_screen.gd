@@ -39,6 +39,7 @@ func _show_view(view : Dictionary) -> void:
 	_summary.markup = "%s\n{Coffers}: %d coins\n{People}: %d, {Sentiment|sentiment} %d%%" % [lord.name, roundi(stats.coffers), stats.people, roundi(stats.sentiment * 100.0)]
 	_economy.show_view(view)
 	_equipment.show_view(view)
+	_tabs.set_tab_hidden(_tabs.get_tab_idx_from_control(_equipment), not view.loans_on)
 	_report.text = "\n".join(view.report)
 	_map.show_view(view)
 	_details.show_view(view)

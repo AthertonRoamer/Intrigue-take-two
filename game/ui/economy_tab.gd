@@ -50,14 +50,16 @@ func show_view(view : Dictionary) -> void:
 	_loans.value = minf(_lord.loan_fund, floorf(stats.coffers))
 	_loans_shown = _loans.value
 	_show_loans()
+	_loans.visible = view.loans_on
+	_loans_label.visible = view.loans_on
 	for good in Goods.ALL:
 		_tariff[good].value = roundf(_lord.tariff[good] * 100.0)
 		_amount[good].value = _lord.trade_amount[good]
 		_limit[good].value = _lord.trade_limit[good]
 		_stored[good].text = str(roundi(stats.stockpile[good]))
-	_overview.markup = "In %s, {Grain price|grain costs} %.1f and {Iron price|iron} %.1f\n{Tax income|Tax} %d, {Tariffs|tariffs} %d, {Trade|trade} %d, {Loans|loans} %d coins\n{Wealth|The people have} %d coins, %d are {Hungry|hungry}" % [
+	_overview.markup = "In %s, {Grain price|grain costs} %.1f and {Iron price|iron} %.1f\n{Tax income|Tax} %d, {Tariffs|tariffs} %d, {Trade|trade} %d%s coins\n{Wealth|The people have} %d coins, %d are {Hungry|hungry}" % [
 			city.name, city.price[Goods.GRAIN], city.price[Goods.IRON], roundi(stats.tax_income), roundi(stats.tariff_income),
-			roundi(stats.trade_income), roundi(stats.loan_income), roundi(stats.wealth), stats.hungry]
+			roundi(stats.trade_income), ", {Loans|loans} %d" % roundi(stats.loan_income) if view.loans_on else "", roundi(stats.wealth), stats.hungry]
 
 
 ##The orders for the plans made here.

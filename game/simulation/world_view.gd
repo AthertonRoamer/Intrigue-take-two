@@ -20,6 +20,7 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 				"produced": town.produced, "consumed": town.consumed, "produced_in_all": town.produced_in_all, "consumed_in_all": town.consumed_in_all,
 				"eaten_away": town.eaten_away}),
 		"agents": world.agents.map(_agent),
+		"loans_on": world.settings.loans_on,
 		"loans": world.loans.map(_loan),
 		"loan_requests": Loans.requests(world, world.lords[lord_id]), #for the next season
 		"loans_wanted_elsewhere": Loans.count_elsewhere(world, world.lords[lord_id]),

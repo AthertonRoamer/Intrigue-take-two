@@ -56,6 +56,7 @@ extends Resource
 @export var patience : float = 0.9 #each further meal or tool's worth of iron in store is worth this share of the one before
 
 @export_group("Loans")
+@export var loans_on : bool = false #whether lords can lend. Without it they get no equipment to sell either, so the screen shows neither
 @export var loan_seasons : int = 8 #how long people take to pay one back
 @export var loan_margin : float = 1.5 #people borrow this many times what the iron last cost, in case it gets dearer
 @export var smallest_loan : float = 5.0

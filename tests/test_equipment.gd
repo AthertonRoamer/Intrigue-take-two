@@ -2,7 +2,7 @@ extends TestCase
 
 ##A lord with a new and a half worn plow, asking 10 for one as good as new.
 func _make_world() -> World:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	for life in [4, 8]:
 		Equipment.add(Jobs.FARMER, life, world.lords[0])
 	world.lords[0].equipment_price[Jobs.FARMER] = 10.0

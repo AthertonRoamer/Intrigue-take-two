@@ -4,17 +4,18 @@ class_name StatHelp
 ##explanation here. {name} stands for a number from GameSettings, and {name%} for the same as a percentage.
 
 const LINE_LENGTH : int = 80
+const _LOANS : String = "\\[loans\\](.*?)\\[/loans\\]" #what only holds when lords can lend
 const _GOOD : String = "{good}" #in the names of stats there is one of for each good
 
 const _TEXTS : Dictionary = {
 	#lords
 	"Season": "Goes up by one when every player has ended the season. Four seasons make a year. In the History table: the season the row was recorded at the end of.",
 	"Lord": "The player's name in the lobby. For a town: whoever rules the region it stands in.",
-	"Coffers": "The lord's coins. Last season's amount + tax income + tariffs + trade + loans. Starts at 0.",
+	"Coffers": "The lord's coins. Last season's amount + tax income + tariffs + trade[loans] + loans[/loans]. Starts at 0.",
 	"Tax": "The tax rate the lord has set. Starts at {starting_tax%}. See Tax income for what it brings in, and Sentiment for what it costs.",
 	"Tax income": "Coins of tax from last season, added up over the lord's people. Each pays: coins earned × tax rate × willingness. Willingness runs from {unhappy_pay%} at 0% sentiment to 100% at 100% sentiment. Nobody pays on a loss, or more than they have.",
 	"Tariffs": "Coins of tariffs from last season. When a merchant sells goods bought in another lord's land in one of this lord's towns: units × price × tariff on that good.",
-	"Trade": "Coins the lord himself made last season: units sold × price, minus units bought × price, plus what he got for his plows, picks and carts. Below 0 when he bought for more than he sold.",
+	"Trade": "Coins the lord himself made last season: units sold × price, minus units bought × price[loans], plus what he got for his plows, picks and carts[/loans]. Below 0 when he bought for more than he sold.",
 	"Loans": "What loans did to the lord's coffers last season: payments and unspent loans that came back, minus what he lent out.",
 	"{good} stored": "The lord's own stockpile of {good}. Goes up by what he buys in his city's market and down by what he sells there. It doesn't spoil, and his people can't use it.",
 	"{good} imports": "Units of {good} merchants sold in this lord's towns last season that they had bought in another lord's land.",
@@ -93,7 +94,7 @@ const _TEXTS : Dictionary = {
 	"Person": "A number that tells people apart.",
 	"Home": "The town where they live, and whose lord they pay tax to.",
 	"Job": "What they do now. Each season somebody without work, or with a chance of {reconsider_chance%} anybody else, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment. A merchant sells his cargo before he changes.",
-	"Works at": "The kind of land they work, within {reach} region of home. Pasture or forest means they are clearing it for a field. Somebody who is in another town for a loan or to buy equipment from the lord doesn't work that season. For a merchant: the town he is in, and the one he goes to next.",
+	"Works at": "The kind of land they work, within {reach} region of home. Pasture or forest means they are clearing it for a field.[loans] Somebody who is in another town for a loan or to buy equipment from the lord doesn't work that season.[/loans] For a merchant: the town he is in, and the one he goes to next.",
 	"Cargo": "Goods a merchant carries to sell. A load is up to {cart_load} units × skill, which counts from {untrained_output%} at 0% trading skill to 100%, and only as much as he can pay for along with his next meal.",
 	"Coins": "Their own money. Goes up by what they sell, and down by what they buy and by tax. Everybody starts with {starting_coins}.",
 	"Earned": "Coins made at the last market, before tax: what their own grain and iron sold for. For a merchant's cargo: the sale, minus the tariff and what he paid for the goods. Buying food or iron for themselves isn't taken off.",
@@ -107,7 +108,7 @@ const _TEXTS : Dictionary = {
 
 	#merchants
 	"Now in": "The town the merchant is in this season. He buys and sells everything there, his own food too.",
-	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again. Without a cart, he walks to the town with the cheapest iron for sale that he can pay for, or to his lord's city if he can get a loan or buy a cart there.",
+	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again. Without a cart, he walks to the town with the cheapest iron for sale that he can pay for[loans], or to his lord's city if he can get a loan or buy a cart there[/loans].",
 	"Bought in": "The town where he bought the cargo. Whose land that is decides whether a tariff is due.",
 	"Paid each": "Coins he paid for each unit of the cargo.",
 
@@ -151,6 +152,7 @@ static func explain(stat : String, settings : GameSettings = GameSettings.new())
 
 
 static func _fill_in(text : String, settings : GameSettings) -> String:
+	text = RegEx.create_from_string(_LOANS).sub(text, "$1" if settings.loans_on else "", true)
 	for property in settings.get_script().get_script_property_list():
 		var value : Variant = settings.get(property.name)
 		if value is float or value is int:

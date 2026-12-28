@@ -19,6 +19,7 @@ func _ready() -> void:
 
 func show_view(view : Dictionary) -> void:
 	_view = view
+	set_tab_hidden(get_tab_idx_from_control(_loan_list.get_parent()), not view.loans_on)
 	_refresh()
 
 
@@ -92,11 +93,11 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade", "Loans"] + _per_good("%s stored") + ["Plows", "Picks", "Carts"] + _per_good("%s imports") + ["Regions", "Fields"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans", "Plows", "Picks", "Carts"] if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
-	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income, stats.loan_income] + stats.stockpile + stats.equipment + stats.imports \
+	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + ([stats.loan_income] + stats.equipment if _view.loans_on else []) + stats.stockpile + stats.imports \
 			+ [stats.regions, stats.fields] + _people_cells(stats)
 
 
