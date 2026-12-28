@@ -41,6 +41,8 @@ static func _eat(world : World) -> void:
 		var eaten : float = minf(agent.stock[Goods.GRAIN], world.settings.meal)
 		agent.stock[Goods.GRAIN] -= eaten
 		world.towns[agent.town].count_consumed(Goods.GRAIN, eaten)
+		if agent.place != agent.town:
+			world.towns[agent.town].eaten_away += eaten
 		agent.hunger = 1.0 - eaten / world.settings.meal
 
 

@@ -17,6 +17,18 @@ func _make_merchant(world : World, iron_here : float, iron_there : float) -> Age
 	return agent
 
 
+func test_meals_in_other_towns_are_told_apart() -> void:
+	var world : World = make_world(["Ada"])
+	var traveller : Agent = world.agents[0]
+	var home : Town = world.towns[traveller.town]
+	traveller.place = (home.id + 1) % world.towns.size()
+	Simulation._eat(world)
+	check_near(home.eaten_away, 1.0, "eaten away")
+	check_near(home.consumed[Goods.GRAIN], world.residents(home).size(), "eaten in all")
+	home.start_season()
+	check_equal(home.eaten_away, 0.0, "a new season")
+
+
 func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 60.0)

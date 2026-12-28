@@ -119,6 +119,8 @@ func _fill_resources(table : StatsTable) -> void:
 		for good_name in Goods.NAMES:
 			for title : String in ["%s produced", "%s consumed", "%s left over"]:
 				headers.append(title % good_name.capitalize() + period)
+		if period == "":
+			headers.append_array(["Eaten at home", "Eaten away"])
 	table.fill(headers, rows)
 
 
@@ -132,7 +134,18 @@ func _resource_cells(towns : Array) -> Array:
 				produced += town["produced" + period][good]
 				consumed += town["consumed" + period][good]
 			cells.append_array([produced, consumed, produced - consumed])
+		if period == "":
+			cells.append_array(_meal_cells(towns))
 	return cells
+
+
+func _meal_cells(towns : Array) -> Array:
+	var eaten : float = 0.0
+	var eaten_away : float = 0.0
+	for town : Dictionary in towns:
+		eaten += town.consumed[Goods.GRAIN]
+		eaten_away += town.eaten_away
+	return [eaten - eaten_away, eaten_away]
 
 
 func _people_columns() -> Array:

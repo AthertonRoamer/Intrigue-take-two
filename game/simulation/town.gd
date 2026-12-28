@@ -13,8 +13,11 @@ var consumed : Array[float] = [0.0, 0.0] #the same for what they ate, or made in
 var produced_in_all : Array[float] = [0.0, 0.0] #since the game began
 var consumed_in_all : Array[float] = [0.0, 0.0]
 
+var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate in other towns
+
 
 func start_season() -> void:
+	eaten_away = 0.0
 	produced.fill(0.0)
 	consumed.fill(0.0)
 
