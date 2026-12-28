@@ -70,6 +70,12 @@ extends Resource
 @export var deadliness : float = 0.25 #men killed for each point of the enemy's strength
 @export var fewest_to_take : int = 5 #soldiers it takes to take over a region
 
+@export_group("Computer lords")
+@export var npc_tax : float = 0.1
+@export var npc_gear_order : float = 5.0 #the most war gear he buys in a season
+@export var npc_gear_price : float = 35.0 #the most he pays for one
+@export var npc_foresight : float = 8.0 #seasons his coffers should help to pay the soldiers
+
 @export_group("Loans")
 @export var loans_on : bool = false #whether lords can lend. Without it they get no equipment to sell either, so the screen shows neither
 @export var loan_seasons : int = 8 #how long people take to pay one back

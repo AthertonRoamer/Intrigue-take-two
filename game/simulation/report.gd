@@ -67,7 +67,7 @@ static func _write_battle(battle : Dictionary, lord_id : int, world : World, lin
 		Armies.RAIDED:
 			lines.append("%s raided %s%s, and destroyed the property of %d.%s" % [winner, place, against if winner == "You" else "", battle.wrecked, losses])
 		Armies.MOVED_OFF:
-			lines.append("%s won at %s%s, but had too few soldiers left to take it.%s" % [winner, place, against if winner == "You" else "", losses])
+			lines.append("%s reached %s%s, but had too few soldiers left to take it.%s" % [winner, place, against if winner == "You" else "", losses])
 		_:
 			lines.append("%s won at %s%s.%s" % [winner, place, against, losses])
 

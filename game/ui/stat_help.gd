@@ -10,7 +10,7 @@ const _GOOD : String = "{good}" #in the names of stats there is one of for each 
 const _TEXTS : Dictionary = {
 	#lords
 	"Season": "Goes up by one when every player has ended the season. Four seasons make a year. In the History table: the season the row was recorded at the end of.",
-	"Lord": "The player's name in the lobby. For a town: whoever rules the region it stands in.",
+	"Lord": "The player's name in the lobby, or a lord played by the computer. For a town: whoever rules the region it stands in.",
 	"Coffers": "The lord's coins. Last season's amount + tax income + tariffs + trade[loans] + loans[/loans] - wages. Wages come out of them. Starts at 0.",
 	"Tax": "The tax rate the lord has set. Starts at {starting_tax%}. See Tax income for what it brings in, and Sentiment for what it costs.",
 	"Tax income": "Coins of tax from last season, added up over the lord's people. Each pays: coins earned × tax rate × willingness. Willingness runs from {unhappy_pay%} at 0% sentiment to 100% at 100% sentiment. Nobody pays on a loss, or more than they have.",

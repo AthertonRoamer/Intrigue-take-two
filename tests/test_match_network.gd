@@ -76,10 +76,10 @@ func test_host_settings_can_skip_the_map_editor() -> void:
 	ada.id = 1
 	_add_match(branch, [ada], true)
 	_lobbies[0].single_player = true
-	_lobbies[0].match_settings = {"map_editing": false}
+	_lobbies[0].match_settings = {"map_editing": false, "computer_lords": 1}
 	_matches[0].start()
 	check_equal(_views[_matches[0]].map_editor, World.NOBODY, "nobody edits")
-	check_equal(_views[_matches[0]].agents.size(), 200, "people")
+	check_equal(_views[_matches[0]].agents.size(), 400, "people, the computer lord's included")
 	_lobbies[0].free()
 
 
@@ -95,6 +95,7 @@ func _add_match(branch : Node, members : Array[LobbyMember], is_server : bool) -
 	var lobby : Lobby = Lobby.new() #(only holds the data here, outside the tree)
 	lobby.is_master = is_server
 	lobby.members = members.duplicate()
+	lobby.match_settings = {"computer_lords": 0}
 	_lobbies.append(lobby)
 	var manager : GameManager = GameManager.new()
 	manager.name = "GameManager"

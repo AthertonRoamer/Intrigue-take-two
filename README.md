@@ -1,7 +1,7 @@
 # Intrigue-take-two
 A second attempt to make intrigue
 
-The design is in `game_design_docs`. Built so far: steps 1 to 3 of its build order (map, market, farming, mining, tax, merchants, tariffs, the lord buying, storing and selling goods, and war: soldiers, war gear, taking and raiding regions).
+The design is in `game_design_docs`. Built so far: steps 1 to 4 of its build order (map, market, farming, mining, tax, merchants, tariffs, the lord buying, storing and selling goods, and war: soldiers, war gear, taking and raiding regions, and lords played by the computer).
 
 ## Running it
 

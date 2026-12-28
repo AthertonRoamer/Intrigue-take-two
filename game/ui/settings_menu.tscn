@@ -46,3 +46,17 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "The host can change the land at each location before the game starts. When off, the game starts right away on a random map."
 text = "Map editing"
+
+[node name="ComputerLords" type="HBoxContainer" parent="Page"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Page/ComputerLords"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 0
+tooltip_text = "How many lords the computer plays, in single player and multiplayer games. They follow the same rules as players."
+text = "Computer lords"
+
+[node name="ComputerLords" type="SpinBox" parent="Page/ComputerLords"]
+unique_name_in_owner = true
+layout_mode = 2

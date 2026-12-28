@@ -23,8 +23,9 @@ func start() -> void: #everybody has loaded the game
 	var names : Dictionary = {}
 	for member in lobby.members:
 		names[member.id] = member.name
-	server = MatchServer.new(randi(), names)
-	if not MatchOptions.from_dictionary(lobby.match_settings).map_editing:
+	var options : MatchOptions = MatchOptions.from_dictionary(lobby.match_settings)
+	server = MatchServer.new(randi(), names, options.computer_lords)
+	if not options.map_editing:
 		server.start_game(server.map_editor(), server.world.land_kinds())
 	Main.output("Game seed: %d" % server.game_seed)
 	lobby.member_left.connect(_on_member_left)

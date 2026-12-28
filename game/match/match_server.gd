@@ -1,6 +1,6 @@
 class_name MatchServer
 
-##Runs one game: gives every player a lord, lets the first of them edit the map, then gathers everybody's turns and advances the season once all
+##Runs one game: gives every player a lord, adds the computer's, lets the first of them edit the map, then gathers everybody's turns and advances the season once all
 ##have ended theirs.
 ##It is plain data and code, and knows players only by a number.
 
@@ -12,16 +12,20 @@ var started : bool = false #until then the map can be edited, and nobody lives o
 var land : PackedByteArray #the map the game started with
 var turn_log : Array[Dictionary] = [] #by season: the orders of every lord. With the seed, the names and the land, enough to replay the game
 var _lord_of_player : Dictionary = {}
+var _npc_lords : Array[int] = [] #lord ids
 var _turns : Dictionary = {} #lord id -> orders, of the players who have ended this season
 
 
-##player_names: player number -> name, in the order the lords should have.
-func _init(new_seed : int, player_names : Dictionary, settings : GameSettings = GameSettings.new()) -> void:
+##player_names: player number -> name, in the order the lords should have. The computer's lords come after them.
+func _init(new_seed : int, player_names : Dictionary, npc_count : int = 0, settings : GameSettings = GameSettings.new()) -> void:
 	game_seed = new_seed
 	var names : Array[String] = []
 	for player in player_names:
 		_lord_of_player[player] = names.size()
 		names.append(player_names[player])
+	for i in npc_count:
+		_npc_lords.append(names.size())
+		names.append(NpcLord.NAMES[i])
 	world = WorldGenerator.lay_out(game_seed, names, settings)
 
 
@@ -49,8 +53,12 @@ func start_game(player : int, edited_land : PackedByteArray) -> bool:
 func end_turn(player : int, season : int, orders : Array) -> bool:
 	if not started or not _lord_of_player.has(player) or season != world.season or _turns.has(_lord_of_player[player]):
 		return false
-	_turns[_lord_of_player[player]] = orders.slice(0, MAX_ORDERS).filter(Orders.is_legal)
+	_turns[_lord_of_player[player]] = _legal(orders)
 	return true
+
+
+func _legal(orders : Array) -> Array:
+	return orders.slice(0, MAX_ORDERS).filter(Orders.is_legal)
 
 
 ##Nobody waits for a player who has left. Their lord stays, and changes nothing any more.
@@ -71,6 +79,8 @@ func waiting_for() -> Array[String]:
 func advance_if_ready() -> bool:
 	if not started or _lord_of_player.is_empty() or not waiting_for().is_empty():
 		return false
+	for lord_id in _npc_lords:
+		_turns[lord_id] = _legal(NpcLord.plan(WorldView.for_lord(world, lord_id), world.settings))
 	turn_log.append(_turns)
 	Simulation.advance(world, _turns)
 	_turns = {}
