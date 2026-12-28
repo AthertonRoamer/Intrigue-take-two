@@ -17,6 +17,7 @@ var stockpile : Array[float] = [0.0, 0.0] #by good
 #from the last season
 var tax_income : float = 0.0
 var tariff_income : float = 0.0
+var units_traded : Array[float] = [0.0, 0.0] #by good: what he bought or sold of his order
 var trade_income : float = 0.0 #below zero when the lord bought more than he sold
 var loan_income : float = 0.0 #payments, minus what was lent
 var loan_rate : float = 0.0 #interest for a season on the loans given
@@ -38,6 +39,7 @@ func start_season() -> void:
 	tax_income = 0.0
 	tariff_income = 0.0
 	trade_income = 0.0
+	units_traded = [0.0, 0.0]
 	loan_income = 0.0
 	loans_defaulted = 0
 	imports = [0.0, 0.0]

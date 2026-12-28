@@ -15,11 +15,17 @@ static func advance(world : World, orders : Dictionary) -> void:
 	world.trade_log.start_season()
 	Loans.lend(world)
 	Work.choose(world)
-	Merchants.travel(world)
 	Work.produce(world)
-	Equipment.sell(world)
-	Trade.run(world)
-	_make_tools(world)
+	for agent in world.agents:
+		agent.income = 0.0
+	for round in world.settings.market_rounds:
+		if round > 0:
+			Merchants.plan(world)
+		world.markets_left = world.settings.market_rounds - round
+		Merchants.travel(world)
+		Equipment.sell(world)
+		Trade.run(world)
+		_make_tools(world)
 	_eat(world)
 	_collect_taxes(world)
 	Loans.collect(world)

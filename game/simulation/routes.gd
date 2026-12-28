@@ -28,26 +28,52 @@ func best_sale(from : Town, good : int, origin : int) -> Dictionary:
 		for to in _world.towns:
 			if to == from:
 				continue
-			var value : float = _prices[to.id][good] * (1.0 - tariff(to, good, origin)) - wear(from, to) / _world.settings.cart_load
+			var value : float = _value(from, to, good, origin)
 			if value > best.value:
 				best = {"to": to.id, "value": value}
 		_sales[key] = best
 	return _sales[key]
 
 
-##The best thing to buy in a town and sell elsewhere: {good, from, to, value, margin}, with the margin and value of one unit.
+##Where to take a cargo that cost this much for a unit: the town that makes the most of the time it takes to get there, or if there is nothing to
+##gain, the one that pays best.
+func best_way(from : Town, good : int, origin : int, unit_cost : float) -> int:
+	var best : int = best_sale(from, good, origin).to
+	var best_gain : float = 0.0
+	for to in _world.towns:
+		if to != from:
+			var gain : float = (_value(from, to, good, origin) - unit_cost) / _world.rounds_between(from, to)
+			if gain > best_gain:
+				best = to.id
+				best_gain = gain
+	return best
+
+
+##The best thing to buy in a town and sell elsewhere: {good, from, to, value, margin, rounds}, with the margin and value of one unit. That is the one
+##that makes most in the time it takes.
 func best_deal(from : Town) -> Dictionary:
 	if not _deals.has(from.id):
 		var best : Dictionary = {}
 		for good in Goods.ALL:
-			var deal : Dictionary = best_sale(from, good, _world.lord_of(from).id).duplicate()
-			deal.good = good
-			deal.from = from.id
-			deal.margin = deal.value - _prices[from.id][good]
-			if best.is_empty() or deal.margin > best.margin:
-				best = deal
+			for to in _world.towns:
+				if to == from:
+					continue
+				var value : float = maxf(_value(from, to, good, _world.lord_of(from).id), 0.0)
+				var deal : Dictionary = {"good": good, "from": from.id, "to": to.id, "value": value, "margin": value - _prices[from.id][good],
+						"rounds": _world.rounds_between(from, to)}
+				if best.is_empty() or _pace(deal) > _pace(best):
+					best = deal
 		_deals[from.id] = best
 	return _deals[from.id]
+
+
+static func _pace(deal : Dictionary) -> float:
+	return deal.margin / deal.rounds
+
+
+##What a unit is worth in another town, after tariff and cart wear.
+func _value(from : Town, to : Town, good : int, origin : int) -> float:
+	return _prices[to.id][good] * (1.0 - tariff(to, good, origin)) - wear(from, to) / _world.settings.cart_load
 
 
 ##The best deal somebody living in a town could make, taking goods out or bringing them in.
@@ -56,7 +82,7 @@ func local_deal(home : Town) -> Dictionary:
 		var best : Dictionary = best_deal(home)
 		for from in _world.towns:
 			var deal : Dictionary = best_deal(from)
-			if from != home and deal.to == home.id and deal.margin > best.margin:
+			if from != home and deal.to == home.id and _pace(deal) > _pace(best):
 				best = deal
 		_local_deals[home.id] = best
 	return _local_deals[home.id]
@@ -68,37 +94,38 @@ func count_merchant(home : Town, change : int) -> void:
 	_merchants[key] = _merchants.get(key, 0) + change
 
 
-##Coins a merchant living in a town should earn on a trip, with this many coins to buy cargo.
-func trip_profit(home : Town, load_size : float, coins : float, is_merchant : bool) -> float:
-	return local_deal(home).margin * _trip_units(home, load_size, coins, is_merchant)
+##Coins a merchant living in a town should earn in a season, with this many coins to buy cargo. Every trip is counted with an empty one back.
+func season_profit(home : Town, load_size : float, coins : float, is_merchant : bool) -> float:
+	var deal : Dictionary = local_deal(home)
+	var trips : float = float(_world.settings.market_rounds) / (deal.rounds * 2)
+	var affordable : float = coins / maxf(_prices[deal.from][deal.good], Market.DUST)
+	return deal.margin * minf(minf(load_size, affordable) * trips, _market_share(deal, load_size, is_merchant) * minf(trips, 1.0))
 
 
-##What the cargo for such a trip costs, for somebody who has the coins.
+##What the cargo for one trip costs, for somebody who has the coins.
 func cargo_cost(home : Town, load_size : float) -> float:
 	var deal : Dictionary = local_deal(home)
-	return _prices[deal.from][deal.good] * _trip_units(home, load_size, INF, true) if deal.margin > 0.0 else 0.0
+	return _prices[deal.from][deal.good] * minf(load_size, _market_share(deal, load_size, true)) if deal.margin > 0.0 else 0.0
 
 
-##There is only so much for sale, and the buyers at the other end only take so much. All merchants after the same deal share both.
-func _trip_units(home : Town, load_size : float, coins : float, is_merchant : bool) -> float:
-	var deal : Dictionary = local_deal(home)
+##Units a season for each of the merchants after the same deal. There is only so much for sale, and the buyers at the other end only take so much.
+func _market_share(deal : Dictionary, load_size : float, is_merchant : bool) -> float:
 	var sharing : int = _merchants.get(_deal_key(deal), 0) + int(not is_merchant)
 	var demand : float = maxf(_sold[deal.to][deal.good] * _world.settings.import_share, load_size) #(there is always room for one)
-	var supply : float = _world.towns[deal.from].offered[deal.good]
-	var affordable : float = coins / maxf(_prices[deal.from][deal.good], Market.DUST)
-	return minf(minf(load_size, affordable), minf(demand, supply) / sharing)
+	return minf(demand, _world.towns[deal.from].offered[deal.good]) / sharing
 
 
 func _deal_key(deal : Dictionary) -> Vector2i:
 	return Vector2i(deal.to, deal.good)
 
 
-##Where to go with an empty cart: the town whose best deal pays most after getting there, or nowhere if none pays.
+##Where to go with an empty cart: the town whose best deal pays most for the time it takes, getting there included, or nowhere if none pays.
 func best_start(from : Town, load_size : float) -> int:
 	var best : int = from.id
 	var best_profit : float = 0.0
 	for town in _world.towns:
-		var profit : float = best_deal(town).margin * load_size - wear(from, town)
+		var deal : Dictionary = best_deal(town)
+		var profit : float = (deal.margin * load_size - wear(from, town)) / (_world.rounds_between(from, town) + deal.rounds)
 		if profit > best_profit:
 			best = town.id
 			best_profit = profit
@@ -108,7 +135,7 @@ func best_start(from : Town, load_size : float) -> int:
 ##Coins of cart used up on a trip.
 func wear(from : Town, to : Town) -> float:
 	var settings : GameSettings = _world.settings
-	return _world.distance_between(from, to) * settings.cart_iron * _prices[from.id][Goods.IRON] / settings.cart_regions
+	return _world.cart_wear(from, to) * settings.cart_iron * _prices[from.id][Goods.IRON] / settings.cart_regions
 
 
 func tariff(to : Town, good : int, origin : int) -> float:

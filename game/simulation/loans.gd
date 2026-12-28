@@ -32,7 +32,9 @@ static func plan_visits(world : World) -> void:
 	for lord in world.lords:
 		var wanting : Array[Dictionary] = _everybody_wanting(world, lord)
 		for i : int in terms_for(wanting, minf(lord.loan_fund, lord.coffers)).count:
-			world.agents[wanting[i].person].destination = lord.city
+			var agent : Agent = world.agents[wanting[i].person]
+			if not agent.is_travelling():
+				agent.destination = lord.city
 
 
 static func _everybody_wanting(world : World, lord : Lord) -> Array[Dictionary]:

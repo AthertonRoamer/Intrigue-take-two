@@ -42,6 +42,8 @@ extends Resource
 @export var tool_seasons : int = 8 #seasons of work before equipment wears out
 
 @export_group("Merchants")
+@export var market_rounds : int = 6 #times the markets are held in a season
+@export var regions_per_round : float = 2.5 #how far merchants get between two markets
 @export var cart_load : float = 20.0 #units a master merchant hauls
 @export var cart_iron : float = 2.0 #iron it takes to make a cart
 @export var cart_regions : int = 36 #regions a cart crosses before it is worn out

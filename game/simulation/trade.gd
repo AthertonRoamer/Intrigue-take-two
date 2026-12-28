@@ -1,6 +1,6 @@
 class_name Trade
 
-##What people, merchants and lords bid and ask at each town's market.
+##What people, merchants and lords bid and ask at each town's market. Markets are held several times a season.
 
 
 static func run(world : World) -> void:
@@ -8,16 +8,16 @@ static func run(world : World) -> void:
 	for town in world.towns:
 		visitors.append([])
 	for agent in world.agents:
-		agent.income = 0.0
-		visitors[agent.place].append(agent)
+		if not agent.is_travelling():
+			visitors[agent.place].append(agent)
 	var routes : Routes = Routes.new(world)
 	for good in Goods.ALL: #grain first, so nobody spends their food money on equipment
 		var results : Array[Dictionary] = []
 		for town in world.towns:
 			results.append(_hold_market(town, good, visitors[town.id], routes, world))
-		for town in world.towns: #only now, so nobody has heard this season's prices from another town
+		for town in world.towns: #only now, so nobody has heard today's prices from another town
 			town.price[good] = results[town.id].price
-			town.traded[good] = results[town.id].traded
+			town.count_sold(good, results[town.id].traded, world.settings.market_rounds)
 			town.offered[good] = results[town.id].offered
 
 
@@ -39,7 +39,7 @@ static func _hold_market(town : Town, good : int, visitors : Array, routes : Rou
 			Merchants.bid(agent, town, wanted, bids, deal, world)
 	var lord : Lord = world.lord_of(town)
 	if lord.city == town.id:
-		_order_for_lord(lord, good, bids, asks)
+		_order_for_lord(lord, good, world.markets_left, bids, asks)
 	var result : Dictionary = Market.clear(bids, asks, town.price[good])
 	result.offered = asks.reduce(func(sum : float, ask : Market.Order) -> float: return sum + ask.quantity, 0.0)
 	return result
@@ -142,10 +142,10 @@ static func _sell(units : float, price : float, agent : Agent, good : int) -> vo
 	agent.income += units * price
 
 
-##The lord's standing order, as far as his coffers or his stockpile go.
-static func _order_for_lord(lord : Lord, good : int, bids : Array[Market.Order], asks : Array[Market.Order]) -> void:
+##This market's part of the lord's standing order, which is spread over the season, as far as his coffers or his stockpile go.
+static func _order_for_lord(lord : Lord, good : int, markets_left : int, bids : Array[Market.Order], asks : Array[Market.Order]) -> void:
 	var limit : float = lord.trade_limit[good]
-	var amount : float = lord.trade_amount[good]
+	var amount : float = (lord.trade_amount[good] - lord.units_traded[good]) / markets_left
 	if amount > 0.0 and limit > 0.0:
 		amount = minf(amount, lord.coffers / limit)
 		if amount > Market.DUST:
@@ -158,6 +158,7 @@ static func _order_for_lord(lord : Lord, good : int, bids : Array[Market.Order],
 
 ##direction: 1 when the lord buys, -1 when he sells.
 static func _trade_for_lord(units : float, price : float, lord : Lord, good : int, direction : float) -> void:
+	lord.units_traded[good] += units * direction
 	lord.stockpile[good] = maxf(lord.stockpile[good] + units * direction, 0.0)
 	lord.coffers = maxf(lord.coffers - units * price * direction, 0.0)
 	lord.trade_income -= units * price * direction

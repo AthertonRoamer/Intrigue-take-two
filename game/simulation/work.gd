@@ -121,7 +121,7 @@ static func has_work(agent : Agent, world : World) -> bool:
 
 
 static func _is_at_work(agent : Agent) -> bool:
-	return agent.workplace != Agent.NOWHERE and agent.place == agent.town
+	return agent.workplace != Agent.NOWHERE and agent.place == agent.town and agent.destination == agent.town
 
 
 static func _bare_output(job : int, skill : float, settings : GameSettings) -> float:

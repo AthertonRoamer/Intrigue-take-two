@@ -7,7 +7,8 @@ const NOWHERE : int = -1
 var id : int
 var town : int #where they live
 var place : int #the town they are in: merchants travel, and others walk to their lord for a loan
-var destination : int #the town they will be in next season
+var destination : int #the town they are going to
+var rounds_left : int = 0 #markets until they arrive, or 0 if they aren't on the road
 var job : int = Jobs.FARMER
 var workplace : int = NOWHERE #a location point of the world
 var coins : float
@@ -41,6 +42,10 @@ func equip(life : int) -> void:
 	tool_life[job] = life
 	if loan != null and loan.state == Loan.PAYING and loan.job == job:
 		loan.has_tool = false #this one they paid for themselves
+
+
+func is_travelling() -> bool:
+	return rounds_left > 0
 
 
 ##How hard somebody works, or how much of their tax they pay: full when happy, down to the given share when not.

@@ -1,15 +1,22 @@
 class_name Merchants
 
-##Hauling goods between towns. A merchant sells his cargo where he is, buys the next one there, and is in another town a season later.
+##Hauling goods between towns. A merchant sells his cargo where he is, buys the next one there, and is in another town some markets later: the
+##farther, the more.
 
 
-##Everybody arrives where they were heading.
+##Everybody who is going somewhere gets as far as they can before the next market.
 static func travel(world : World) -> void:
 	for agent in world.agents:
-		if agent.destination != agent.place:
+		if agent.destination == agent.place:
+			continue
+		var from : Town = world.towns[agent.place]
+		var to : Town = world.towns[agent.destination]
+		if not agent.is_travelling():
+			agent.rounds_left = world.rounds_between(from, to)
+		agent.rounds_left -= 1
+		if not agent.is_travelling():
 			if agent.job == Jobs.MERCHANT:
-				var distance : int = world.distance_between(world.towns[agent.place], world.towns[agent.destination])
-				agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - distance, 0)
+				agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - world.cart_wear(from, to), 0)
 			agent.place = agent.destination
 
 
@@ -21,13 +28,13 @@ static func load_size(skill : float, settings : GameSettings) -> float:
 	return settings.cart_load * lerpf(settings.untrained_output, 1.0, skill)
 
 
-##Coins the job should bring in over the coming seasons. Every other trip is counted as an empty one back.
+##Coins the job should bring in over the coming seasons.
 static func prospects(agent : Agent, routes : Routes, world : World) -> float:
 	var skill : float = agent.skill[Jobs.MERCHANT]
 	var earned : float = 0.0
 	var coins : float = _cargo_money(agent, world)
 	for season in world.settings.planning_seasons:
-		earned += maxf(routes.trip_profit(world.towns[agent.town], load_size(skill, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0) / 2.0
+		earned += maxf(routes.season_profit(world.towns[agent.town], load_size(skill, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0)
 		skill += (1.0 - skill) * world.settings.skill_gain
 	return earned
 
@@ -52,10 +59,10 @@ static func best_cart_gain(agent : Agent, routes : Routes, world : World) -> flo
 
 static func _gain_with(coins : float, agent : Agent, routes : Routes, world : World) -> float:
 	var haul : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
-	return routes.trip_profit(world.towns[agent.town], haul, coins, true) * world.settings.planning_seasons / 2.0
+	return routes.season_profit(world.towns[agent.town], haul, coins, true) * world.settings.planning_seasons
 
 
-##Offers the cargo, for no less than it should fetch elsewhere next season.
+##Offers the cargo, for no less than it should fetch elsewhere.
 static func ask(agent : Agent, town : Town, asks : Array[Market.Order], routes : Routes, world : World) -> void:
 	var origin : int = _origin_lord(agent, world)
 	var kept : float = 1.0 - routes.tariff(town, agent.cargo.good, origin)
@@ -107,10 +114,12 @@ static func _buy(units : float, price : float, agent : Agent, good : int, origin
 	agent.cargo.origin = origin
 
 
-##Decides on the next trip, with this season's prices. Everybody else goes home.
+##Decides on the next trip, with the latest prices. Everybody else goes home.
 static func plan(world : World) -> void:
 	var routes : Routes = Routes.new(world)
 	for agent in world.agents:
+		if agent.is_travelling():
+			continue
 		if agent.job != Jobs.MERCHANT:
 			agent.destination = agent.town
 			continue
@@ -120,7 +129,7 @@ static func plan(world : World) -> void:
 				agent.destination = _best_place_for_a_cart(agent, here, routes, world)
 			continue
 		if agent.cargo.amount > Market.DUST:
-			agent.destination = routes.best_sale(here, agent.cargo.good, _origin_lord(agent, world)).to
+			agent.destination = routes.best_way(here, agent.cargo.good, _origin_lord(agent, world), agent.cargo.unit_cost)
 		else:
 			var deal : Dictionary = routes.best_deal(here)
 			agent.missed_good = deal.good if is_buying(agent, deal) else Agent.NOWHERE
@@ -146,5 +155,6 @@ static func _best_place_for_a_cart(agent : Agent, here : Town, routes : Routes, 
 static func retire(agent : Agent) -> void:
 	agent.place = agent.town
 	agent.destination = agent.town
+	agent.rounds_left = 0
 	agent.stock[agent.cargo.good] += agent.cargo.amount
 	agent.cargo = Agent.Cargo.new()

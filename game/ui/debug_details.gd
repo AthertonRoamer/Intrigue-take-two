@@ -190,9 +190,13 @@ func _fill_merchants(table : StatsTable) -> void:
 		var cargo : Array = ["", "", ""]
 		if agent.cargo > 0.0:
 			cargo = ["%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]], _view.towns[agent.cargo_origin].name, "%.2f" % agent.cargo_cost]
-		rows.append([i, _view.towns[agent.town].name, _view.towns[agent.place].name, _merchant_plan(agent)] + cargo
+		rows.append([i, _view.towns[agent.town].name, _whereabouts(agent), _merchant_plan(agent)] + cargo
 				+ [agent.income, agent.coins, agent.tool_life[Jobs.MERCHANT], _percent(agent.skill[Jobs.MERCHANT])])
 	table.fill(["Person", "Home", "Now in", "Next", "Cargo", "Bought in", "Paid each", "Earned", "Coins", "Cart life", "Trading"], rows)
+
+
+func _whereabouts(agent : Dictionary) -> String:
+	return ("on the road from %s" if agent.rounds_left > 0 else "%s") % _view.towns[agent.place].name
 
 
 func _merchant_plan(agent : Dictionary) -> String:

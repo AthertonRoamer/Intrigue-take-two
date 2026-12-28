@@ -9,6 +9,7 @@ const NOBODY : int = -1
 var settings : GameSettings
 var random : RandomNumberGenerator = RandomNumberGenerator.new() #the only source of chance in the game
 var season : int = 1
+var markets_left : int = 1 #this season, the one being held included
 var size : Vector2i #in regions
 var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
 var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
@@ -59,8 +60,21 @@ func points_in_reach(town : Town) -> Array[int]:
 	return found
 
 
-func distance_between(a : Town, b : Town) -> int:
-	return _distance(cell_of(a.region), cell_of(b.region))
+##In regions, along the shortest way of straight and diagonal steps.
+func distance_between(a : Town, b : Town) -> float:
+	var way : Vector2i = (cell_of(a.region) - cell_of(b.region)).abs()
+	var diagonal : int = mini(way.x, way.y)
+	return maxi(way.x, way.y) - diagonal + diagonal * sqrt(2.0)
+
+
+##Regions of wear a trip costs a cart.
+func cart_wear(a : Town, b : Town) -> int:
+	return roundi(distance_between(a, b))
+
+
+##How many markets later somebody who leaves now arrives.
+func rounds_between(a : Town, b : Town) -> int:
+	return maxi(ceili(distance_between(a, b) / settings.regions_per_round), 1)
 
 
 ##The first point with room for another worker, trying one kind of land after the other, or Agent.NOWHERE.

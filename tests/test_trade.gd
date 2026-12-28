@@ -30,7 +30,55 @@ func test_meals_in_other_towns_are_told_apart() -> void:
 	check_equal(home.eaten_away, 0.0, "a new season")
 
 
-func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
+func _arrive(world : World, agent : Agent) -> int: #returns how many markets later
+	for i in 20:
+		Merchants.travel(world)
+		if not agent.is_travelling():
+			return i + 1
+	return 0
+
+
+func test_distance_counts_diagonal_steps_as_longer() -> void:
+	var world : World = make_world()
+	var a : Town = Town.new()
+	var b : Town = Town.new()
+	a.region = 0
+	for case in [[3, 3.0, 2], [world.size.x * 2 + 2, 2.0 * sqrt(2.0), 2], [world.size.x + 3, 2.0 + sqrt(2.0), 2], [1, 1.0, 1]]:
+		b.region = case[0]
+		check_near(world.distance_between(a, b), case[1], "regions to %d" % case[0])
+		check_equal(world.rounds_between(a, b), case[2], "markets to %d" % case[0])
+
+
+func test_short_trips_can_be_made_several_times_a_season() -> void:
+	var world : World = make_world()
+	play(world, 30, 0.2)
+	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.MERCHANT)[0]
+	var arrivals : int = 0
+	for i in world.settings.market_rounds:
+		if not agent.is_travelling():
+			agent.destination = (agent.place + 1) % world.towns.size()
+		var before : int = agent.place
+		Merchants.travel(world)
+		arrivals += int(agent.place != before)
+	check(arrivals > 1, "%d arrivals" % arrivals)
+
+
+func test_lord_spreads_his_order_over_the_season() -> void:
+	var world : World = make_world(["Ada"])
+	var ada : Lord = world.lords[0]
+	play(world, 5, 0.3)
+	ada.start_season()
+	ada.trade_amount[Goods.GRAIN] = 12.0
+	ada.trade_limit[Goods.GRAIN] = 30.0
+	world.markets_left = 4
+	Trade.run(world)
+	check_near(ada.stockpile[Goods.GRAIN], 3.0, "after the first of four markets", 0.01)
+	world.markets_left = 1
+	Trade.run(world)
+	check_near(ada.stockpile[Goods.GRAIN], 12.0, "after the last one", 0.01)
+
+
+func test_merchant_buys_cheap_and_sells_dear_some_markets_later() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 60.0)
 	for miner in world.residents(world.towns[0]):
@@ -43,9 +91,9 @@ func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
 	Merchants.plan(world)
 	check_equal(agent.destination, FAR_TOWN, "destination")
 	check_equal(agent.place, 0, "still in the first town")
-	Merchants.travel(world)
-	check_equal(agent.place, FAR_TOWN, "arrives next season")
-	check_equal(agent.tool_life[Jobs.MERCHANT], 15, "the cart wears by the regions crossed")
+	check_equal(_arrive(world, agent), world.rounds_between(world.towns[0], world.towns[FAR_TOWN]), "markets until he arrives")
+	check_equal(agent.place, FAR_TOWN, "arrives")
+	check_equal(agent.tool_life[Jobs.MERCHANT], 20 - world.cart_wear(world.towns[0], world.towns[FAR_TOWN]), "the cart wears by the regions crossed")
 
 
 func test_poor_merchants_buy_part_of_a_load() -> void:
@@ -110,7 +158,7 @@ func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
 	world.towns[FAR_TOWN].offered[Goods.IRON] = 10.0
 	Merchants.plan(world)
 	check_equal(agent.destination, FAR_TOWN, "to the only town that sells iron")
-	Merchants.travel(world)
+	_arrive(world, agent)
 	check_equal(agent.place, FAR_TOWN, "arrives without a cart")
 	world.residents(world.towns[FAR_TOWN])[0].stock[Goods.IRON] = 30.0
 	Trade.run(world)
@@ -294,13 +342,15 @@ func test_lord_never_spends_more_than_the_coffers() -> void:
 	check_near(total_coins(world), before, "coins", 0.01)
 
 
-func test_steady_buying_keeps_miners_at_work() -> void:
-	var with_orders : World = make_world(["Ada"], 2)
-	var without : World = make_world(["Ada"], 2)
-	Simulation.advance(with_orders, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
-	play(with_orders, 24, 0.2)
-	play(without, 25, 0.2)
-	check(with_orders.history[-1].lords[0].miners > without.history[-1].lords[0].miners, "miners")
+func test_steady_buying_drives_up_the_price() -> void:
+	for game_seed in 3:
+		var with_orders : World = make_world(["Ada"], game_seed)
+		var without : World = make_world(["Ada"], game_seed)
+		Simulation.advance(with_orders, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
+		play(with_orders, 24, 0.2)
+		play(without, 25, 0.2)
+		var prices : Array = [with_orders, without].map(func(world : World) -> float: return world.towns[world.lords[0].city].price[Goods.IRON])
+		check(prices[0] > prices[1], "iron costs %.1f with orders, %.1f without" % prices)
 
 
 func test_merchants_stay_a_minority() -> void:

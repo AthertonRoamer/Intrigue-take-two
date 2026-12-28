@@ -185,7 +185,7 @@ func test_nobody_borrows_at_a_loss() -> void:
 	var is_asking : Callable = func() -> bool: return Loans.requests(world, world.lords[0]).any(func(request : Dictionary) -> bool: return request.person == agent.id)
 	check(is_asking.call(), "asks when hauling pays")
 	for town in world.towns:
-		town.price[Goods.GRAIN] = 60.0
+		town.price[Goods.GRAIN] = 600.0
 	check(not is_asking.call(), "asks although food takes the profit")
 	for town in world.towns:
 		town.price[Goods.GRAIN] = 2.0
@@ -207,15 +207,17 @@ func test_unspent_loans_go_back() -> void:
 
 
 func test_the_slider_shows_what_will_happen() -> void:
-	var world : World = make_world_with_loans()
-	play(world, 11, 0.3)
 	var tried : int = 0
-	for season in 12:
-		var fund : float = 25.0 * (season % 4)
-		var expected : Dictionary = Loans.terms_for(WorldView.for_lord(world, 0).loan_requests, minf(fund, world.lords[0].coffers))
-		Simulation.advance(world, {0: [Orders.set_loans(fund), Orders.set_tax(0.1 * (season % 5))]})
-		check_equal([world.lords[0].loan_rate, world.lords[0].loans_given], [expected.rate, expected.count], "season %d" % season)
-		tried += expected.count
+	for game_seed in 4:
+		var world : World = make_world(["Ada"], game_seed)
+		world.settings.loans_on = true
+		play(world, 11, 0.3)
+		for season in 12:
+			var fund : float = 25.0 * (season % 4)
+			var expected : Dictionary = Loans.terms_for(WorldView.for_lord(world, 0).loan_requests, minf(fund, world.lords[0].coffers))
+			Simulation.advance(world, {0: [Orders.set_loans(fund), Orders.set_tax(0.1 * (season % 5))]})
+			check_equal([world.lords[0].loan_rate, world.lords[0].loans_given], [expected.rate, expected.count], "seed %d, season %d" % [game_seed, season])
+			tried += expected.count
 	check(tried > 0, "nobody ever got a loan")
 
 
