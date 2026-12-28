@@ -1,6 +1,5 @@
 extends TestCase
 
-const ECONOMY_GAMES : int = 5
 const RECOVERY_GAMES : int = 6
 
 
@@ -65,14 +64,12 @@ func test_nothing_goes_below_zero() -> void:
 
 
 func test_economy_feeds_itself_at_a_moderate_tax() -> void:
-	var hungry_share : float = 0.0 #on average, because one game can be luckier than another
-	for game_seed in ECONOMY_GAMES:
+	for game_seed in 5:
 		var world : World = make_world(["Ada"], game_seed)
 		play(world, 40, 0.2)
 		var stats : Dictionary = world.history[-1].lords[0]
-		hungry_share += float(stats.hungry) / stats.people / ECONOMY_GAMES
+		check(stats.hungry < stats.people * 0.1, "%d hungry with seed %d" % [stats.hungry, game_seed])
 		check(stats.miners > 0 and stats.equipped > stats.people / 2, "seed %d has %d miners and %d equipped" % [game_seed, stats.miners, stats.equipped])
-	check(hungry_share < 0.1, "%.1f%% are hungry" % (hungry_share * 100.0))
 
 
 func test_nobody_uses_desert() -> void:

@@ -120,11 +120,11 @@ func test_a_cart_takes_less_iron_than_a_plow() -> void:
 	var farmer : Agent = world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0]
 	for agent : Agent in [merchant, farmer]:
 		agent.tool_life[agent.job] = 0
-		agent.stock[Goods.IRON] = 1.0
+		agent.stock[Goods.IRON] = world.settings.cart_iron
 	Simulation._make_tools(world)
-	check(Merchants.can_haul(merchant), "one iron makes a cart")
+	check(Merchants.can_haul(merchant), "enough for a cart")
 	check_near(merchant.stock[Goods.IRON], 0.0, "iron left")
-	check_equal(farmer.tool_life[Jobs.FARMER], 0, "one iron makes no plow")
+	check_equal(farmer.tool_life[Jobs.FARMER], 0, "not enough for a plow")
 
 
 func test_merchants_without_a_cart_stay_if_iron_is_too_dear() -> void:

@@ -43,7 +43,7 @@ extends Resource
 
 @export_group("Merchants")
 @export var cart_load : float = 20.0 #units a master merchant hauls
-@export var cart_iron : float = 1.0 #iron it takes to make a cart
+@export var cart_iron : float = 2.0 #iron it takes to make a cart
 @export var cart_regions : int = 36 #regions a cart crosses before it is worn out
 
 @export var import_share : float = 0.5 #share of a town's sales that merchants think they can supply
