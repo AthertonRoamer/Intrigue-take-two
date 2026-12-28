@@ -95,6 +95,36 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	check_near(agent.stock[Goods.IRON], world.settings.tool_iron, "iron for a cart")
 
 
+func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 1.0, 5.0)
+	agent.tool_life[Jobs.MERCHANT] = 0
+	agent.stock[Goods.IRON] = 0.0
+	agent.coins = 40.0
+	Merchants.plan(world)
+	check_equal(agent.destination, 0, "nobody sells iron anywhere")
+	world.towns[FAR_TOWN].offered[Goods.IRON] = 10.0
+	Merchants.plan(world)
+	check_equal(agent.destination, FAR_TOWN, "to the only town that sells iron")
+	Merchants.travel(world)
+	check_equal(agent.place, FAR_TOWN, "arrives without a cart")
+	world.residents(world.towns[FAR_TOWN])[0].stock[Goods.IRON] = 30.0
+	Trade.run(world)
+	Simulation._make_tools(world)
+	check(Merchants.can_haul(agent), "makes a cart there")
+
+
+func test_merchants_without_a_cart_stay_if_iron_is_too_dear() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 1.0, 60.0)
+	agent.tool_life[Jobs.MERCHANT] = 0
+	agent.stock[Goods.IRON] = 0.0
+	agent.coins = 10.0
+	world.towns[FAR_TOWN].offered[Goods.IRON] = 10.0
+	Merchants.plan(world)
+	check_equal(agent.destination, 0, "destination")
+
+
 func test_prices_can_ruin_a_trip() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 4.0)

@@ -18,6 +18,7 @@ static func run(world : World) -> void:
 		for town in world.towns: #only now, so nobody has heard this season's prices from another town
 			town.price[good] = results[town.id].price
 			town.traded[good] = results[town.id].traded
+			town.offered[good] = results[town.id].offered
 
 
 static func _hold_market(town : Town, good : int, visitors : Array, routes : Routes, world : World) -> Dictionary:
@@ -39,7 +40,9 @@ static func _hold_market(town : Town, good : int, visitors : Array, routes : Rou
 	var lord : Lord = world.lord_of(town)
 	if lord.city == town.id:
 		_order_for_lord(lord, good, bids, asks)
-	return Market.clear(bids, asks, town.price[good])
+	var result : Dictionary = Market.clear(bids, asks, town.price[good])
+	result.offered = asks.reduce(func(sum : float, ask : Market.Order) -> float: return sum + ask.quantity, 0.0)
+	return result
 
 
 ##People buy the meals they lack and offer the ones they have, each for what it is worth to them. The meal they are about to eat is worth all their
@@ -68,10 +71,7 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 	var needed : float = settings.tool_iron if agent.tool_life[agent.job] == 0 else 0.0
 	var spare : float = agent.stock[Goods.IRON] - needed
 	if spare < -Market.DUST:
-		var gain : float = Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
-				else Work.tool_gain(agent, world) * town.price[Jobs.GOOD[agent.job]]
-		var spare_coins : float = maxf(agent.coins - _meal_money(agent, town, settings), 0.0)
-		bids.append(Market.Order.new(maxf(minf(gain / settings.tool_iron, spare_coins / -spare), 0.0), -spare, _buy.bind(agent, Goods.IRON)))
+		bids.append(Market.Order.new(iron_limit(agent, town, -spare, routes, world), -spare, _buy.bind(agent, Goods.IRON)))
 		return -spare
 	var batch : int = 0
 	while spare > Market.DUST:
@@ -80,6 +80,14 @@ static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], 
 		spare -= amount
 		batch += 1
 	return 0.0
+
+
+##The most somebody would pay in a town for each unit of the iron that is missing for their equipment.
+static func iron_limit(agent : Agent, town : Town, missing : float, routes : Routes, world : World) -> float:
+	var gain : float = Merchants.cart_gain(agent, routes, world) if agent.job == Jobs.MERCHANT \
+			else Work.tool_gain(agent, world) * town.price[Jobs.GOOD[agent.job]]
+	var spare_coins : float = maxf(agent.coins - _meal_money(agent, town, world.settings), 0.0)
+	return maxf(minf(gain / world.settings.tool_iron, spare_coins / missing), 0.0)
 
 
 ##What somebody keeps for the next meal when they buy equipment: its price. Only merchants don't save for one they couldn't have bought anyway,

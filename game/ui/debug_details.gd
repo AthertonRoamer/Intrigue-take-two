@@ -191,7 +191,7 @@ func _fill_merchants(table : StatsTable) -> void:
 
 func _merchant_plan(agent : Dictionary) -> String:
 	if agent.tool_life[Jobs.MERCHANT] == 0:
-		return "stays, has no cart"
+		return "stays, has no cart" if agent.destination == agent.place else "walks to %s for a cart" % _view.towns[agent.destination].name
 	if agent.destination == agent.place:
 		if agent.cargo > 0.0 or agent.missed_good == Agent.NOWHERE:
 			return "stays, no trip pays"

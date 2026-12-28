@@ -1,5 +1,7 @@
 extends TestCase
 
+const RECOVERY_GAMES : int = 6
+
 
 func test_same_seed_and_orders_replay_the_same_game() -> void:
 	var first : World = make_world()
@@ -131,12 +133,15 @@ func test_unhappy_people_work_and_pay_less() -> void:
 
 
 func test_people_recover_when_a_crushing_tax_ends() -> void:
-	var world : World = make_world(["Ada"])
-	play(world, 25, 1.0)
-	var starving : int = world.history[-1].lords[0].hungry
-	play(world, 25, 0.0)
-	check(starving > 100, "only %d starved" % starving)
-	check(world.history[-1].lords[0].hungry < 20, "%d are still hungry" % world.history[-1].lords[0].hungry)
+	var still_hungry : float = 0.0 #on average, because one game can be luckier than another
+	for game_seed in RECOVERY_GAMES:
+		var world : World = make_world(["Ada"], game_seed)
+		play(world, 25, 1.0)
+		var starving : int = world.history[-1].lords[0].hungry
+		check(starving > 100, "only %d starved with seed %d" % [starving, game_seed])
+		play(world, 25, 0.0)
+		still_hungry += float(world.history[-1].lords[0].hungry) / RECOVERY_GAMES
+	check(still_hungry < 20.0, "%.1f are still hungry" % still_hungry)
 
 
 func test_dear_iron_draws_people_into_the_mines() -> void:

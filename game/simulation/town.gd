@@ -8,6 +8,7 @@ var region : int
 var is_city : bool
 var price : Array[float] = [0.0, 0.0] #by good
 var traded : Array[float] = [0.0, 0.0] #by good: units sold at the last market
+var offered : Array[float] = [0.0, 0.0] #by good: units for sale there, sold or not
 var produced : Array[float] = [0.0, 0.0] #by good: what its people made last season, wherever they worked
 var consumed : Array[float] = [0.0, 0.0] #the same for what they ate, or made into equipment
 var produced_in_all : Array[float] = [0.0, 0.0] #since the game began

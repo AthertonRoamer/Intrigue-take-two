@@ -72,7 +72,7 @@ const _TEXTS : Dictionary = {
 
 	#merchants
 	"Now in": "The town the merchant is in this season. He buys and sells everything there, his own food too.",
-	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again.",
+	"Next": "Where he will be next season, going by the prices of last season's markets. With a cargo, he goes where a unit is worth most after the tariff and cart wear. Without one, he goes where the best cargo to buy pays most after getting there, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again. Without a cart, he walks to the town with the cheapest iron for sale that he can pay for.",
 	"Bought in": "The town where he bought the cargo. Whose land that is decides whether a tariff is due.",
 	"Paid each": "Coins he paid for each unit of the cargo.",
 

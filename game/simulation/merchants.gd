@@ -92,15 +92,34 @@ static func _buy(units : float, price : float, agent : Agent, good : int, origin
 static func plan(world : World) -> void:
 	var routes : Routes = Routes.new(world)
 	for agent in world.agents:
-		if not can_haul(agent):
+		if agent.job != Jobs.MERCHANT:
 			continue
 		var here : Town = world.towns[agent.place]
+		if not can_haul(agent):
+			if agent.cargo.amount <= Market.DUST: #(there is no carrying it without a cart)
+				agent.destination = _best_place_for_a_cart(agent, here, routes, world)
+			continue
 		if agent.cargo.amount > Market.DUST:
 			agent.destination = routes.best_sale(here, agent.cargo.good, _origin_lord(agent, world)).to
 		else:
 			var deal : Dictionary = routes.best_deal(here)
 			agent.missed_good = deal.good if is_buying(agent, deal) else Agent.NOWHERE
 			agent.destination = routes.best_start(here, load_size(agent.skill[Jobs.MERCHANT], world.settings))
+
+
+##The town with the cheapest iron for sale that a merchant without a cart can pay for, the nearest if there are several, or where he is if there is none.
+static func _best_place_for_a_cart(agent : Agent, here : Town, routes : Routes, world : World) -> int:
+	var missing : float = maxf(world.settings.tool_iron - agent.stock[Goods.IRON], Market.DUST)
+	var best : Town = here
+	var best_price : float = INF
+	for town in world.towns:
+		var price : float = town.price[Goods.IRON]
+		if town.offered[Goods.IRON] < missing or price > Trade.iron_limit(agent, town, missing, routes, world):
+			continue
+		if price < best_price or price == best_price and world.distance_between(here, town) < world.distance_between(here, best):
+			best = town
+			best_price = price
+	return best.id
 
 
 ##Somebody who gives up hauling is back home, with what was left of the cargo.
