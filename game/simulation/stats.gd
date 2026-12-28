@@ -1,0 +1,44 @@
+class_name Stats
+
+##Sums the world up by town and by lord, for the screen, the season report and the history.
+
+
+##{towns, lords}, each a list of stats by id.
+static func collect(world : World) -> Dictionary:
+	var towns : Array[Dictionary] = []
+	for town in world.towns:
+		var stats : Dictionary = _of_people(world.residents(town))
+		stats.price = town.price.duplicate()
+		towns.append(stats)
+	var lords : Array[Dictionary] = []
+	for lord in world.lords:
+		lords.append(_of_lord(lord, world))
+	return {"towns": towns, "lords": lords}
+
+
+static func _of_lord(lord : Lord, world : World) -> Dictionary:
+	var stats : Dictionary = _of_people(world.agents.filter(func(agent : Agent) -> bool: return world.lord_of(world.towns[agent.town]) == lord))
+	stats.coffers = lord.coffers
+	stats.tax_rate = lord.tax_rate
+	stats.tax_income = lord.tax_income
+	stats.regions = world.region_lord.count(lord.id)
+	stats.fields = 0
+	for point in world.points.size():
+		if world.points[point].kind == Land.FIELD and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
+			stats.fields += 1
+	return stats
+
+
+static func _of_people(people : Array[Agent]) -> Dictionary:
+	var stats : Dictionary = {"people": people.size(), "farmers": 0, "miners": 0, "equipped": 0, "hungry": 0,
+			"sentiment": 0.0, "wealth": 0.0, "grain": 0.0, "iron": 0.0}
+	for agent in people:
+		stats.farmers += int(agent.job == Jobs.FARMER)
+		stats.miners += int(agent.job == Jobs.MINER)
+		stats.equipped += int(agent.tool_life[agent.job] > 0)
+		stats.hungry += int(agent.hunger > 0.01)
+		stats.sentiment += agent.sentiment / people.size()
+		stats.wealth += agent.coins
+		stats.grain += agent.stock[Goods.GRAIN]
+		stats.iron += agent.stock[Goods.IRON]
+	return stats

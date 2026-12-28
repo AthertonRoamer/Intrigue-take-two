@@ -1,0 +1,46 @@
+class_name TestCase
+extends Node
+
+var checks : int = 0
+var failures : Array[String] = []
+
+
+func check(condition : bool, what : String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(what)
+
+
+func check_equal(actual : Variant, expected : Variant, what : String) -> void:
+	check(actual == expected, "%s: expected %s, got %s" % [what, expected, actual])
+
+
+func check_near(actual : float, expected : float, what : String, tolerance : float = 0.001) -> void:
+	check(absf(actual - expected) <= tolerance, "%s: expected %s, got %s" % [what, expected, actual])
+
+
+func make_world(names : Array[String] = ["Ada", "Bo"], game_seed : int = 7) -> World:
+	return WorldGenerator.generate(game_seed, names)
+
+
+##Plays seasons with every lord at the same tax.
+func play(world : World, seasons : int, tax_rate : float) -> void:
+	for i in seasons:
+		var orders : Dictionary = {}
+		for lord in world.lords:
+			orders[lord.id] = [Orders.set_tax(tax_rate)]
+		Simulation.advance(world, orders)
+
+
+func total_coins(world : World) -> float:
+	var total : float = 0.0
+	for agent in world.agents:
+		total += agent.coins
+	for lord in world.lords:
+		total += lord.coffers
+	return total
+
+
+##The whole state in one comparable value. (Views leave nothing out for now.)
+func fingerprint(world : World) -> int:
+	return hash(var_to_bytes([WorldView.for_lord(world, 0), world.random.state]))

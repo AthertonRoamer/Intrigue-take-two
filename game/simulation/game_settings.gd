@@ -1,0 +1,56 @@
+class_name GameSettings
+extends Resource
+
+##Every number the simulation can be tuned with. All of them are first guesses.
+
+@export_group("Map")
+@export var home_size : int = 5 #each lord's home land is a square of this many regions a side
+@export var city_people : int = 100
+@export var village_people : int = 25
+@export var city_points : int = 4 #location points the buildings of a city cover
+@export var village_points : int = 1
+@export var city_mines : Vector2i = Vector2i(4, 6) #fewest and most mine points in the city's region
+@export var village_mines : Vector2i = Vector2i(1, 2)
+@export var town_fields : int = 6 #field points in the region of each town
+@export var field_share : float = 0.15 #share of the open country that starts as field
+@export var forest_share : float = 0.35 #the rest is pasture
+
+@export_group("Land")
+@export var workers_per_point : int = 5
+@export var reach : int = 1 #how many regions from their town people go to work
+@export var pasture_effort : float = 5.0 #seasons of one person's work to turn a point into field
+@export var forest_effort : float = 20.0
+
+@export_group("People")
+@export var starting_coins : float = 40.0
+@export var starting_meals : float = 3.0
+@export var starting_skill : Vector2 = Vector2(0.4, 0.8) #lowest and highest, in the job a person starts with
+@export var starting_miners : float = 0.3 #share of the people
+@export var meal : float = 1.0 #grain one person eats a season
+@export var skill_gain : float = 0.2 #share of what is left to learn, for each season of work
+@export var skill_loss : float = 0.03 #for each season without practice
+@export var untrained_output : float = 0.5 #share of a master's output that somebody without skill manages
+@export var planning_seasons : int = 8 #how far ahead people look when they compare jobs
+@export var reconsider_chance : float = 0.15 #chance that a person thinks about changing jobs in a season
+
+@export_group("Production")
+@export var grain_yield : float = 1.15 #a master's output in a season, without equipment
+@export var iron_yield : float = 1.0
+@export var tool_boost : float = 1.6 #output is multiplied by this with equipment
+@export var tool_iron : float = 3.0 #iron it takes to equip one worker
+@export var tool_seasons : int = 8 #seasons of work before equipment wears out
+
+@export_group("Market")
+@export var starting_grain_price : float = 10.0
+@export var starting_iron_price : float = 10.0
+@export var reserve_meals : int = 3 #meals people like to have in store
+@export var food_share : float = 0.2 #share of their money people would pay for the last meal of that reserve
+@export var patience : float = 0.9 #each further meal or tool's worth of iron in store is worth this share of the one before
+
+@export_group("Tax and sentiment")
+@export var starting_tax : float = 0.2
+@export var tax_grief : float = 1.0 #sentiment lost to a tax of 100%
+@export var hunger_grief : float = 1.0 #sentiment lost to an empty stomach
+@export var mood_speed : float = 0.25 #how much of the way to its new level sentiment moves each season
+@export var unhappy_work : float = 0.5 #share of their output that people without any sentiment left produce
+@export var unhappy_pay : float = 0.3 #share of their tax that people without any sentiment left pay

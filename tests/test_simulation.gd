@@ -1,0 +1,96 @@
+extends TestCase
+
+
+func test_same_seed_and_orders_replay_the_same_game() -> void:
+	var first : World = make_world()
+	var second : World = make_world()
+	play(first, 15, 0.35)
+	play(second, 15, 0.35)
+	check_equal(fingerprint(first), fingerprint(second), "world")
+
+
+func test_coins_are_never_made_or_lost() -> void:
+	var world : World = make_world()
+	var before : float = total_coins(world)
+	play(world, 40, 0.4)
+	check_near(total_coins(world), before, "coins", 0.01)
+
+
+func test_nothing_goes_below_zero() -> void:
+	var world : World = make_world()
+	for tax : float in [0.0, 1.0, 0.3]:
+		play(world, 10, tax)
+		for agent in world.agents:
+			var lowest : float = minf(agent.coins, minf(agent.stock.min(), agent.skill.min()))
+			check(lowest >= 0.0 and agent.sentiment >= 0.0 and agent.sentiment <= 1.0 and agent.skill.max() <= 1.0, "agent %d" % agent.id)
+
+
+func test_economy_feeds_itself_at_a_moderate_tax() -> void:
+	for game_seed in 5:
+		var world : World = make_world(["Ada"], game_seed)
+		play(world, 40, 0.2)
+		var stats : Dictionary = world.history[-1].lords[0]
+		check(stats.hungry < stats.people * 0.1, "%d hungry with seed %d" % [stats.hungry, game_seed])
+		check(stats.miners > 0 and stats.equipped > stats.people / 2, "seed %d has %d miners and %d equipped" % [game_seed, stats.miners, stats.equipped])
+
+
+func test_tax_pays_and_costs_sentiment() -> void:
+	var low : World = make_world(["Ada"])
+	var high : World = make_world(["Ada"])
+	play(low, 6, 0.1)
+	play(high, 6, 0.6)
+	check(high.lords[0].coffers > low.lords[0].coffers, "a higher tax brings in more at first")
+	check(high.history[-1].lords[0].sentiment < low.history[-1].lords[0].sentiment, "a higher tax makes people less happy")
+
+
+func test_unhappy_people_work_and_pay_less() -> void:
+	var world : World = make_world(["Ada"])
+	var agent : Agent = world.agents[0]
+	agent.sentiment = 1.0
+	var happy_output : float = Work.output(agent, world.settings)
+	agent.sentiment = 0.0
+	check(Work.output(agent, world.settings) < happy_output, "output")
+	check(agent.willingness(world.settings.unhappy_pay) < 1.0, "tax")
+
+
+func test_people_recover_when_a_crushing_tax_ends() -> void:
+	var world : World = make_world(["Ada"])
+	play(world, 25, 1.0)
+	var starving : int = world.history[-1].lords[0].hungry
+	play(world, 25, 0.0)
+	check(starving > 100, "only %d starved" % starving)
+	check(world.history[-1].lords[0].hungry < 20, "%d are still hungry" % world.history[-1].lords[0].hungry)
+
+
+func test_dear_iron_draws_people_into_the_mines() -> void:
+	check(_miners_after(40.0) > _miners_after(2.0), "miners")
+
+
+func _miners_after(iron_price : float) -> int:
+	var world : World = make_world(["Ada"])
+	for town in world.towns:
+		town.price[Goods.IRON] = iron_price
+		town.price[Goods.GRAIN] = 10.0
+	world.settings.reconsider_chance = 1.0
+	Work.choose(world)
+	return world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.MINER).size()
+
+
+func test_people_without_a_field_make_one() -> void:
+	var world : World = make_world(["Ada"])
+	for land in world.points:
+		if land.kind == Land.FIELD:
+			land.kind = Land.PASTURE
+	Work.choose(world)
+	for i in 5:
+		Work.produce(world)
+	check(world.points.any(func(land : Land) -> bool: return land.kind == Land.FIELD), "no field was cleared")
+
+
+func test_history_and_reports_cover_every_lord() -> void:
+	var world : World = make_world()
+	play(world, 3, 0.5)
+	check_equal(world.season, 4, "season")
+	check_equal(world.history.size(), 3, "seasons in the history")
+	check_equal(world.history[0].lords.size(), 2, "lords in the history")
+	check(world.reports.all(func(report : Array) -> bool: return not report.is_empty()), "a lord has no report")

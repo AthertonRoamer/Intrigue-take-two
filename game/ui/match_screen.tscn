@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/match_screen.gd" id="1"]
+[ext_resource type="Script" path="res://game/ui/economy_tab.gd" id="2"]
+[ext_resource type="Script" path="res://game/ui/map_view.gd" id="3"]
+[ext_resource type="Script" path="res://game/ui/debug_details.gd" id="4"]
+[ext_resource type="Script" path="res://game/ui/stats_table.gd" id="5"]
+
+[node name="MatchScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.13, 0.14, 0.17, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Menu" type="VBoxContainer" parent="Margin/Columns"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+
+[node name="Season" type="Label" parent="Margin/Columns/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Summary" type="Label" parent="Margin/Columns/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Tabs" type="TabContainer" parent="Margin/Columns/Menu"]
+layout_mode = 2
+current_tab = 0
+
+[node name="Economy" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="TaxLabel" type="Label" parent="Margin/Columns/Menu/Tabs/Economy"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Tax" type="HSlider" parent="Margin/Columns/Menu/Tabs/Economy"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 100.0
+
+[node name="Overview" type="Label" parent="Margin/Columns/Menu/Tabs/Economy"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ReportTitle" type="Label" parent="Margin/Columns/Menu"]
+layout_mode = 2
+text = "Season report"
+theme_override_font_sizes/font_size = 18
+
+[node name="ReportScroll" type="ScrollContainer" parent="Margin/Columns/Menu"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Report" type="Label" parent="Margin/Columns/Menu/ReportScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Status" type="Label" parent="Margin/Columns/Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="EndSeason" type="Button" parent="Margin/Columns/Menu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "End season"
+
+[node name="Quit" type="Button" parent="Margin/Columns/Menu"]
+layout_mode = 2
+text = "Quit game"
+
+[node name="World" type="VBoxContainer" parent="Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Map" type="Control" parent="Margin/Columns/World"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.8
+script = ExtResource("3")
+
+[node name="Details" type="TabContainer" parent="Margin/Columns/World"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+script = ExtResource("4")
+
+[node name="Region" type="ScrollContainer" parent="Margin/Columns/World/Details"]
+layout_mode = 2
+
+[node name="RegionInfo" type="Label" parent="Margin/Columns/World/Details/Region"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Lords" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="Towns" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="People" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="History" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
+[connection signal="value_changed" from="Margin/Columns/Menu/Tabs/Economy/Tax" to="Margin/Columns/Menu/Tabs/Economy" method="_on_tax_value_changed"]
+[connection signal="pressed" from="Margin/Columns/Menu/EndSeason" to="." method="_on_end_season_pressed"]
+[connection signal="pressed" from="Margin/Columns/Menu/Quit" to="." method="_on_quit_pressed"]

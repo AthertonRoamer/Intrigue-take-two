@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/match/match.gd" id="1"]
+[ext_resource type="Script" uid="uid://bhuu3dcyyuuys" path="res://multiplayer_template/network/network_unloader/network_unloader.gd" id="2"]
+[ext_resource type="PackedScene" path="res://game/ui/match_screen.tscn" id="3"]
+
+[node name="Match" type="Node"]
+script = ExtResource("1")
+
+[node name="NetworkUnloader" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="MatchScreen" parent="." node_paths=PackedStringArray("current_match") instance=ExtResource("3")]
+current_match = NodePath("..")
+
+[connection signal="cease_rpcs_request_received" from="NetworkUnloader" to="." method="_on_network_unloader_cease_rpcs_request_received"]

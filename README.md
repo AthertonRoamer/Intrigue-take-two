@@ -1,2 +1,21 @@
 # Intrigue-take-two
 A second attempt to make intrigue
+
+The design is in `game_design_docs`. Built so far: step 1 of its build order (map, market, farming and mining, tax, end of season).
+
+## Running it
+
+Open the project in Godot 4.8 and run it. Single Player starts a game at once. Multiplayer uses the menus of `multiplayer_template`.
+
+Run the tests from the project folder (open the project in the editor once first, or run with `--import`):
+
+```bash
+godot --headless --path . -s tests/run_tests.gd
+```
+
+## Where things are
+
+- `game/simulation`: the world as plain data, and the rules that turn one season into the next. `simulation.gd` shows the order things happen in, and `game_settings.gd` has every number there is to tune.
+- `game/match`: `match_server.gd` gathers the turns and runs the game, `match.gd` carries turns and views over the network.
+- `game/ui`: the main screen. It only knows the view the server sends, which `game/simulation/world_view.gd` puts together.
+- `tests`: the automated tests.

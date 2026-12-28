@@ -1,0 +1,56 @@
+class_name Simulation
+
+##Turns one season into the next. Everything happens in the fixed order below, whoever's orders arrived first.
+
+
+##orders: lord id -> that lord's list of orders.
+static func advance(world : World, orders : Dictionary) -> void:
+	var before : Dictionary = Stats.collect(world)
+	for lord in world.lords:
+		for order in orders.get(lord.id, []):
+			Orders.apply(order, lord)
+	Work.choose(world)
+	Work.produce(world)
+	Trade.run(world)
+	_make_tools(world)
+	_eat(world)
+	_collect_taxes(world)
+	_update_sentiment(world)
+	var after : Dictionary = Stats.collect(world)
+	world.reports = world.lords.map(func(lord : Lord) -> Array[String]: return Report.write(world, lord, before, after))
+	world.history.append(after)
+	world.season += 1
+
+
+static func _make_tools(world : World) -> void:
+	for agent in world.agents:
+		if agent.tool_life[agent.job] == 0 and agent.stock[Goods.IRON] >= world.settings.tool_iron - Market.DUST:
+			agent.stock[Goods.IRON] = maxf(agent.stock[Goods.IRON] - world.settings.tool_iron, 0.0)
+			agent.tool_life[agent.job] = world.settings.tool_seasons
+
+
+static func _eat(world : World) -> void:
+	for agent in world.agents:
+		var eaten : float = minf(agent.stock[Goods.GRAIN], world.settings.meal)
+		agent.stock[Goods.GRAIN] -= eaten
+		agent.hunger = 1.0 - eaten / world.settings.meal
+
+
+##A share of what people earned at the market, or less if they are unhappy.
+static func _collect_taxes(world : World) -> void:
+	for lord in world.lords:
+		lord.tax_income = 0.0
+	for agent in world.agents:
+		var lord : Lord = world.lord_of(world.towns[agent.town])
+		var tax : float = minf(agent.income * lord.tax_rate * agent.willingness(world.settings.unhappy_pay), agent.coins)
+		agent.coins -= tax
+		lord.coffers += tax
+		lord.tax_income += tax
+
+
+static func _update_sentiment(world : World) -> void:
+	var settings : GameSettings = world.settings
+	for agent in world.agents:
+		var tax_rate : float = world.lord_of(world.towns[agent.town]).tax_rate
+		var mood : float = clampf(1.0 - tax_rate * settings.tax_grief - agent.hunger * settings.hunger_grief, 0.0, 1.0)
+		agent.sentiment = lerpf(agent.sentiment, mood, settings.mood_speed)

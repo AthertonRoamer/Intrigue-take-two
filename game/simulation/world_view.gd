@@ -1,0 +1,31 @@
+class_name WorldView
+
+##What the server tells one lord about the world, as a dictionary that can be sent over the network. The interface knows nothing else, so anything
+##a lord may not know has to be left out here. For now every lord sees everything.
+
+
+static func for_lord(world : World, lord_id : int) -> Dictionary:
+	return {
+		"season": world.season,
+		"you": lord_id,
+		"size": world.size,
+		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate}),
+		"regions": range(world.region_lord.size()).map(func(region : int) -> Dictionary: return _region(world, region)),
+		"towns": world.towns.map(func(town : Town) -> Dictionary: return {"name": town.name, "region": town.region, "is_city": town.is_city,
+				"lord": world.region_lord[town.region], "price": town.price, "traded": town.traded}),
+		"agents": world.agents.map(_agent),
+		"stats": Stats.collect(world),
+		"report": world.reports[lord_id],
+		"history": world.history.map(func(season_stats : Dictionary) -> Array: return season_stats.lords),
+	}
+
+
+static func _region(world : World, region : int) -> Dictionary:
+	var points : Array = world.points.slice(region * World.POINTS_PER_REGION, (region + 1) * World.POINTS_PER_REGION)
+	return {"lord": world.region_lord[region], "points": points.map(func(land : Land) -> Dictionary:
+		return {"kind": land.kind, "workers": land.workers, "cleared": land.cleared})}
+
+
+static func _agent(agent : Agent) -> Dictionary:
+	return {"town": agent.town, "job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
+			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income}

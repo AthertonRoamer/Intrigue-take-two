@@ -1,0 +1,27 @@
+class_name StatsTable
+extends Tree
+
+##A plain table.
+
+const FONT_SIZE : int = 13
+const COLUMN_WIDTH : int = 92
+
+
+func _ready() -> void:
+	add_theme_font_size_override("font_size", FONT_SIZE)
+	add_theme_font_size_override("title_button_font_size", FONT_SIZE)
+
+
+func fill(headers : Array, rows : Array) -> void:
+	clear()
+	columns = headers.size()
+	column_titles_visible = true
+	hide_root = true
+	for column in headers.size():
+		set_column_title(column, headers[column])
+		set_column_custom_minimum_width(column, COLUMN_WIDTH)
+	var root : TreeItem = create_item()
+	for row : Array in rows:
+		var item : TreeItem = create_item(root)
+		for column in row.size():
+			item.set_text(column, "%.1f" % row[column] if row[column] is float else str(row[column]))

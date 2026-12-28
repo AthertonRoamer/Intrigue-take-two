@@ -1,0 +1,85 @@
+class_name Match
+extends Node
+
+##The game as the lobby loads it, on every peer. The server's copy (in single player, the player's own) runs the MatchServer. All others only send
+##turns and show the views they are sent.
+
+signal view_received(view : Dictionary)
+signal waiting_changed(names : Array)
+
+var lobby : Lobby
+var server : MatchServer #only on the server
+
+
+func _ready() -> void:
+	lobby = (get_parent() as GameManager).lobby
+	if not lobby.has_local_player(): #the lobby process has nobody to show the game to
+		$MatchScreen.queue_free()
+
+
+func start() -> void: #everybody has loaded the game
+	if not lobby.is_master:
+		return
+	var names : Dictionary = {}
+	for member in lobby.members:
+		names[member.id] = member.name
+	server = MatchServer.new(randi(), names)
+	Main.output("Game seed: %d" % server.game_seed)
+	lobby.member_left.connect(_on_member_left)
+	_send_views()
+
+
+func end() -> void:
+	$NetworkUnloader.initiate_unload()
+
+
+func end_season(season : int, orders : Array) -> void:
+	submit_turn.rpc_id(1, season, orders)
+
+
+func leave() -> void: #the lobby's host ends the match for everybody, others only leave it
+	if lobby.has_authority:
+		lobby.trigger_request_end_game()
+	else:
+		Main.mode.leave_lobby()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func submit_turn(season : int, orders : Array) -> void:
+	if server != null and server.end_turn(multiplayer.get_remote_sender_id(), season, orders):
+		_continue()
+
+
+@rpc("authority", "call_local", "reliable")
+func receive_view(packed_view : PackedByteArray) -> void:
+	view_received.emit(bytes_to_var(packed_view.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)))
+
+
+@rpc("authority", "call_local", "reliable")
+func receive_waiting(names : Array) -> void:
+	waiting_changed.emit(names)
+
+
+func _continue() -> void:
+	if server.advance_if_ready():
+		_send_views()
+	else:
+		for player : int in server.players():
+			receive_waiting.rpc_id(player, server.waiting_for())
+
+
+func _send_views() -> void:
+	for player : int in server.players():
+		receive_view.rpc_id(player, var_to_bytes(server.view_for(player)).compress(FileAccess.COMPRESSION_GZIP)) #(a view is large, and mostly repeats)
+
+
+func _on_member_left(member : LobbyMember) -> void:
+	server.remove_player(member.id)
+	_continue()
+
+
+func _on_network_unloader_cease_rpcs_request_received() -> void:
+	server = null #no more turns, so nothing is sent any more
+	if lobby.member_left.is_connected(_on_member_left):
+		lobby.member_left.disconnect(_on_member_left)
+	$NetworkUnloader.register_as_ceased()

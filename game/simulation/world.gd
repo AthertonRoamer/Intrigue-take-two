@@ -1,0 +1,72 @@
+class_name World
+
+##The whole state of a game, as plain data. Simulation turns one season into the next.
+
+const POINTS_PER_SIDE : int = 4 #a region is a square of location points
+const POINTS_PER_REGION : int = POINTS_PER_SIDE * POINTS_PER_SIDE
+const NOBODY : int = -1
+
+var settings : GameSettings
+var random : RandomNumberGenerator = RandomNumberGenerator.new() #the only source of chance in the game
+var season : int = 1
+var size : Vector2i #in regions
+var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
+var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
+var lords : Array[Lord] = []
+var towns : Array[Town] = []
+var agents : Array[Agent] = []
+var reports : Array = [] #by lord: lines on what changed last season
+var history : Array = [] #by season: the Stats it ended with
+
+
+func lord_of(town : Town) -> Lord:
+	return lords[region_lord[town.region]]
+
+
+func residents(town : Town) -> Array[Agent]:
+	return agents.filter(func(agent : Agent) -> bool: return agent.town == town.id)
+
+
+func region_at(cell : Vector2i) -> int:
+	return cell.y * size.x + cell.x
+
+
+func cell_of(region : int) -> Vector2i:
+	return Vector2i(region % size.x, region / size.x)
+
+
+##The location points people of a town can work: those of its lord within reach, nearest first.
+func points_in_reach(town : Town) -> Array[int]:
+	var home : Vector2i = cell_of(town.region)
+	var regions : Array[int] = []
+	for region in region_lord.size():
+		if region_lord[region] == region_lord[town.region] and _distance(home, cell_of(region)) <= settings.reach:
+			regions.append(region)
+	regions.sort_custom(func(a : int, b : int) -> bool:
+		var to_a : int = _distance(home, cell_of(a))
+		var to_b : int = _distance(home, cell_of(b))
+		return to_a < to_b if to_a != to_b else a < b)
+	var found : Array[int] = []
+	for region in regions:
+		found.append_array(range(region * POINTS_PER_REGION, (region + 1) * POINTS_PER_REGION))
+	return found
+
+
+##The first point of a kind with room for another worker, or Agent.NOWHERE.
+func free_point(among : Array[int], kind : int) -> int:
+	for point in among:
+		if points[point].kind == kind and points[point].workers < settings.workers_per_point:
+			return point
+	return Agent.NOWHERE
+
+
+func move_worker(agent : Agent, to_point : int) -> void:
+	if agent.workplace != Agent.NOWHERE:
+		points[agent.workplace].workers -= 1
+	agent.workplace = to_point
+	if to_point != Agent.NOWHERE:
+		points[to_point].workers += 1
+
+
+static func _distance(a : Vector2i, b : Vector2i) -> int: #cutting corners is free
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))

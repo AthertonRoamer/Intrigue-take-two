@@ -1,0 +1,89 @@
+extends TestCase
+
+##A whole match over ENet, with a lobby process's peer and two players inside this one process, each with its own MultiplayerAPI.
+
+const PORT : int = 34567
+const MATCH_SCENE : PackedScene = preload("res://game/match/match.tscn")
+const TIMEOUT_MSEC : int = 5000
+
+var _matches : Array[Match] = [] #the server's, then the players'
+var _views : Dictionary = {} #match -> the last view it got
+var _lobbies : Array[Lobby] = []
+
+
+func test_two_players_play_over_the_network() -> void:
+	var server_peer : ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	server_peer.set_bind_ip("127.0.0.1")
+	check_equal(server_peer.create_server(PORT), OK, "server")
+	var server_branch : Node = _add_branch(server_peer)
+	var branches : Array[Node] = [server_branch]
+	for i in 2:
+		var peer : ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+		peer.create_client("127.0.0.1", PORT)
+		branches.append(_add_branch(peer))
+	check(await _until(func() -> bool: return server_branch.multiplayer.get_peers().size() == 2), "the players connect")
+
+	var members : Array[LobbyMember] = []
+	for i in 2:
+		var member : LobbyMember = LobbyMember.new()
+		member.id = branches[i + 1].multiplayer.get_unique_id()
+		member.name = ["Ada", "Bo"][i]
+		members.append(member)
+	for branch in branches:
+		_add_match(branch, members, branch == server_branch)
+	for game in _matches:
+		game.start()
+	var ada : Match = _matches[1]
+	var bo : Match = _matches[2]
+	check(await _until(func() -> bool: return _views.size() == 2), "both players get a first view")
+	check(not _views.has(_matches[0]), "the server isn't a player")
+	check_equal([_views[ada].you, _views[bo].you], [0, 1], "lords")
+	check(ada.server == null, "a player's machine runs no server")
+
+	ada.end_season(1, [Orders.set_tax(0.55)])
+	check(await _until(func() -> bool: return ada.get_node("MatchScreen/%Status").text == "Waiting for Bo"), "Ada sees who is late")
+	check_equal(_views[bo].season, 1, "season before Bo is done")
+	bo.end_season(1, [])
+	check(await _until(func() -> bool: return _views[ada].season == 2 and _views[bo].season == 2), "both see the next season")
+	check_equal(_views[bo].lords[0].tax_rate, 0.55, "Ada's tax, as Bo sees it")
+
+	ada.end_season(2, [])
+	_lobbies[0].member_left.emit(members[1])
+	check(await _until(func() -> bool: return _views[ada].season == 3), "the game goes on when Bo leaves")
+
+	for game in _matches:
+		game.get_parent().get_parent().multiplayer.multiplayer_peer.close()
+	for lobby in _lobbies:
+		lobby.free()
+
+
+func _add_branch(peer : MultiplayerPeer) -> Node:
+	var branch : Node = Node.new()
+	add_child(branch)
+	get_tree().set_multiplayer(SceneMultiplayer.new(), branch.get_path())
+	branch.multiplayer.multiplayer_peer = peer
+	return branch
+
+
+func _add_match(branch : Node, members : Array[LobbyMember], is_server : bool) -> void:
+	var lobby : Lobby = Lobby.new() #(only holds the data here, outside the tree)
+	lobby.is_master = is_server
+	lobby.members = members.duplicate()
+	_lobbies.append(lobby)
+	var manager : GameManager = GameManager.new()
+	manager.name = "GameManager"
+	manager.lobby = lobby
+	branch.add_child(manager)
+	var game : Match = MATCH_SCENE.instantiate()
+	game.view_received.connect(func(view : Dictionary) -> void: _views[game] = view)
+	manager.add_child(game)
+	_matches.append(game)
+
+
+func _until(condition : Callable) -> bool:
+	var deadline : int = Time.get_ticks_msec() + TIMEOUT_MSEC
+	while not condition.call():
+		if Time.get_ticks_msec() > deadline:
+			return false
+		await get_tree().process_frame
+	return true
