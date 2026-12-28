@@ -4,7 +4,8 @@ extends Tree
 ##A plain table. Its column titles are names of stats, explained when the mouse is over them.
 
 const FONT_SIZE : int = 13
-const COLUMN_WIDTH : int = 92
+const COLUMN_WIDTH : int = 92 #at least
+const TITLE_MARGIN : int = 16
 
 
 func _ready() -> void:
@@ -20,7 +21,8 @@ func fill(headers : Array, rows : Array) -> void:
 	for column in headers.size():
 		set_column_title(column, headers[column])
 		set_column_title_tooltip_text(column, StatHelp.explain(headers[column]))
-		set_column_custom_minimum_width(column, COLUMN_WIDTH)
+		var title_width : float = get_theme_font("title_button_font").get_string_size(headers[column], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+		set_column_custom_minimum_width(column, maxi(COLUMN_WIDTH, ceili(title_width) + TITLE_MARGIN))
 	var root : TreeItem = create_item()
 	if rows.is_empty():
 		create_item(root).set_text(0, "None yet")

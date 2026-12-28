@@ -21,7 +21,9 @@ static func produce(world : World) -> void:
 			if land.kind in Land.CLEARABLE:
 				land.cleared += agent.willingness(settings.unhappy_work)
 			else:
-				agent.stock[Jobs.GOOD[agent.job]] += output(agent, settings)
+				var made : float = output(agent, settings)
+				agent.stock[Jobs.GOOD[agent.job]] += made
+				world.towns[agent.town].count_produced(Jobs.GOOD[agent.job], made)
 				agent.tool_life[agent.job] = maxi(agent.tool_life[agent.job] - 1, 0)
 		_practise(agent, settings)
 	for land in world.points:

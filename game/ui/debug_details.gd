@@ -4,8 +4,8 @@ extends TabContainer
 ##The debug tables under the map, with everything the view holds. Only the table on show is filled in, because the one of all people is long.
 
 @onready var _region_info : StatLabel = %RegionInfo
-@onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %People: _fill_people, %Merchants: _fill_merchants, %Trade: _fill_trade,
-		%History: _fill_history}
+@onready var _tables : Dictionary = {%Lords: _fill_lords, %Towns: _fill_towns, %Resources: _fill_resources, %People: _fill_people, %Merchants: _fill_merchants, 
+		%Trade: _fill_trade, %History: _fill_history}
 
 var _view : Dictionary
 var _region : int = -1
@@ -104,6 +104,35 @@ func _fill_towns(table : StatsTable) -> void:
 			row.append_array(["%.2f" % town.price[good], town.traded[good]])
 		rows.append(row + _people_cells(_view.stats.towns[i]))
 	table.fill(["Town", "Lord", "Grain price", "Grain sold", "Iron price", "Iron sold"] + _people_columns(), rows)
+
+
+##The towns of each lord under a row that adds them up.
+func _fill_resources(table : StatsTable) -> void:
+	var rows : Array = []
+	for lord in _view.lords.size():
+		var towns : Array = _view.towns.filter(func(town : Dictionary) -> bool: return town.lord == lord)
+		rows.append(["All towns", _view.lords[lord].name] + _resource_cells(towns))
+		for town : Dictionary in towns:
+			rows.append([town.name, _view.lords[lord].name] + _resource_cells([town]))
+	var headers : Array = ["Town", "Lord"]
+	for period : String in ["", " in all"]:
+		for good_name in Goods.NAMES:
+			for title : String in ["%s produced", "%s consumed", "%s left over"]:
+				headers.append(title % good_name.capitalize() + period)
+	table.fill(headers, rows)
+
+
+func _resource_cells(towns : Array) -> Array:
+	var cells : Array = []
+	for period : String in ["", "_in_all"]:
+		for good in Goods.ALL:
+			var produced : float = 0.0
+			var consumed : float = 0.0
+			for town : Dictionary in towns:
+				produced += town["produced" + period][good]
+				consumed += town["consumed" + period][good]
+			cells.append_array([produced, consumed, produced - consumed])
+	return cells
 
 
 func _people_columns() -> Array:

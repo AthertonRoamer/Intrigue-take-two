@@ -16,6 +16,42 @@ func test_coins_are_never_made_or_lost() -> void:
 	check_near(total_coins(world), before, "coins", 0.01)
 
 
+##Nothing is made or used up without being counted.
+func test_produced_and_consumed_explain_what_there_is() -> void:
+	var world : World = make_world()
+	var before : Array[float] = _total_goods(world)
+	for i in 40:
+		Simulation.advance(world, {0: [Orders.set_trade(Goods.IRON, 5.0, 15.0)], 1: [Orders.set_trade(Goods.GRAIN, 5.0, 15.0)]})
+	var after : Array[float] = _total_goods(world)
+	for good in Goods.ALL:
+		var produced : float = 0.0
+		var consumed : float = 0.0
+		for town in world.towns:
+			produced += town.produced_in_all[good]
+			consumed += town.consumed_in_all[good]
+		check(produced > 0.0 and consumed > 0.0, "%s is made and used" % Goods.NAMES[good])
+		check_near(after[good] - before[good], produced - consumed, Goods.NAMES[good], 0.1)
+	var eaten : float = 0.0
+	for town in world.towns:
+		eaten += town.consumed[Goods.GRAIN]
+	var hunger : float = 0.0
+	for agent in world.agents:
+		hunger += agent.hunger
+	check_near(eaten, world.agents.size() - hunger, "last season's meals", 0.01)
+
+
+func _total_goods(world : World) -> Array[float]:
+	var total : Array[float] = [0.0, 0.0]
+	for agent in world.agents:
+		total[agent.cargo.good] += agent.cargo.amount
+		for good in Goods.ALL:
+			total[good] += agent.stock[good]
+	for lord in world.lords:
+		for good in Goods.ALL:
+			total[good] += lord.stockpile[good]
+	return total
+
+
 func test_nothing_goes_below_zero() -> void:
 	var world : World = make_world()
 	for tax : float in [0.0, 1.0, 0.3]:

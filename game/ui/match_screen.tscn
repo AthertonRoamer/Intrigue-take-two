@@ -212,6 +212,11 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5")
 
+[node name="Resources" type="Tree" parent="Margin/Columns/World/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5")
+
 [node name="People" type="Tree" parent="Margin/Columns/World/Details"]
 unique_name_in_owner = true
 layout_mode = 2

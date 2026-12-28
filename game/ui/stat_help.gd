@@ -39,10 +39,18 @@ const _TEXTS : Dictionary = {
 	"Iron": "Iron people hold for themselves. Goes up by what they mine and buy, and down by what they sell and by {tool_iron} for each piece of equipment they make. Merchants' cargo isn't in it.",
 
 	#towns
-	"Town": "The city or village. Each has its own market.",
+	"Town": "The city or village. Each has its own market. In the Resources table, All towns adds up those of one lord.",
 	"Grain price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nWhat people bid: all their coins for the meal they are about to eat, and for the nth meal to keep after it, their coins × {food_share%} × {patience}^(n - {reserve_meals}). They offer stored meals for those same values. So the price rises when grain is short or people are rich.\nWithout a trade, it is what the remaining bids and asks point to.",
 	"Iron price": "Set once a season, the same for everybody in this market. Bids are paired with asks, highest bid and lowest ask first, until a bid is below the ask. The price is the middle of the range that suits everybody.\nPeople without equipment bid what it should earn them over its life ÷ {tool_iron} iron, as far as their coins go after keeping the price of a meal. People with spare iron ask last season's price, and {patience} times as much for each further {tool_iron} iron.\nWithout a trade, it is what the remaining bids and asks point to.",
 	"{good} sold": "Units of {good} that changed hands in this town's market last season, whoever bought and sold them: its people, merchants and the lord.",
+
+	"{good} produced": "Units of {good} the town's people made last season, wherever they worked. See Farming and Mining for what one person makes.",
+	"Grain consumed": "Grain the town's people ate last season: {meal} each, or less if they had less. Merchants count for the town they live in, wherever they are.",
+	"Iron consumed": "Iron the town's people made into equipment last season: {tool_iron} for each plow, pick or cart. Merchants count for the town they live in, wherever they are.",
+	"{good} left over": "Produced - consumed last season. Below 0, the town used more {good} than it made, so it lived on stores or on what was brought in.",
+	"{good} produced in all": "Units of {good} the town's people have made since the game began.",
+	"{good} consumed in all": "Units of {good} the town's people have used up since the game began: grain by eating it, iron by making it into equipment.",
+	"{good} left over in all": "Produced - consumed since the game began. What the town started with, and what was brought in or taken out, isn't in it.",
 
 	#persons
 	"Person": "A number that tells people apart.",

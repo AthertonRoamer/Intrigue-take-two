@@ -17,7 +17,7 @@ func _open_screen() -> World:
 
 func test_every_column_is_explained() -> void:
 	_open_screen()
-	for table_name : String in ["%Lords", "%Towns", "%People", "%Merchants", "%Trade", "%History"]:
+	for table_name : String in ["%Lords", "%Towns", "%Resources", "%People", "%Merchants", "%Trade", "%History"]:
 		var table : StatsTable = _screen.get_node(table_name)
 		_screen.get_node("%Details").current_tab = _screen.get_node("%Details").get_tab_idx_from_control(table)
 		check(table.columns > 1, "%s is empty" % table_name)
