@@ -82,7 +82,7 @@ script = ExtResource("7")
 
 [node name="Explanation" type="Label" parent="Margin/Columns/Menu/MapEditor"]
 layout_mode = 2
-text = "Change the map before the game starts, or start right away. Pick a kind of land, then click or drag over the map to paint it. The towns stay where they are."
+text = "Change the map before the game starts, or start right away. Pick a kind of land, then drag a rectangle over the map to fill it, or click a single square. The towns stay where they are."
 autowrap_mode = 3
 
 [node name="Tabs" type="TabContainer" parent="Margin/Columns/Menu"]

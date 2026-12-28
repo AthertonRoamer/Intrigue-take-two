@@ -1,10 +1,11 @@
 class_name MapView
 extends Control
 
-##Draws the regions with their location points, and tells which region is clicked, or with painting on, which points are. The mouse wheel zooms, and dragging with it held down pans.
+##Draws the regions with their location points, and tells which region is clicked. The mouse wheel zooms, and dragging with it held down pans.
+##With selecting on, dragging with the left button selects a rectangle of points, and a click selects one.
 
 signal region_selected(region : int)
-signal point_painted(point : int)
+signal points_selected(points : Array[int]) #once the button is let go
 
 const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6b3d"), Color("5d5a66"), Color("a5573f")] #by Land kind
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
@@ -13,9 +14,16 @@ const GAP : float = 3.0 #between regions, showing whose they are
 const ZOOM_STEP : float = 1.15
 const MAX_ZOOM : float = 8.0
 
-var painting : bool = false #dragging with the left button goes over points one by one
+var selecting : bool = false:
+	set(on):
+		selecting = on
+		_dragging = false
+		queue_redraw()
 var _view : Dictionary
 var _selected : int = -1
+var _dragging : bool = false
+var _drag_start : Vector2i #in points from the top left of the map, so the rectangle stays put when the map moves
+var _drag_end : Vector2i
 var _zoom : float = 1.0 #1 fits the whole map
 var _pan : Vector2 = Vector2.ZERO #how far the map's middle is from the middle of this control
 
@@ -39,6 +47,8 @@ func _draw() -> void:
 		_draw_town_name(town)
 	if _selected >= 0:
 		draw_rect(_region_rect(_selected), Color.WHITE, false, 2.0)
+	if _dragging:
+		_draw_selection()
 
 
 func _draw_region(region : int) -> void:
@@ -63,6 +73,15 @@ func _draw_town_name(town : Dictionary) -> void:
 	draw_string(font, spot, town.name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 
 
+func _draw_selection() -> void:
+	var cells : Rect2i = _selected_cells()
+	if cells.has_area():
+		var side : float = _region_side() / World.POINTS_PER_SIDE
+		var rect : Rect2 = Rect2(_region_rect(0).position + Vector2(cells.position) * side, Vector2(cells.size) * side)
+		draw_rect(rect, Color(Color.WHITE, 0.35))
+		draw_rect(rect, Color.WHITE, false, 2.0)
+
+
 func _region_rect(region : int) -> Rect2:
 	var side : float = _region_side()
 	var corner : Vector2 = (size - Vector2(_view.size) * side) / 2.0 + _pan
@@ -78,29 +97,42 @@ func _gui_input(event : InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		_move_to(_pan + event.relative)
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and painting:
-		_paint(event.position - event.relative, event.position)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _dragging:
+		_drag_end = _cell_at(event.position)
+		queue_redraw()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _dragging:
+		_drag_end = _cell_at(event.position)
+		_finish_selection()
 	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				_select(_region_at(event.position))
-				if painting:
-					_paint(event.position, event.position)
+				if selecting:
+					_dragging = true
+					_drag_start = _cell_at(event.position)
+					_drag_end = _drag_start
+					queue_redraw()
 			MOUSE_BUTTON_WHEEL_UP:
 				_zoom_at(event.position, ZOOM_STEP)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_zoom_at(event.position, 1.0 / ZOOM_STEP)
 
 
-##Paints everything on the way, because the mouse can jump several points at once.
-func _paint(from : Vector2, to : Vector2) -> void:
-	var steps : int = ceili(from.distance_to(to) / _region_side() * World.POINTS_PER_SIDE * 2.0)
-	var last : int = -1
-	for step in steps + 1:
-		var point : int = _point_at(from.lerp(to, float(step) / maxi(steps, 1)))
-		if point >= 0 and point != last:
-			point_painted.emit(point)
-			last = point
+func _finish_selection() -> void:
+	_dragging = false
+	queue_redraw()
+	var cells : Rect2i = _selected_cells()
+	var points : Array[int] = []
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			points.append(_point_of(Vector2i(x, y)))
+	if not points.is_empty():
+		points_selected.emit(points)
+
+
+func _selected_cells() -> Rect2i: #only the part on the map
+	var corner : Vector2i = _drag_start.min(_drag_end)
+	return Rect2i(corner, _drag_start.max(_drag_end) - corner + Vector2i.ONE).intersection(Rect2i(Vector2i.ZERO, _view.size * World.POINTS_PER_SIDE))
 
 
 func _select(region : int) -> void:
@@ -136,11 +168,18 @@ func _get_tooltip(at_position : Vector2) -> String:
 
 
 func _point_at(at_position : Vector2) -> int: #-1 outside the map
-	var region : int = _region_at(at_position)
-	if region < 0:
-		return -1
-	var spot : Vector2i = ((at_position - _region_rect(region).position) / _region_side() * World.POINTS_PER_SIDE).floor()
-	return region * World.POINTS_PER_REGION + spot.y * World.POINTS_PER_SIDE + spot.x
+	return -1 if _region_at(at_position) < 0 else _point_of(_cell_at(at_position))
+
+
+##Column and row of a location point, counted over the whole map. They go on past its edges.
+func _cell_at(at_position : Vector2) -> Vector2i:
+	return ((at_position - _region_rect(0).position) / _region_side() * World.POINTS_PER_SIDE).floor()
+
+
+func _point_of(cell : Vector2i) -> int:
+	var region : Vector2i = cell / World.POINTS_PER_SIDE
+	var spot : Vector2i = cell % World.POINTS_PER_SIDE
+	return (region.y * _view.size.x + region.x) * World.POINTS_PER_REGION + spot.y * World.POINTS_PER_SIDE + spot.x
 
 
 func _region_at(at_position : Vector2) -> int: #-1 outside the map

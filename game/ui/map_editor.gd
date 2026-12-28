@@ -23,13 +23,12 @@ func _ready() -> void:
 		add_child(button)
 
 
-##Paints one location point, and returns whether that changed anything.
-func paint(view : Dictionary, point : int) -> bool:
-	var painted : Dictionary = view.regions[point / World.POINTS_PER_REGION].points[point % World.POINTS_PER_REGION]
-	if painted.kind == Land.BUILT or painted.kind == kind:
-		return false
-	painted.kind = kind
-	return true
+##Gives location points the picked kind of land, except where a town stands.
+func paint(view : Dictionary, points : Array[int]) -> void:
+	for point in points:
+		var painted : Dictionary = view.regions[point / World.POINTS_PER_REGION].points[point % World.POINTS_PER_REGION]
+		if painted.kind != Land.BUILT:
+			painted.kind = kind
 
 
 ##The kind of every location point, as the server wants it.

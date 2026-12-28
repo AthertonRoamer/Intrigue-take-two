@@ -57,19 +57,44 @@ func test_holding_the_wheel_pans() -> void:
 	check_equal(clicked, [_map._region_at(Vector2(5, 200))], "clicks still find the region")
 
 
-func test_dragging_paints_every_point_on_the_way() -> void:
-	_open_map()
-	var painted : Array = []
-	_map.point_painted.connect(func(point : int) -> void: painted.append(point))
-	_press(MOUSE_BUTTON_LEFT, Vector2(10, 10))
-	check_equal(painted, [], "without painting on")
-	_map.painting = true
-	_press(MOUSE_BUTTON_LEFT, Vector2(10, 10))
-	check_equal(painted, [0], "a click")
-	painted.clear()
-	var event : InputEventMouseMotion = InputEventMouseMotion.new()
-	event.position = Vector2(110, 10)
-	event.relative = Vector2(100, 0)
-	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+func _select(from : Vector2, to : Vector2) -> void:
+	_press(MOUSE_BUTTON_LEFT, from)
+	var event : InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = to
 	_map._gui_input(event)
-	check_equal(painted, [0, 1, 2, 3, 16, 17], "a fast drag into the next region")
+
+
+func test_dragging_selects_a_rectangle() -> void:
+	_open_map() #5 by 5 regions of 80 pixels, so points of 20
+	var selected : Array = []
+	_map.points_selected.connect(func(points : Array[int]) -> void: selected.append(points))
+	_select(Vector2(10, 10), Vector2(50, 50))
+	check_equal(selected, [], "without selecting on")
+	_map.selecting = true
+	_select(Vector2(10, 10), Vector2(10, 10))
+	check_equal(selected.pop_back(), [0], "a click")
+	_select(Vector2(90, 30), Vector2(50, 10))
+	check_equal(selected.pop_back(), [2, 3, 16, 6, 7, 20], "backwards, over two regions")
+	_select(Vector2(390, 390), Vector2(900, 900))
+	check_equal(selected.pop_back(), [24 * 16 + 15], "past the edge of the map")
+	_select(Vector2(-50, -50), Vector2(-10, -10))
+	check_equal(selected, [], "beside the map")
+	_press(MOUSE_BUTTON_LEFT, Vector2(10, 10))
+	_press(MOUSE_BUTTON_WHEEL_UP, MIDDLE)
+	_select(_map._region_rect(0).position + Vector2(1, 1), _map._region_rect(0).position + Vector2(1, 1))
+	check_equal(selected.pop_back(), [0], "zoomed in")
+
+
+func test_towns_are_not_painted_over() -> void:
+	var view : Dictionary = WorldView.for_lord(make_world(["Ada"]), 0)
+	var editor : MapEditor = MapEditor.new()
+	var before : PackedByteArray = editor.land_of(view)
+	editor.kind = Land.FOREST
+	var everything : Array[int] = []
+	everything.assign(range(before.size()))
+	editor.paint(view, everything)
+	var after : PackedByteArray = editor.land_of(view)
+	check_equal(after.count(Land.BUILT), before.count(Land.BUILT), "towns")
+	check_equal(after.count(Land.FOREST), before.size() - before.count(Land.BUILT), "the rest")
+	editor.free()

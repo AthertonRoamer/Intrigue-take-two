@@ -44,7 +44,7 @@ func test_two_players_play_over_the_network() -> void:
 	var land : PackedByteArray = _matches[0].server.world.land_kinds()
 	var painted : int = land.find(Land.PASTURE)
 	ada.get_node("MatchScreen/%MapEditor").kind = Land.MINE
-	ada.get_node("MatchScreen/%Map").point_painted.emit(painted)
+	ada.get_node("MatchScreen/%Map").points_selected.emit([painted] as Array[int])
 	ada.get_node("MatchScreen/%EndSeason").pressed.emit()
 	check(await _until(func() -> bool: return _views[bo].map_editor == World.NOBODY), "the game starts for Bo")
 	check_equal(_views[bo].regions[painted / 16].points[painted % 16].kind, Land.MINE, "Bo sees Ada's mine")
