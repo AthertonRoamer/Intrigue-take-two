@@ -6,9 +6,9 @@ const FAR_TOWN : int = 5 #Bo's city, in a world of two lords
 ##A merchant with a cart in Ada's city, who buys first in a world with the given iron prices at home and in Bo's city.
 func _make_merchant(world : World, iron_here : float, iron_there : float) -> Agent:
 	for town in world.towns:
-		town.price = [5.0, iron_here, 20.0]
-		town.traded = [50.0, 50.0, 0.0]
-		town.offered = [50.0, 50.0, 0.0]
+		town.price = [5.0, iron_here, 20.0, 30.0, 30.0]
+		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0]
 	world.towns[FAR_TOWN].price[Goods.IRON] = iron_there
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
@@ -139,7 +139,7 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	agent.coins = 28.0
 	var bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = [Market.Order.new(1.0, 5.0)]
-	Trade._order_iron(agent, town, bids, asks, Routes.new(world), world)
+	Trade._order_for_work(agent, town, Goods.IRON, bids, asks, Routes.new(world), world)
 	Market.clear(bids, asks, 1.0)
 	check_near(agent.stock[Goods.IRON], world.settings.cart_iron, "iron for a cart")
 
@@ -162,7 +162,7 @@ func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
 	check_equal(agent.place, FAR_TOWN, "arrives without a cart")
 	world.residents(world.towns[FAR_TOWN])[0].stock[Goods.IRON] = 30.0
 	Trade.run(world)
-	Simulation._make_tools(world)
+	Simulation._take_up_tools(world)
 	check(Merchants.can_haul(agent), "makes a cart there")
 
 
@@ -179,17 +179,14 @@ func test_people_judge_hauling_by_what_they_can_buy() -> void:
 	check_near(Merchants.prospects(agent, Routes.new(world), world), 0.0, "with nothing for sale")
 
 
-func test_a_cart_takes_less_iron_than_a_plow() -> void:
+func test_merchants_make_their_own_cart() -> void:
 	var world : World = make_world()
 	var merchant : Agent = _make_merchant(world, 1.0, 5.0)
-	var farmer : Agent = world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0]
-	for agent : Agent in [merchant, farmer]:
-		agent.tool_life[agent.job] = 0
-		agent.stock[Goods.IRON] = world.settings.cart_iron
-	Simulation._make_tools(world)
+	merchant.tool_life[Jobs.MERCHANT] = 0
+	merchant.stock[Goods.IRON] = world.settings.cart_iron
+	Simulation._take_up_tools(world)
 	check(Merchants.can_haul(merchant), "enough for a cart")
 	check_near(merchant.stock[Goods.IRON], 0.0, "iron left")
-	check_equal(farmer.tool_life[Jobs.FARMER], 0, "not enough for a plow")
 
 
 func test_merchants_without_a_cart_stay_if_iron_is_too_dear() -> void:
@@ -236,7 +233,7 @@ func test_trade_log_adds_up() -> void:
 			if world.lord_of(world.towns[route.x]) != world.lord_of(world.towns[route.y]):
 				foreign += units
 		for lord in world.lords:
-			imports += lord.imports[Goods.GRAIN] + lord.imports[Goods.IRON]
+			imports += lord.imports.reduce(func(sum : float, units : float) -> float: return sum + units, 0.0)
 	var total : float = 0.0
 	for route : Vector3i in world.trade_log.whole_game:
 		total += world.trade_log.whole_game[route].units
@@ -296,7 +293,8 @@ func test_full_tariff_shuts_foreign_goods_out() -> void:
 	var world : World = make_world()
 	for i in 30:
 		Simulation.advance(world, {0: [Orders.set_tariff(Goods.GRAIN, 1.0), Orders.set_tariff(Goods.IRON, 1.0)]})
-		check_equal(world.lords[0].imports, Goods.none(), "imports in season %d" % (i + 1))
+		for good in Goods.FOR_LORDS:
+			check_equal(world.lords[0].imports[good], 0.0, "%s imports in season %d" % [Goods.NAMES[good], i + 1])
 
 
 func test_lands_with_different_strengths_trade_and_tariffs_cut_it() -> void:

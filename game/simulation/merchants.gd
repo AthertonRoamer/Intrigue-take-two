@@ -138,12 +138,12 @@ static func plan(world : World) -> void:
 
 ##The town with the cheapest iron for sale that a merchant without a cart can pay for, the nearest if there are several, or where he is if there is none.
 static func _best_place_for_a_cart(agent : Agent, here : Town, routes : Routes, world : World) -> int:
-	var missing : float = maxf(Jobs.iron_cost(Jobs.MERCHANT, world.settings) - agent.stock[Goods.IRON], Market.DUST)
+	var missing : float = maxf(Jobs.tool_units(Jobs.MERCHANT, world.settings) - agent.stock[Goods.IRON], Market.DUST)
 	var best : Town = here
 	var best_price : float = INF
 	for town in world.towns:
 		var price : float = town.price[Goods.IRON]
-		if town.offered[Goods.IRON] < missing or price > Trade.iron_limit(agent, town, missing, routes, world):
+		if town.offered[Goods.IRON] < missing or price > Trade.tool_limit(agent, town, missing, routes, world):
 			continue
 		if price < best_price or price == best_price and world.distance_between(here, town) < world.distance_between(here, best):
 			best = town

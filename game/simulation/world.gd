@@ -16,6 +16,7 @@ var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []
 var agents : Array[Agent] = []
+var _residents : Array[Array] = [] #the same by town, or empty until somebody asks for them
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
 var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
@@ -43,7 +44,17 @@ func region_name(region : int) -> String:
 
 
 func residents(town : Town) -> Array[Agent]:
-	return agents.filter(func(agent : Agent) -> bool: return agent.town == town.id)
+	if _residents.is_empty():
+		for i in towns.size():
+			_residents.append([] as Array[Agent])
+		for agent in agents:
+			_residents[agent.town].append(agent)
+	return _residents[town.id].duplicate()
+
+
+##Has to be called whenever people were added or removed, or moved to another town.
+func forget_residents() -> void:
+	_residents.clear()
 
 
 func region_at(cell : Vector2i) -> int:

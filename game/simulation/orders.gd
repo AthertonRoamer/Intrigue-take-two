@@ -110,4 +110,4 @@ static func _is_count(value : Variant, lowest : int) -> bool:
 
 
 static func _is_good(value : Variant) -> bool:
-	return value is int and value in Goods.ALL
+	return value is int and value in Goods.FOR_LORDS

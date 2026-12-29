@@ -27,8 +27,8 @@ func _make_poor_farmer(world : World) -> Agent:
 	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER and someone.workplace != Agent.NOWHERE)[0]
 	agent.tool_life[Jobs.FARMER] = 0
 	agent.coins = 0.0
-	world.towns[agent.town].offered[Goods.IRON] = 50.0
-	world.towns[agent.town].price[Goods.IRON] = 5.0
+	world.towns[agent.town].offered[Goods.PLOW] = 50.0
+	world.towns[agent.town].price[Goods.PLOW] = 15.0
 	world.lords[0].coffers = 100.0
 	world.lords[0].loan_fund = 100.0
 	return agent
@@ -41,13 +41,13 @@ func test_a_loan_buys_equipment_and_is_paid_back() -> void:
 	Loans.lend(world)
 	var loan : Loan = agent.loan
 	check(loan != null, "no loan")
-	check_near(loan.unspent, 5.0 * world.settings.tool_iron * world.settings.loan_margin, "coins lent")
+	check_near(loan.unspent, 15.0 * world.settings.loan_margin, "coins lent")
 	check_equal(agent.coins, 0.0, "coins to spend on anything else")
-	Trade._buy_for_equipment(world.settings.tool_iron, 5.0, agent)
-	check_equal(agent.coins, 0.0, "the iron was paid with the loan")
-	Simulation._make_tools(world)
+	Trade._buy_equipment(1.0, 15.0, agent, Goods.PLOW)
+	check_equal(agent.coins, 0.0, "the plow was paid with the loan")
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
-	check_near(loan.principal, 5.0 * world.settings.tool_iron, "what wasn't needed went back")
+	check_near(loan.principal, 15.0, "what wasn't needed went back")
 	check_near(total_coins(world), before - 15.0, "coins, without those the seller got", 0.01)
 	agent.coins = 100.0
 	for season in world.settings.loan_seasons:
@@ -64,8 +64,8 @@ func test_who_never_pays_defaults() -> void:
 	var agent : Agent = _make_poor_farmer(world)
 	Loans.lend(world)
 	var loan : Loan = agent.loan
-	Trade._buy_for_equipment(world.settings.tool_iron, 5.0, agent)
-	Simulation._make_tools(world)
+	Trade._buy_equipment(1.0, 15.0, agent, Goods.PLOW)
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
 	for season in world.settings.loan_patience:
 		check_equal(loan.missed, season, "missed payments")
@@ -82,12 +82,12 @@ func test_equipment_they_paid_for_themselves_is_safe() -> void:
 	var world : World = make_world_with_loans()
 	var agent : Agent = _make_poor_farmer(world)
 	Loans.lend(world)
-	Trade._buy_for_equipment(world.settings.tool_iron, 5.0, agent)
-	Simulation._make_tools(world)
+	Trade._buy_equipment(1.0, 15.0, agent, Goods.PLOW)
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
 	agent.tool_life[Jobs.FARMER] = 0
-	agent.stock[Goods.IRON] = world.settings.tool_iron
-	Simulation._make_tools(world)
+	agent.stock[Goods.PLOW] = 1.0
+	Simulation._take_up_tools(world)
 	for season in world.settings.loan_patience:
 		world.season += 1
 		Loans.collect(world)
@@ -145,16 +145,16 @@ func test_merchants_bring_goods_to_the_lord() -> void:
 ##A merchant in the lord's city without a coin or a cart, with iron to haul from there.
 func _make_poor_merchant(world : World) -> Agent:
 	for town in world.towns:
-		town.price = [2.0, 5.0, 20.0]
-		town.traded = [50.0, 50.0, 0.0]
-		town.offered = [50.0, 50.0, 0.0]
+		town.price = [2.0, 5.0, 20.0, 30.0, 30.0]
+		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0]
 	world.towns[1].price[Goods.IRON] = 15.0
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
 	agent.job = Jobs.MERCHANT
 	agent.tool_life[Jobs.MERCHANT] = 0
 	agent.coins = 0.0
-	agent.stock = [5.0, 0.0, 0.0]
+	agent.stock = [5.0, 0.0, 0.0, 0.0, 0.0]
 	world.lords[0].coffers = 1000.0
 	world.lords[0].loan_fund = 1000.0
 	return agent
@@ -168,8 +168,8 @@ func test_a_merchant_borrows_for_a_cart_and_a_first_cargo() -> void:
 	check(loan != null, "no loan")
 	var cart : float = 5.0 * world.settings.cart_iron
 	check(loan.unspent > cart * world.settings.loan_margin + 5.0, "%.1f coins are only enough for a cart" % loan.unspent)
-	Trade._buy_for_equipment(world.settings.cart_iron, 5.0, agent)
-	Simulation._make_tools(world)
+	Trade._buy_equipment(world.settings.cart_iron, 5.0, agent, Goods.IRON)
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
 	check_equal(loan.state, Loan.LOOKING, "state with a cart, but no cargo")
 	Merchants._buy(3.0, 5.0, agent, Goods.IRON, 0)

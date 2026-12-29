@@ -17,7 +17,8 @@ static func choose(world : World) -> void:
 
 static func produce(world : World) -> void:
 	for agent in world.agents:
-		_practise(agent, _do_job(agent, world), world.settings)
+		if agent.job != Jobs.SMITH: #(they work between the markets)
+			_practise(agent, _do_job(agent, world), world.settings)
 	for land in world.points:
 		if land.kind in Land.CLEARABLE and land.cleared >= Land.clearing_effort(land.kind, world.settings):
 			land.kind = Land.FIELD
@@ -31,11 +32,6 @@ static func _do_job(agent : Agent, world : World) -> bool:
 			return true
 		Jobs.MERCHANT:
 			return Merchants.can_haul(agent)
-		Jobs.SMITH:
-			var had_iron : bool = _is_at_home(agent) and Smiths.work(agent, world)
-			if had_iron:
-				agent.tool_life[Jobs.SMITH] = maxi(agent.tool_life[Jobs.SMITH] - 1, 0)
-			return had_iron
 	if agent.workplace == Agent.NOWHERE or not _is_at_home(agent):
 		return false
 	var land : Land = world.points[agent.workplace]
@@ -84,14 +80,26 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 		made_bare += bare_output(job, skill, settings) * quality
 		made_equipped += bare_output(job, skill, settings) * quality * settings.tool_boost
 		skill += (1.0 - skill) * settings.skill_gain
-	var tool_cost : float = missing_life(agent, job, settings) * Jobs.iron_cost(job, settings) * town.price[Goods.IRON]
+	var tool_cost : float = missing_life(agent, job, settings) * new_tool_cost(job, town, settings)
 	var price : float = town.price[Jobs.GOOD[job]]
 	return maxf(made_bare * price, made_equipped * price - tool_cost)
 
 
 ##The share of the coming seasons that somebody's equipment for a job won't last.
 static func missing_life(agent : Agent, job : int, settings : GameSettings) -> float:
-	return 1.0 - minf(float(agent.tool_life[job]) / settings.planning_seasons, 1.0)
+	var life : float = agent.tool_life[job]
+	if is_sold_ready(job):
+		life += agent.stock[Jobs.TOOL_GOOD[job]] * settings.tool_seasons
+	return 1.0 - minf(life / settings.planning_seasons, 1.0)
+
+
+static func new_tool_cost(job : int, town : Town, settings : GameSettings) -> float:
+	return Jobs.tool_units(job, settings) * town.price[Jobs.TOOL_GOOD[job]]
+
+
+##Whether people buy the equipment for a job from smiths, and sell it on when they don't need it. Others make their own.
+static func is_sold_ready(job : int) -> bool:
+	return Jobs.TOOL_GOOD[job] in [Goods.PLOW, Goods.PICK]
 
 
 static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, world : World) -> void:
@@ -116,7 +124,9 @@ static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, w
 
 
 static func change_job(agent : Agent, job : int, point : int, world : World) -> void:
-	if job != agent.job:
+	var is_new : bool = job != agent.job
+	if is_new:
+		put_tool_away(agent, world)
 		if agent.job == Jobs.MERCHANT:
 			Merchants.retire(agent)
 		elif agent.job == Jobs.SOLDIER:
@@ -125,6 +135,37 @@ static func change_job(agent : Agent, job : int, point : int, world : World) -> 
 			agent.post = world.towns[agent.town].region
 	agent.job = job
 	world.move_worker(agent, point)
+	if is_new:
+		take_up_tool(agent, true, world)
+
+
+##What somebody doesn't work with is for sale, unless it belongs to a loan.
+static func put_tool_away(agent : Agent, world : World) -> void:
+	if not is_sold_ready(agent.job) or agent.loan != null and agent.loan.job == agent.job:
+		return
+	var units : float = float(agent.tool_life[agent.job]) / world.settings.tool_seasons
+	agent.tool_life[agent.job] = 0
+	agent.stock[Jobs.TOOL_GOOD[agent.job]] += units
+	world.towns[agent.town].count_consumed(Jobs.TOOL_GOOD[agent.job], -units)
+
+
+##Whoever has no equipment left makes it, or starts to use what they bought. Worn plows and picks will do too, but only if there is no more to buy.
+static func take_up_tool(agent : Agent, takes_worn : bool, world : World) -> void:
+	var units : float = tool_units(agent, world)
+	if units <= 0.0:
+		return
+	var good : int = Jobs.TOOL_GOOD[agent.job]
+	var life : int = Jobs.tool_life(agent.job, world.settings)
+	if agent.stock[good] < units - Market.DUST:
+		if not takes_worn or not is_sold_ready(agent.job):
+			return
+		life = floori(agent.stock[good] * life + Market.DUST * life) #(whole seasons only)
+		units = float(life) / world.settings.tool_seasons
+		if life == 0:
+			return
+	agent.stock[good] = maxf(agent.stock[good] - units, 0.0)
+	world.towns[agent.town].count_consumed(good, units)
+	agent.equip(life)
 
 
 ##Rich land first. If there is no field left, farmers make one.
@@ -138,25 +179,29 @@ static func _is_better_place(point : int, current : int, world : World) -> bool:
 			and Land.quality(world.points[point].kind, world.settings) > Land.quality(world.points[current].kind, world.settings)
 
 
-##Iron that somebody's next equipment takes: nothing while the old one lasts, and smiths with too little to do work without.
-static func tool_iron(agent : Agent, world : World) -> float:
-	var iron : float = Jobs.iron_cost(agent.job, world.settings)
+##Units of Jobs.TOOL_GOOD that somebody's next equipment takes: nothing while the old one lasts, and smiths with too little to do work without.
+static func tool_units(agent : Agent, world : World) -> float:
 	if not agent.job in Jobs.CIVIL or agent.tool_life[agent.job] > 0:
 		return 0.0
-	if agent.job == Jobs.SMITH and Smiths.tool_gain(agent, world) < iron * world.towns[agent.town].price[Goods.IRON]:
+	if agent.job == Jobs.SMITH and Smiths.tool_gain(agent, world) < new_tool_cost(Jobs.SMITH, world.towns[agent.town], world.settings):
 		return 0.0
-	return iron
+	return Jobs.tool_units(agent.job, world.settings)
 
 
-##Whether somebody has work to do, but no equipment for it, nor the iron to make it.
+##Whether somebody has work to do, but no equipment for it, nor what it takes to make it.
 static func needs_tool(agent : Agent, world : World) -> bool:
-	return agent.stock[Goods.IRON] < tool_iron(agent, world) - Market.DUST \
+	return agent.stock[Jobs.TOOL_GOOD[agent.job]] < tool_units(agent, world) - Market.DUST \
 			and (agent.job == Jobs.MERCHANT or has_work(agent, world))
 
 
 ##Coins somebody misses out on by not working for a season. A merchant without a cart has nothing to miss.
 static func trip_cost(agent : Agent, world : World) -> float:
-	return 0.0 if agent.job == Jobs.MERCHANT else output(agent, world) * world.towns[agent.town].price[Jobs.GOOD[agent.job]]
+	match agent.job:
+		Jobs.MERCHANT:
+			return 0.0
+		Jobs.SMITH:
+			return Smiths.season_earnings(agent, world)
+	return output(agent, world) * world.towns[agent.town].price[Jobs.GOOD[agent.job]]
 
 
 static func has_work(agent : Agent, world : World) -> bool:
@@ -182,6 +227,19 @@ static func _seasons_until_cleared(land : Land, settings : GameSettings) -> int:
 	if not land.kind in Land.CLEARABLE:
 		return 0
 	return ceili((Land.clearing_effort(land.kind, settings) - land.cleared) / (land.workers + 1))
+
+
+##The smiths' part of the season, after each of its markets.
+static func forge(world : World) -> void:
+	for agent in world.agents:
+		if agent.job != Jobs.SMITH:
+			continue
+		if _is_at_home(agent):
+			Smiths.work(agent, world)
+		if world.markets_left == 1:
+			_practise(agent, agent.has_forged, world.settings)
+			agent.tool_life[Jobs.SMITH] = maxi(agent.tool_life[Jobs.SMITH] - int(agent.has_forged), 0)
+			agent.has_forged = false
 
 
 static func _practise(agent : Agent, worked : bool, settings : GameSettings) -> void:

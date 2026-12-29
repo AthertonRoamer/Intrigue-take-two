@@ -21,7 +21,7 @@ var _stored : Array[Label] = []
 
 
 func _ready() -> void:
-	for good in Goods.ALL:
+	for good in Goods.FOR_LORDS:
 		var good_name : Label = Label.new()
 		good_name.text = Goods.NAMES[good].capitalize()
 		_goods.add_child(good_name)
@@ -52,7 +52,7 @@ func show_view(view : Dictionary) -> void:
 	_show_loans()
 	_loans.visible = view.loans_on
 	_loans_label.visible = view.loans_on
-	for good in Goods.ALL:
+	for good in Goods.FOR_LORDS:
 		_tariff[good].value = roundf(_lord.tariff[good] * 100.0)
 		_amount[good].value = _lord.trade_amount[good]
 		_limit[good].value = _lord.trade_limit[good]
@@ -69,7 +69,7 @@ func planned_orders() -> Array:
 		orders.append(Orders.set_tax(_tax.value / 100.0))
 	if _loans.value != _loans_shown: #(it may show less than was ordered, while there is less in the coffers)
 		orders.append(Orders.set_loans(_loans.value))
-	for good in Goods.ALL:
+	for good in Goods.FOR_LORDS:
 		for number : SpinBox in [_tariff[good], _amount[good], _limit[good]]:
 			if number.get_line_edit().has_focus(): #(the others may still hold old text)
 				number.apply() #what was typed counts, also without Enter

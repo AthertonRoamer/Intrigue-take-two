@@ -26,7 +26,10 @@ static func advance(world : World, orders : Dictionary) -> void:
 		Merchants.travel(world)
 		Equipment.sell(world)
 		Trade.run(world)
-		_make_tools(world)
+		_take_up_tools(world)
+		Work.forge(world)
+	for town in world.towns:
+		town.remember_season(world.settings.market_memory)
 	Armies.equip(world)
 	_eat(world)
 	_collect_taxes(world)
@@ -43,13 +46,9 @@ static func advance(world : World, orders : Dictionary) -> void:
 	world.season += 1
 
 
-static func _make_tools(world : World) -> void:
+static func _take_up_tools(world : World) -> void:
 	for agent in world.agents:
-		var iron : float = Work.tool_iron(agent, world)
-		if iron > 0.0 and agent.stock[Goods.IRON] >= iron - Market.DUST:
-			agent.stock[Goods.IRON] = maxf(agent.stock[Goods.IRON] - iron, 0.0)
-			world.towns[agent.town].count_consumed(Goods.IRON, iron)
-			agent.equip(Jobs.tool_life(agent.job, world.settings))
+		Work.take_up_tool(agent, world.markets_left == 1, world)
 
 
 static func _eat(world : World) -> void:

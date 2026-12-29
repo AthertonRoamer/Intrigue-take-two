@@ -16,6 +16,7 @@ var coins : float
 var stock : Array[float] = Goods.none() #by good
 var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
 var tool_life : Array[int] = [0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
+var has_forged : bool = false #whether a smith had any iron to work since the season began
 var cargo : Cargo = Cargo.new()
 var missed_good : int = NOWHERE #what a merchant wanted to buy at the last market but got nothing of: he was too poor, or nobody sold
 var loan : Loan = null #the one they have to pay back

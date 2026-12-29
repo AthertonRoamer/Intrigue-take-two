@@ -24,6 +24,7 @@ static func run(world : World) -> void:
 
 static func _hold_market(town : Town, good : int, visitors : Array, routes : Routes, world : World) -> Dictionary:
 	var bids : Array[Market.Order] = []
+	var cargo_bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = []
 	var deal : Dictionary = routes.best_deal(town)
 	for agent : Agent in visitors:
@@ -32,21 +33,18 @@ static func _hold_market(town : Town, good : int, visitors : Array, routes : Rou
 		match good:
 			Goods.GRAIN:
 				wanted = _order_grain(agent, bids, asks, 0 if is_loading else world.settings.reserve_meals, world.settings) #(cargo comes before a store of meals)
-			Goods.IRON:
-				wanted = _order_iron(agent, town, bids, asks, routes, world)
-			Goods.GEAR: #(only lords and merchants buy it)
-				wanted = 0.0
-				_offer(agent, town, good, agent.stock[good], 1.0, asks, world.settings)
+			_:
+				wanted = _order_for_work(agent, town, good, bids, asks, routes, world)
 		if agent.cargo.amount > Market.DUST:
 			if agent.cargo.good == good:
 				Merchants.ask(agent, town, asks, routes, world)
 		elif is_loading:
-			Merchants.bid(agent, town, wanted, bids, deal, world)
+			Merchants.bid(agent, town, wanted, cargo_bids, deal, world)
 	var lord : Lord = world.lord_of(town)
 	if lord.city == town.id:
 		town.ordered[good] = 0.0 if lord.trade_limit[good] <= 0.0 else clampf(lord.trade_amount[good], 0.0, lord.units_traded[good] + lord.coffers / lord.trade_limit[good])
 		_order_for_lord(lord, good, world.markets_left, bids, asks)
-	var result : Dictionary = Market.clear(bids, asks, town.price[good])
+	var result : Dictionary = Market.clear(bids + cargo_bids, asks, town.price[good])
 	result.offered = asks.reduce(func(sum : float, ask : Market.Order) -> float: return sum + ask.quantity, 0.0)
 	result.wanted = bids.reduce(func(sum : float, bid : Market.Order) -> float: return sum + bid.quantity - bid.filled, 0.0)
 	return result
@@ -71,40 +69,49 @@ static func _order_grain(agent : Agent, bids : Array[Market.Order], asks : Array
 	return wanted
 
 
-##Workers without equipment want iron, for at most what the equipment should earn them, and smiths want it to work with. Everybody else sells what
-##they have.
-##Returns the units bid for.
-static func _order_iron(agent : Agent, town : Town, bids : Array[Market.Order], asks : Array[Market.Order], routes : Routes, world : World) -> float:
+##Workers without equipment want it, or the iron to make it, for at most what it should earn them, and smiths want iron to work with. Everybody else
+##sells what they have. Returns the units bid for.
+static func _order_for_work(agent : Agent, town : Town, good : int, bids : Array[Market.Order], asks : Array[Market.Order], routes : Routes, world : World) -> float:
 	var settings : GameSettings = world.settings
-	var for_tool : float = Work.tool_iron(agent, world)
-	var missing : float = for_tool - agent.stock[Goods.IRON]
+	var for_tool : float = Work.tool_units(agent, world) if Jobs.TOOL_GOOD[agent.job] == good else 0.0
+	var missing : float = for_tool - agent.stock[good]
 	if missing > Market.DUST:
-		bids.append(Market.Order.new(iron_limit(agent, town, missing, routes, world), missing, _buy_for_equipment.bind(agent)))
+		_bid_for_tool(agent, town, good, missing, bids, routes, world)
 		return missing
-	if agent.job == Jobs.SMITH:
-		var for_work : float = Smiths.iron_wanted(agent, world)
-		if for_work > -missing + Market.DUST:
-			bids.append(Market.Order.new(Smiths.iron_limit(agent, town, for_work + missing, settings), for_work + missing, _buy.bind(agent, Goods.IRON)))
-			return for_work + missing
-		missing += for_work
-	_offer(agent, town, Goods.IRON, -missing, settings.tool_iron, asks, settings)
-	return 0.0
+	if good == Goods.IRON and agent.job == Jobs.SMITH:
+		missing = Smiths.bid_for_iron(agent, town, -missing, bids, world)
+	if good in Goods.FORGED: #they undercut each other, but smiths want at least their iron back
+		_offer(agent, good, -missing, 1.0, town.price[good] * settings.patience, Smiths.iron_cost(good, town.price, settings) if agent.job == Jobs.SMITH else 0.0, asks, settings)
+	else:
+		_offer(agent, good, -missing, settings.tool_iron, town.price[good], 0.0, asks, settings)
+	return maxf(missing, 0.0)
 
 
-##Offers what somebody doesn't need for the last price, and each further batch for less.
-static func _offer(agent : Agent, town : Town, good : int, spare : float, batch_size : float, asks : Array[Market.Order], settings : GameSettings) -> void:
+##Whoever can't pay for a new plow or pick buys a worn one, so they bid for each season of its life apart. Iron is only of use if it is enough.
+static func _bid_for_tool(agent : Agent, town : Town, good : int, missing : float, bids : Array[Market.Order], routes : Routes, world : World) -> void:
+	var pieces : int = ceili(missing * world.settings.tool_seasons) if Work.is_sold_ready(agent.job) else 1
+	var worth : float = equipment_gain(agent, routes, world) / Jobs.tool_units(agent.job, world.settings)
+	var money : float = equipment_money(agent, town, world.settings)
+	for piece in pieces:
+		var limit : float = maxf(minf(worth, money / (missing * (piece + 1) / pieces)), 0.0) #so the purse covers this piece and all before it
+		if limit > 0.0 or piece == 0:
+			bids.append(Market.Order.new(limit, missing / pieces, _buy_equipment.bind(agent, good)))
+
+
+##Offers what somebody doesn't need for a price, and each further batch for less, but never below the lowest price.
+static func _offer(agent : Agent, good : int, spare : float, batch_size : float, price : float, lowest : float, asks : Array[Market.Order], settings : GameSettings) -> void:
 	var batch : int = 0
 	while spare > Market.DUST:
 		var amount : float = minf(spare, batch_size)
-		asks.append(Market.Order.new(town.price[good] * pow(settings.patience, batch), amount, _sell.bind(agent, good)))
+		asks.append(Market.Order.new(maxf(price * pow(settings.patience, batch), lowest), amount, _sell.bind(agent, good)))
 		spare -= amount
 		batch += 1
 
 
-##The most somebody would pay in a town for each unit of the iron that is missing for their equipment.
-static func iron_limit(agent : Agent, town : Town, missing : float, routes : Routes, world : World) -> float:
+##The most somebody would pay in a town for each unit that is missing for their equipment.
+static func tool_limit(agent : Agent, town : Town, missing : float, routes : Routes, world : World) -> float:
 	var affordable : float = equipment_money(agent, town, world.settings) / missing
-	return maxf(minf(equipment_gain(agent, routes, world) / Jobs.iron_cost(agent.job, world.settings), affordable), 0.0)
+	return maxf(minf(equipment_gain(agent, routes, world) / Jobs.tool_units(agent.job, world.settings), affordable), 0.0)
 
 
 ##Coins that new equipment should earn its owner over its whole life.
@@ -131,13 +138,14 @@ static func pay_with_loan(agent : Agent, price : float) -> void:
 	agent.coins = maxf(agent.coins - price, 0.0)
 
 
-##What the iron somebody lacks for new equipment last cost, in the lord's city or at home, or for a merchant anywhere. INF if none was for sale.
+##What somebody lacks for new equipment last cost, in the lord's city or at home, or for a merchant anywhere. INF if none was for sale.
 static func cost_of_new(agent : Agent, city : Town, world : World) -> float:
-	var missing : float = Jobs.iron_cost(agent.job, world.settings) - agent.stock[Goods.IRON]
+	var good : int = Jobs.TOOL_GOOD[agent.job]
+	var missing : float = Jobs.tool_units(agent.job, world.settings) - agent.stock[good]
 	var cost : float = INF
 	for town in world.towns:
-		if (town == city or town.id == agent.town or agent.job == Jobs.MERCHANT) and town.offered[Goods.IRON] >= missing:
-			cost = minf(cost, missing * town.price[Goods.IRON])
+		if (town == city or town.id == agent.town or agent.job == Jobs.MERCHANT) and town.offered[good] >= missing:
+			cost = minf(cost, missing * town.price[good])
 	return cost
 
 
@@ -154,8 +162,8 @@ static func _buy(units : float, price : float, agent : Agent, good : int) -> voi
 	agent.coins = maxf(agent.coins - units * price, 0.0) #(never below zero but for rounding)
 
 
-static func _buy_for_equipment(units : float, price : float, agent : Agent) -> void:
-	agent.stock[Goods.IRON] += units
+static func _buy_equipment(units : float, price : float, agent : Agent, good : int) -> void:
+	agent.stock[good] += units
 	pay_with_loan(agent, units * price)
 
 

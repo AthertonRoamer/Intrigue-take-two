@@ -45,10 +45,10 @@ func test_nobody_buys_what_is_kept_or_too_dear() -> void:
 		check_equal(world.lords[0].equipment[Jobs.FARMER].size(), 2, "plows left at %d" % price)
 	var with_iron : World = _make_world()
 	_take_plow(0, 9999.0, with_iron)
-	with_iron.towns[0].offered[Goods.IRON] = 50.0
-	with_iron.towns[0].price[Goods.IRON] = 1.0
+	with_iron.towns[0].offered[Goods.PLOW] = 50.0
+	with_iron.towns[0].price[Goods.PLOW] = 1.0
 	Equipment.sell(with_iron)
-	check_equal(with_iron.lords[0].equipment[Jobs.FARMER].size(), 2, "plows left when iron is cheaper")
+	check_equal(with_iron.lords[0].equipment[Jobs.FARMER].size(), 2, "plows left when new ones are cheaper")
 
 
 func test_villagers_come_to_the_city_to_buy() -> void:

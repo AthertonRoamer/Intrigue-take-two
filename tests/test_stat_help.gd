@@ -71,7 +71,7 @@ func test_explained_sums_are_true() -> void:
 				if world.lord_of(world.towns[agent.town]) == lord:
 					var due : float = maxf(agent.income, 0.0) * lord.tax_rate * lerpf(world.settings.unhappy_pay, 1.0, sentiments[agent.id])
 					tax += due
-					out_of_reach += due if agent.coins <= 0.0 else 0.0
+					out_of_reach += due if agent.coins <= (lord.wage if agent.job == Jobs.SOLDIER else 0.0) else 0.0 #(soldiers are paid after the tax)
 			check(lord.tax_income <= tax + 0.01 and lord.tax_income >= tax - out_of_reach - 0.01,
 					"tax income is %s, not %s less at most %s" % [lord.tax_income, tax, out_of_reach])
 		for agent in world.agents:

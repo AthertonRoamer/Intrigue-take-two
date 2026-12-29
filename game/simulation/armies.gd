@@ -199,7 +199,9 @@ static func _side(lord_id : int, soldiers : Array[Agent], settings : GameSetting
 
 ##What he had goes to the others in his town in equal parts, and to his lord if there is nobody left. His gear is lost.
 static func _kill(agent : Agent, world : World) -> void:
+	Work.put_tool_away(agent, world)
 	world.agents.erase(agent)
+	world.forget_residents()
 	var home : Town = world.towns[agent.town]
 	var heirs : Array[Agent] = world.residents(home)
 	for heir in heirs:
@@ -256,6 +258,7 @@ static func _settle(lord_of_soldier : Dictionary, world : World) -> void:
 				continue
 			if world.lord_of(world.towns[agent.town]) != lord:
 				agent.town = city.id
+				world.forget_residents()
 				agent.place = city.id
 				agent.destination = city.id
 			if world.region_lord[agent.post] != lord.id:

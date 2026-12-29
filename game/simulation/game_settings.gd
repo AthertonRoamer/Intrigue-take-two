@@ -5,8 +5,8 @@ extends Resource
 
 @export_group("Map")
 @export var home_size : int = 5 #each lord's home land is a square of this many regions a side
-@export var city_people : int = 100
-@export var village_people : int = 25
+@export var city_people : int = 200
+@export var village_people : int = 50
 @export var city_points : int = 4 #location points the buildings of a city cover
 @export var village_points : int = 1
 @export var city_mines : Vector2i = Vector2i(2, 8) #fewest and most mine points in the city's region
@@ -25,7 +25,8 @@ extends Resource
 @export var starting_coins : float = 40.0
 @export var starting_meals : float = 3.0
 @export var starting_skill : Vector2 = Vector2(0.4, 0.8) #lowest and highest, in the job a person starts with
-@export var starting_miners : float = 0.3 #share of the people (nobody starts as a merchant or smith)
+@export var starting_miners : float = 0.3 #share of the people (nobody starts as a merchant)
+@export var starting_smiths : float = 0.06
 @export var meal : float = 1.0 #grain one person eats a season
 @export var skill_gain : float = 0.2 #share of what is left to learn, for each season of work
 @export var skill_loss : float = 0.03 #for each season without practice
@@ -38,9 +39,9 @@ extends Resource
 @export var iron_yield : float = 1.0
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
 @export var rich_boost : float = 1.5 #the same for high quality fields and mines
-@export var gear_yield : float = 2.0 #sets of war gear
+@export var smith_yield : float = 2.0 #plows, picks and sets of war gear
 @export var gear_iron : float = 2.0 #iron that goes into one set
-@export var tool_iron : float = 3.0 #iron it takes to make a plow, pick or hammer
+@export var tool_iron : float = 2.0 #iron it takes to make a plow, pick or hammer
 @export var tool_seasons : int = 8 #seasons of work before equipment wears out
 
 @export_group("Merchants")
@@ -56,8 +57,10 @@ extends Resource
 @export var starting_grain_price : float = 10.0
 @export var starting_iron_price : float = 10.0
 @export var starting_gear_price : float = 20.0
+@export var starting_tool_price : float = 30.0 #of a plow or pick
 @export var reserve_meals : int = 3 #meals people like to have in store
 @export var food_share : float = 0.2 #share of their money people would pay for the last meal of that reserve
+@export var market_memory : float = 0.75 #share of the usual prices and sales that is left after a season, the rest is the last one's
 @export var patience : float = 0.9 #each further meal or tool's worth of iron in store is worth this share of the one before
 
 @export_group("War")

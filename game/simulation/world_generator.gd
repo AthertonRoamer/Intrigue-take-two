@@ -91,7 +91,7 @@ static func _found_town(cell : Vector2i, is_city : bool, world : World) -> void:
 		town.name += " %d" % (town.id / TOWN_NAMES.size() + 1)
 	town.region = world.region_at(cell)
 	town.is_city = is_city
-	town.price = [settings.starting_grain_price, settings.starting_iron_price, settings.starting_gear_price]
+	town.price = [settings.starting_grain_price, settings.starting_iron_price, settings.starting_gear_price, settings.starting_tool_price, settings.starting_tool_price]
 	world.towns.append(town)
 
 	var free : Array = range(World.POINTS_PER_REGION)
@@ -125,8 +125,10 @@ static func _populate(town : Town, world : World) -> void:
 			agent.post = town.region
 		else:
 			agent.job = Jobs.MINER if i < people * settings.starting_miners else Jobs.FARMER
+			if i >= people - soldiers - roundi(people * settings.starting_smiths):
+				agent.job = Jobs.SMITH
 			var place : int = world.free_point(reach, Jobs.LAND[agent.job])
-			if place == Agent.NOWHERE:
+			if place == Agent.NOWHERE and agent.job != Jobs.SMITH:
 				agent.job = Jobs.FARMER
 				place = world.free_point(reach, Jobs.LAND[Jobs.FARMER])
 			world.move_worker(agent, place) #(NOWHERE if the fields are full too: they look for work in the first season)
@@ -134,3 +136,8 @@ static func _populate(town : Town, world : World) -> void:
 		agent.tool_life[agent.job] = world.random.randi_range(1, Jobs.tool_life(agent.job, settings)) #so equipment doesn't all wear out at once
 		agent.sentiment = 1.0 - settings.starting_tax * settings.tax_grief
 		world.agents.append(agent)
+	world.forget_residents()
+	town.usual_price = town.price.duplicate()
+	for job in Jobs.CIVIL:
+		if Work.is_sold_ready(job): #as many as wear out in a season
+			town.usual_traded[Jobs.TOOL_GOOD[job]] = float(world.residents(town).filter(func(agent : Agent) -> bool: return agent.job == job).size()) / settings.tool_seasons
