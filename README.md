@@ -1,7 +1,7 @@
 # Intrigue-take-two
 A second attempt to make intrigue
 
-The design is in `game_design_docs`. Built so far: steps 1 and 2 of its build order (map, market, farming, mining, tax, merchants, tariffs, and the lord buying, storing and selling goods).
+The design is in `game_design_docs`. Built so far: steps 1 to 4 of its build order (map, market, farming, mining, tax, merchants, tariffs, the lord buying, storing and selling goods, and war: soldiers, war gear, taking and raiding regions, and lords played by the computer).
 
 ## Running it
 
@@ -13,15 +13,23 @@ Run the tests from the project folder (open the project in the editor once first
 godot --headless --path . -s tests/run_tests.gd
 ```
 
+They take a few minutes. To run only some files, name them:
+
+```bash
+godot --headless --path . -s tests/run_tests.gd -- test_war.gd test_trade.gd
+```
+
 ## The web build
 
-The `index.*` files in the project folder are the game exported for browsers. A web host needs all of them; `index.html` doesn't run when opened straight from disk. It isn't updated by itself. After changes, export it again (with Godot's export templates installed):
+Export the game for browsers with Godot's export templates installed:
 
 ```bash
 godot --headless --path . --export-release Web index.html
 ```
 
-Single player works. Multiplayer in a browser needs a dedicated server on WebRTC first: see Online Transport in `multiplayer_template/main/configuration/configuration.gd`.
+This makes the `index.*` files in the project folder. They are committed, and GitHub Pages serves them from there. A web host needs all of them; `index.html` doesn't run when opened straight from disk.
+
+Multiplayer in a browser goes through the dedicated server: `server/README.md` says how to export it and put it on the droplet.
 
 ## Where things are
 

@@ -1,6 +1,8 @@
 class_name LobbyManager
 extends NetworkManager
 
+const FIRST_JOIN_TIMEOUT : float = 30.0 #seconds a new lobby waits for its first member, if empty_lobby_timeout is shorter: its creator still has to connect to it
+
 var lobby_args : Array[String] = ["--mode lobby"]
 var master_ip : String = "127.0.0.1"
 
@@ -48,12 +50,12 @@ func _on_connection_to_server_failed() -> void:
 	_close_instance() #if satellite lobby fails to reach main lobby manager, kill the instance
 
 
-func _close_when_empty() -> void: #a satellite lobby's process closes once its lobby has had no members for empty_lobby_timeout seconds (counting from launch too)
+func _close_when_empty() -> void: #a satellite lobby's process closes once its lobby has had no members for empty_lobby_timeout seconds (at least FIRST_JOIN_TIMEOUT from launch)
 	if Main.main.configuration.empty_lobby_timeout <= 0:
 		return
 	empty_timer = Timer.new()
 	empty_timer.one_shot = true
-	empty_timer.wait_time = Main.main.configuration.empty_lobby_timeout
+	empty_timer.wait_time = maxf(Main.main.configuration.empty_lobby_timeout, FIRST_JOIN_TIMEOUT)
 	empty_timer.autostart = true
 	empty_timer.timeout.connect(_on_lobby_empty_too_long)
 	add_child(empty_timer)
@@ -67,7 +69,7 @@ func _on_lobby_member_joined(_member : LobbyMember) -> void:
 
 func _on_lobby_member_left(_member : LobbyMember) -> void:
 	if Main.mode.lobby.members.is_empty():
-		empty_timer.start()
+		empty_timer.start(Main.main.configuration.empty_lobby_timeout)
 
 
 func _on_lobby_empty_too_long() -> void:

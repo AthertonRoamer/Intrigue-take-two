@@ -10,14 +10,16 @@ func test_every_lord_starts_as_the_brief_says() -> void:
 		for lord in world.lords:
 			var towns : Array[Town] = world.towns.filter(func(town : Town) -> bool: return world.lord_of(town) == lord)
 			var sizes : Array = towns.map(func(town : Town) -> int: return world.residents(town).size())
-			check_equal(sizes, [100, 25, 25, 25, 25], "people in the towns of %s of %d" % [lord.name, lord_count])
+			check_equal(sizes, [200, 50, 50, 50, 50], "people in the towns of %s of %d" % [lord.name, lord_count])
 			check_equal(world.region_lord.count(lord.id), world.settings.home_size ** 2, "regions of %s of %d" % [lord.name, lord_count])
 
 
+##Where there are more people than fields and mines, the rest clear land from the first season on.
 func test_everybody_starts_with_work_within_the_limits() -> void:
 	var world : World = make_world()
 	for agent in world.agents:
-		check(agent.workplace != Agent.NOWHERE, "agent %d has no work" % agent.id)
+		var has_free_field : bool = world.free_point(world.points_in_reach(world.towns[agent.town]), Jobs.LAND[Jobs.FARMER]) != Agent.NOWHERE
+		check(agent.job in [Jobs.SOLDIER, Jobs.SMITH] or agent.workplace != Agent.NOWHERE or not has_free_field, "agent %d has no work" % agent.id)
 	_check_workers(world)
 	play(world, 30, 0.3)
 	_check_workers(world)

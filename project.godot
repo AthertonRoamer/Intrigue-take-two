@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Intrigue"
+config/version="0.1"
 run/main_scene="uid://fa7axvvtup3f"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"

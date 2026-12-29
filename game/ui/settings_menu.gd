@@ -6,16 +6,22 @@ extends Control
 var options_path : String = MatchOptions.PATH
 
 @onready var _map_editing : CheckButton = %MapEditing
+@onready var _computer_lords : SpinBox = %ComputerLords
 
 
 func _ready() -> void:
-	_map_editing.button_pressed = MatchOptions.load_from(options_path).map_editing
+	var options : MatchOptions = MatchOptions.load_from(options_path)
+	_map_editing.button_pressed = options.map_editing
+	_computer_lords.max_value = NpcLord.NAMES.size()
+	_computer_lords.value = options.computer_lords
 	_map_editing.toggled.connect(func(_on : bool) -> void: _save())
+	_computer_lords.value_changed.connect(func(_count : float) -> void: _save())
 
 
 func _save() -> void:
 	var options : MatchOptions = MatchOptions.new()
 	options.map_editing = _map_editing.button_pressed
+	options.computer_lords = int(_computer_lords.value)
 	options.save_to(options_path)
 
 

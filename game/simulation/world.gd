@@ -9,13 +9,16 @@ const NOBODY : int = -1
 var settings : GameSettings
 var random : RandomNumberGenerator = RandomNumberGenerator.new() #the only source of chance in the game
 var season : int = 1
+var markets_left : int = 1 #this season, the one being held included
 var size : Vector2i #in regions
 var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
 var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []
 var agents : Array[Agent] = []
+var _residents : Array[Array] = [] #the same by town, or empty until somebody asks for them
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
+var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
 var reports : Array = [] #by lord: lines on what changed last season
 var history : Array = [] #by season: the Stats it ended with
@@ -25,8 +28,33 @@ func lord_of(town : Town) -> Lord:
 	return lords[region_lord[town.region]]
 
 
+func agent_with(id : int) -> Agent:
+	var i : int = mini(id, agents.size() - 1) #they stay in order when somebody dies, so nobody is further back than that
+	while agents[i].id != id:
+		i -= 1
+	return agents[i]
+
+
+##Its town's name, or where it is on the map.
+func region_name(region : int) -> String:
+	for town in towns:
+		if town.region == region:
+			return town.name
+	return "land %d-%d" % [cell_of(region).x + 1, cell_of(region).y + 1]
+
+
 func residents(town : Town) -> Array[Agent]:
-	return agents.filter(func(agent : Agent) -> bool: return agent.town == town.id)
+	if _residents.is_empty():
+		for i in towns.size():
+			_residents.append([] as Array[Agent])
+		for agent in agents:
+			_residents[agent.town].append(agent)
+	return _residents[town.id].duplicate()
+
+
+##Has to be called whenever people were added or removed, or moved to another town.
+func forget_residents() -> void:
+	_residents.clear()
 
 
 func region_at(cell : Vector2i) -> int:
@@ -59,8 +87,21 @@ func points_in_reach(town : Town) -> Array[int]:
 	return found
 
 
-func distance_between(a : Town, b : Town) -> int:
-	return _distance(cell_of(a.region), cell_of(b.region))
+##In regions, along the shortest way of straight and diagonal steps.
+func distance_between(a : Town, b : Town) -> float:
+	var way : Vector2i = (cell_of(a.region) - cell_of(b.region)).abs()
+	var diagonal : int = mini(way.x, way.y)
+	return maxi(way.x, way.y) - diagonal + diagonal * sqrt(2.0)
+
+
+##Regions of wear a trip costs a cart.
+func cart_wear(a : Town, b : Town) -> int:
+	return roundi(distance_between(a, b))
+
+
+##How many markets later somebody who leaves now arrives.
+func rounds_between(a : Town, b : Town) -> int:
+	return maxi(ceili(distance_between(a, b) / settings.regions_per_round), 1)
 
 
 ##The first point with room for another worker, trying one kind of land after the other, or Agent.NOWHERE.

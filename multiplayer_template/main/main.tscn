@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://dgrnocmu1mbe7" path="res://multiplayer_template/main/main.gd" id="1_cj4ru"]
 [ext_resource type="PackedScene" uid="uid://cdjakowaa7si1" path="res://multiplayer_template/menu/debug_menu/debug_menu.tscn" id="2_e8wja"]
-[ext_resource type="PackedScene" uid="uid://bj5csl8cew8re" path="res://multiplayer_template/game_manager/basic_game_manager/basic_game_manager.tscn" id="2_kmuox"]
 [ext_resource type="PackedScene" uid="uid://b7aa1yhhk54h2" path="res://multiplayer_template/lobby_system/lobby/late_load_lobby/late_load_lobby.tscn" id="3_sipkh"]
 [ext_resource type="PackedScene" uid="uid://b0dta0o2snoho" path="res://multiplayer_template/lobby_system/lobby_database/lobby_database.tscn" id="3_tr6gn"]
 [ext_resource type="PackedScene" path="res://game/match/match.tscn" id="4_vpcrk"]
@@ -19,10 +18,18 @@
 
 [sub_resource type="Resource" id="Resource_2117q"]
 script = ExtResource("8_2oxh0")
+server_port = 3200
+lobby_manager_port = 4200
+starting_lobby_port = 5200
+online_transport = 1
+signaling_port = 3200
+web_server_address = "wss://server.mitnik3.com/intrigue"
 menu_scene = ExtResource("13_start")
 multiplayer_menu_scene = ExtResource("12_pfgp2")
 settings_menu_scene = ExtResource("14_settings")
 lobby_scene = ExtResource("3_sipkh")
+empty_lobby_timeout = 5.0
+max_server_lobbies = 1
 lobby_args = Array[String](["--mode lobby", "--debug-menu", "--headless"])
 game_manager_scene = ExtResource("15_manager")
 game_scene = ExtResource("4_vpcrk")

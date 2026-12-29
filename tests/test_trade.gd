@@ -6,8 +6,9 @@ const FAR_TOWN : int = 5 #Bo's city, in a world of two lords
 ##A merchant with a cart in Ada's city, who buys first in a world with the given iron prices at home and in Bo's city.
 func _make_merchant(world : World, iron_here : float, iron_there : float) -> Agent:
 	for town in world.towns:
-		town.price = [5.0, iron_here]
-		town.traded = [50.0, 50.0]
+		town.price = [5.0, iron_here, 20.0, 30.0, 30.0]
+		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0]
 	world.towns[FAR_TOWN].price[Goods.IRON] = iron_there
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
@@ -29,22 +30,70 @@ func test_meals_in_other_towns_are_told_apart() -> void:
 	check_equal(home.eaten_away, 0.0, "a new season")
 
 
-func test_merchant_buys_cheap_and_sells_dear_a_season_later() -> void:
+func _arrive(world : World, agent : Agent) -> int: #returns how many markets later
+	for i in 20:
+		Merchants.travel(world)
+		if not agent.is_travelling():
+			return i + 1
+	return 0
+
+
+func test_distance_counts_diagonal_steps_as_longer() -> void:
+	var world : World = make_world()
+	var a : Town = Town.new()
+	var b : Town = Town.new()
+	a.region = 0
+	for case in [[3, 3.0, 2], [world.size.x * 2 + 2, 2.0 * sqrt(2.0), 2], [world.size.x + 3, 2.0 + sqrt(2.0), 2], [1, 1.0, 1]]:
+		b.region = case[0]
+		check_near(world.distance_between(a, b), case[1], "regions to %d" % case[0])
+		check_equal(world.rounds_between(a, b), case[2], "markets to %d" % case[0])
+
+
+func test_short_trips_can_be_made_several_times_a_season() -> void:
+	var world : World = make_world()
+	play(world, 30, 0.2)
+	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.MERCHANT)[0]
+	var arrivals : int = 0
+	for i in world.settings.market_rounds:
+		if not agent.is_travelling():
+			agent.destination = (agent.place + 1) % world.towns.size()
+		var before : int = agent.place
+		Merchants.travel(world)
+		arrivals += int(agent.place != before)
+	check(arrivals > 1, "%d arrivals" % arrivals)
+
+
+func test_lord_spreads_his_order_over_the_season() -> void:
+	var world : World = make_world(["Ada"])
+	var ada : Lord = world.lords[0]
+	play(world, 5, 0.3)
+	ada.start_season()
+	ada.trade_amount[Goods.GRAIN] = 12.0
+	ada.trade_limit[Goods.GRAIN] = 30.0
+	world.markets_left = 4
+	Trade.run(world)
+	check_near(ada.stockpile[Goods.GRAIN], 3.0, "after the first of four markets", 0.01)
+	world.markets_left = 1
+	Trade.run(world)
+	check_near(ada.stockpile[Goods.GRAIN], 12.0, "after the last one", 0.01)
+
+
+func test_merchant_buys_cheap_and_sells_dear_some_markets_later() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 60.0)
 	for miner in world.residents(world.towns[0]):
 		miner.stock[Goods.IRON] = 5.0
 	agent.stock[Goods.IRON] = 0.0
 	Trade.run(world)
-	check(agent.cargo.amount > 1.0 and agent.cargo.good == Goods.IRON, "bought %s" % agent.cargo.amount)
-	check_equal(agent.cargo.origin, 0, "bought in Ada's city")
+	check(agent.cargo.amount[Goods.IRON] > 1.0, "bought %s" % agent.cargo.amount[Goods.IRON])
+	check_equal(agent.cargo.origin[Goods.IRON], 0, "bought in Ada's city")
 	world.towns[FAR_TOWN].price[Goods.IRON] = 60.0
 	Merchants.plan(world)
 	check_equal(agent.destination, FAR_TOWN, "destination")
 	check_equal(agent.place, 0, "still in the first town")
-	Merchants.travel(world)
-	check_equal(agent.place, FAR_TOWN, "arrives next season")
-	check_equal(agent.tool_life[Jobs.MERCHANT], 15, "the cart wears by the regions crossed")
+	check_equal(_arrive(world, agent), world.rounds_between(world.towns[0], world.towns[FAR_TOWN]), "markets until he arrives")
+	check_equal(agent.place, FAR_TOWN, "arrives")
+	check_equal(agent.tool_life[Jobs.MERCHANT], 20 - world.cart_wear(world.towns[0], world.towns[FAR_TOWN]), "the cart wears by the regions crossed")
 
 
 func test_poor_merchants_buy_part_of_a_load() -> void:
@@ -53,16 +102,80 @@ func test_poor_merchants_buy_part_of_a_load() -> void:
 	agent.coins = 35.0
 	var bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = [Market.Order.new(10.0, 100.0)]
-	Merchants.bid(agent, world.towns[0], 0.0, bids, {"good": Goods.IRON, "value": 50.0}, world)
+	var routes : Routes = Routes.new(world)
+	Merchants.bid(agent, world.towns[0], Goods.IRON, 0.0, bids, routes.best_deal(world.towns[0]), 1, routes, world)
 	var price : float = Market.clear(bids, asks, 10.0).price
-	check_near(agent.cargo.amount, 3.0, "as much as 35 coins pay for at 10 each")
+	check_near(agent.cargo.amount[Goods.IRON], 3.0, "as much as 35 coins pay for at 10 each")
 	check_near(agent.coins, 35.0 - 3.0 * price, "coins left")
+
+
+##A town where two units of iron earn a lot and grain a little, both sold in the far town.
+func _make_mixed_trade(world : World) -> Agent:
+	var agent : Agent = _make_merchant(world, 10.0, 40.0)
+	for town in world.towns:
+		town.offered = Goods.none()
+	world.towns[0].offered[Goods.GRAIN] = 100.0
+	world.towns[0].offered[Goods.IRON] = 2.0
+	world.towns[FAR_TOWN].price[Goods.GRAIN] = 12.0
+	agent.skill[Jobs.MERCHANT] = 1.0
+	return agent
+
+
+func test_a_cart_is_filled_with_several_goods() -> void:
+	var world : World = make_world()
+	_make_mixed_trade(world)
+	var routes : Routes = Routes.new(world)
+	var deal : Dictionary = routes.best_deal(world.towns[0])
+	check_equal(deal.to, FAR_TOWN, "destination")
+	check_equal(routes.best_load(deal, 20.0, 500.0, 1), [18.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "a full cart")
+	check_equal(routes.best_load(deal, 20.0, 500.0, 2), [12.5, 1.0, 0.0, 0.0, 0.0] as Array[float], "half of the iron, and of the 25 grain the far town takes, when there are two merchants")
+	check_equal(routes.best_load(deal, 20.0, 30.0, 1), [2.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "what 30 coins pay for")
+
+
+func test_a_mixed_cart_is_bought_hauled_and_sold() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_mixed_trade(world)
+	var coins : float = total_coins(world)
+	var routes : Routes = Routes.new(world)
+	var deal : Dictionary = routes.best_deal(world.towns[0])
+	for good : int in [Goods.GRAIN, Goods.IRON]:
+		var bids : Array[Market.Order] = []
+		Merchants.bid(agent, world.towns[0], good, 0.0, bids, deal, 1, routes, world)
+		Market.clear(bids, [Market.Order.new(world.towns[0].price[good], world.towns[0].offered[good])] as Array[Market.Order], world.towns[0].price[good])
+	check_near(agent.cargo.amount[Goods.GRAIN], 18.0, "grain, with room left for the iron")
+	check_near(agent.cargo.amount[Goods.IRON], 2.0, "iron")
+	check_near(Merchants.room(agent, world.settings), 0.0, "room left")
+	Merchants.plan(world)
+	check_equal(agent.destination, FAR_TOWN, "destination")
+	var paid : float = total_coins(world) - coins
+	agent.place = FAR_TOWN
+	for good : int in [Goods.GRAIN, Goods.IRON]:
+		Merchants._sell(agent.cargo.amount[good], world.towns[FAR_TOWN].price[good], agent, world.towns[FAR_TOWN], good, 1.0, world)
+	check(agent.cargo.is_empty(), "something is left")
+	check_near(agent.income, 18.0 * 12.0 + 2.0 * 40.0 + paid, "earned on both", 0.01)
+	check(world.trade_log.last_season.has(Vector3i(0, FAR_TOWN, Goods.GRAIN)) and world.trade_log.last_season.has(Vector3i(0, FAR_TOWN, Goods.IRON)), "both in the trade log")
+
+
+func test_mixed_carts_are_common_and_listed() -> void:
+	var world : World = make_world(["Ada"])
+	var mixed : int = 0
+	for season in 20:
+		play(world, 1, 0.1)
+		for agent in world.agents:
+			var kinds : int = Goods.ALL.filter(agent.cargo.holds).size()
+			mixed += int(kinds > 1)
+			check(agent.cargo.size() <= world.settings.cart_load + 0.01, "%.1f units on a cart" % agent.cargo.size())
+	check(mixed > 10, "only %d mixed carts in 20 seasons" % mixed)
+	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
+	var cargo : Array[float] = [3.0, 0.0, 0.0, 1.5, 0.0]
+	check_equal(details._cargo({"cargo": cargo}), "3.0 grain, 1.5 plows", "cargo in the tables")
+	details.owner.free()
 
 
 func test_merchants_who_stay_say_why() -> void:
 	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
 	details._view = {"towns": [{"name": "Aldmoor", "price": [9.0, 9.0]}]}
-	var agent : Dictionary = {"tool_life": [0, 0, 5], "place": 0, "destination": 0, "cargo": 0.0, "coins": 5.0, "missed_good": Goods.GRAIN}
+	var agent : Dictionary = {"tool_life": [0, 0, 5], "place": 0, "destination": 0, "cargo": Goods.none(), "coins": 5.0, "missed_good": Goods.GRAIN}
 	check_equal(details._merchant_plan(agent), "stays, can't afford grain", "poor")
 	agent.coins = 50.0
 	check_equal(details._merchant_plan(agent), "stays, nobody sells grain", "rich")
@@ -75,24 +188,24 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 1.0, 60.0)
 	agent.tool_life[Jobs.MERCHANT] = 0
-	agent.stock = [0.0, 0.0]
+	agent.stock = Goods.none()
 	agent.coins = 28.0
 	var town : Town = world.towns[0]
 	town.price[Goods.GRAIN] = 40.0
 	for case : Array in [[0.0, 28.0, "nobody sells meals"], [10.0, 28.0, "meals are too dear"], [10.0, 45.0, "a meal can be had"]]:
 		town.traded[Goods.GRAIN] = case[0]
 		agent.coins = case[1]
-		check_near(Trade._meal_money(agent, town, world.settings), 40.0 if case[1] > 40.0 else 0.0, case[2])
+		check_near(Trade.meal_money(agent, town, world.settings), 40.0 if case[1] > 40.0 else 0.0, case[2])
 	town.traded[Goods.GRAIN] = 0.0
 	agent.job = Jobs.FARMER
-	check_near(Trade._meal_money(agent, town, world.settings), 40.0, "others save for food")
+	check_near(Trade.meal_money(agent, town, world.settings), 40.0, "others save for food")
 	agent.job = Jobs.MERCHANT
 	agent.coins = 28.0
 	var bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = [Market.Order.new(1.0, 5.0)]
-	Trade._order_iron(agent, town, bids, asks, Routes.new(world), world)
+	Trade._order_for_work(agent, town, Goods.IRON, bids, asks, Routes.new(world), world)
 	Market.clear(bids, asks, 1.0)
-	check_near(agent.stock[Goods.IRON], world.settings.tool_iron, "iron for a cart")
+	check_near(agent.stock[Goods.IRON], world.settings.cart_iron, "iron for a cart")
 
 
 func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
@@ -101,17 +214,43 @@ func test_merchants_without_a_cart_walk_to_where_iron_is_sold() -> void:
 	agent.tool_life[Jobs.MERCHANT] = 0
 	agent.stock[Goods.IRON] = 0.0
 	agent.coins = 40.0
+	for town in world.towns:
+		town.offered[Goods.IRON] = 0.0
+	world.towns[FAR_TOWN].price[Goods.GRAIN] = 12.0 #so there is something else to haul
 	Merchants.plan(world)
 	check_equal(agent.destination, 0, "nobody sells iron anywhere")
 	world.towns[FAR_TOWN].offered[Goods.IRON] = 10.0
 	Merchants.plan(world)
 	check_equal(agent.destination, FAR_TOWN, "to the only town that sells iron")
-	Merchants.travel(world)
+	_arrive(world, agent)
 	check_equal(agent.place, FAR_TOWN, "arrives without a cart")
 	world.residents(world.towns[FAR_TOWN])[0].stock[Goods.IRON] = 30.0
 	Trade.run(world)
-	Simulation._make_tools(world)
+	Simulation._take_up_tools(world)
 	check(Merchants.can_haul(agent), "makes a cart there")
+
+
+func test_people_judge_hauling_by_what_they_can_buy() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 1.0, 5.0)
+	var rich : float = Merchants.prospects(agent, Routes.new(world), world)
+	agent.coins = 8.0
+	var poor : float = Merchants.prospects(agent, Routes.new(world), world)
+	check(poor > 0.0 and poor < rich, "poor %.1f, rich %.1f" % [poor, rich])
+	agent.coins = 500.0
+	for town in world.towns:
+		town.offered = Goods.none()
+	check_near(Merchants.prospects(agent, Routes.new(world), world), 0.0, "with nothing for sale")
+
+
+func test_merchants_make_their_own_cart() -> void:
+	var world : World = make_world()
+	var merchant : Agent = _make_merchant(world, 1.0, 5.0)
+	merchant.tool_life[Jobs.MERCHANT] = 0
+	merchant.stock[Goods.IRON] = world.settings.cart_iron
+	Simulation._take_up_tools(world)
+	check(Merchants.can_haul(merchant), "enough for a cart")
+	check_near(merchant.stock[Goods.IRON], 0.0, "iron left")
 
 
 func test_merchants_without_a_cart_stay_if_iron_is_too_dear() -> void:
@@ -129,16 +268,15 @@ func test_prices_can_ruin_a_trip() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 4.0)
 	agent.place = FAR_TOWN
-	agent.cargo.good = Goods.IRON
-	agent.cargo.amount = 5.0
-	agent.cargo.unit_cost = 90.0
-	agent.cargo.origin = 0
+	agent.cargo.amount[Goods.IRON] = 5.0
+	agent.cargo.unit_cost[Goods.IRON] = 90.0
+	agent.cargo.origin[Goods.IRON] = 0
 	agent.tool_life[Jobs.MERCHANT] = 0 #can't take it anywhere else
 	world.lords[1].trade_amount[Goods.IRON] = 50.0
 	world.lords[1].trade_limit[Goods.IRON] = 8.0
 	world.lords[1].coffers = 1000.0
 	Trade.run(world)
-	check_near(agent.cargo.amount, 0.0, "cargo left")
+	check_near(agent.cargo.size(), 0.0, "cargo left")
 	check(agent.income < 0.0, "income is %s" % agent.income)
 	var logged : Dictionary = world.trade_log.last_season[Vector3i(0, FAR_TOWN, Goods.IRON)]
 	check_near(logged.units, 5.0, "units in the trade log")
@@ -158,7 +296,7 @@ func test_trade_log_adds_up() -> void:
 			if world.lord_of(world.towns[route.x]) != world.lord_of(world.towns[route.y]):
 				foreign += units
 		for lord in world.lords:
-			imports += lord.imports[Goods.GRAIN] + lord.imports[Goods.IRON]
+			imports += lord.imports.reduce(func(sum : float, units : float) -> float: return sum + units, 0.0)
 	var total : float = 0.0
 	for route : Vector3i in world.trade_log.whole_game:
 		total += world.trade_log.whole_game[route].units
@@ -182,8 +320,9 @@ func test_debug_tables_show_every_merchant_and_route() -> void:
 	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%People"))
 	var people : Array[TreeItem] = screen.get_node("%People").get_root().get_children()
 	check_equal(people.size(), world.agents.size(), "people listed")
+	var farmers : int = world.history[-1].lords[0].farmers + world.history[-1].lords[1].farmers
 	for i in people.size():
-		check_equal(people[i].get_text(2) == "merchant", i < merchants, "merchants come first, row %d" % i)
+		check_equal(people[i].get_text(2) == "farmer", i >= people.size() - farmers, "farmers come last, row %d" % i)
 	details.current_tab = details.get_tab_idx_from_control(screen.get_node("%Trade"))
 	check(screen.get_node("%Trade").get_root().get_child_count() >= world.trade_log.whole_game.size(), "routes listed")
 	screen.current_match.free()
@@ -195,9 +334,8 @@ func test_tariff_goes_to_the_lord_on_foreign_goods_only() -> void:
 		var agent : Agent = _make_merchant(world, 4.0, 4.0)
 		agent.tool_life[Jobs.MERCHANT] = 0
 		agent.place = FAR_TOWN
-		agent.cargo.good = Goods.IRON
-		agent.cargo.amount = 5.0
-		agent.cargo.origin = FAR_TOWN * origin #a town of that lord
+		agent.cargo.amount[Goods.IRON] = 5.0
+		agent.cargo.origin[Goods.IRON] = FAR_TOWN * origin #a town of that lord
 		var bo : Lord = world.lords[1]
 		bo.tariff[Goods.IRON] = 0.5
 		bo.trade_amount[Goods.IRON] = 50.0
@@ -217,7 +355,8 @@ func test_full_tariff_shuts_foreign_goods_out() -> void:
 	var world : World = make_world()
 	for i in 30:
 		Simulation.advance(world, {0: [Orders.set_tariff(Goods.GRAIN, 1.0), Orders.set_tariff(Goods.IRON, 1.0)]})
-		check_equal(world.lords[0].imports, [0.0, 0.0] as Array[float], "imports in season %d" % (i + 1))
+		for good in Goods.FOR_LORDS:
+			check_equal(world.lords[0].imports[good], 0.0, "%s imports in season %d" % [Goods.NAMES[good], i + 1])
 
 
 func test_lands_with_different_strengths_trade_and_tariffs_cut_it() -> void:
@@ -264,13 +403,15 @@ func test_lord_never_spends_more_than_the_coffers() -> void:
 	check_near(total_coins(world), before, "coins", 0.01)
 
 
-func test_steady_buying_keeps_miners_at_work() -> void:
-	var with_orders : World = make_world(["Ada"], 2)
-	var without : World = make_world(["Ada"], 2)
-	Simulation.advance(with_orders, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
-	play(with_orders, 24, 0.2)
-	play(without, 25, 0.2)
-	check(with_orders.history[-1].lords[0].miners > without.history[-1].lords[0].miners, "miners")
+func test_steady_buying_drives_up_the_price() -> void:
+	for game_seed in 3:
+		var with_orders : World = make_world(["Ada"], game_seed)
+		var without : World = make_world(["Ada"], game_seed)
+		Simulation.advance(with_orders, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
+		play(with_orders, 24, 0.2)
+		play(without, 25, 0.2)
+		var prices : Array = [with_orders, without].map(func(world : World) -> float: return world.towns[world.lords[0].city].price[Goods.IRON])
+		check(prices[0] > prices[1], "iron costs %.1f with orders, %.1f without" % prices)
 
 
 func test_merchants_stay_a_minority() -> void:

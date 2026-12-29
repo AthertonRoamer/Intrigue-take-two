@@ -13,7 +13,7 @@ var _price : Array[SpinBox] = []
 
 
 func _ready() -> void:
-	for job in Jobs.ALL:
+	for job in Jobs.CIVIL:
 		_add_label(HORIZONTAL_ALIGNMENT_LEFT).text = Jobs.TOOLS[job].capitalize() + "s"
 		_owned.append(_add_label(HORIZONTAL_ALIGNMENT_RIGHT))
 		_life.append(_add_label(HORIZONTAL_ALIGNMENT_RIGHT))
@@ -28,20 +28,21 @@ func _ready() -> void:
 
 func show_view(view : Dictionary) -> void:
 	_lord = view.lords[view.you]
-	for job in Jobs.ALL:
+	for job in Jobs.CIVIL:
 		var lives : Array = _lord.equipment[job]
 		var total : int = lives.reduce(func(sum : int, life : int) -> int: return sum + life, 0)
 		_owned[job].text = str(lives.size())
 		_life[job].text = "" if lives.is_empty() else "%d%%" % roundi(100.0 * total / (lives.size() * Jobs.tool_life(job, GameSettings.new())))
 		_price[job].value = _lord.equipment_price[job]
 	var city : Dictionary = view.towns[_lord.city]
-	_explanation.markup = "People buy them in %s.\n{Iron for one} costs %.1f coins there" % [city.name, city.price[Goods.IRON] * GameSettings.new().tool_iron]
+	_explanation.markup = "People buy them in %s.\n{New ones} cost %.1f coins there for a plow, %.1f for a pick, and %.1f for a cart" % [city.name, city.price[Goods.PLOW],
+			city.price[Goods.PICK], city.price[Goods.IRON] * Jobs.tool_units(Jobs.MERCHANT, GameSettings.new())]
 
 
 ##The orders for the plans made here.
 func planned_orders() -> Array:
 	var orders : Array = []
-	for job in Jobs.ALL:
+	for job in Jobs.CIVIL:
 		if _price[job].get_line_edit().has_focus(): #(the others may still hold old text)
 			_price[job].apply() #what was typed counts, also without Enter
 		if _price[job].value != _lord.equipment_price[job]:

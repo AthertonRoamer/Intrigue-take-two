@@ -7,6 +7,7 @@ const PATH : String = "user://match_options.cfg"
 const SECTION : String = "options"
 
 var map_editing : bool = true #whether the host can edit the map before the game starts
+var computer_lords : int = 1 #how many play along
 
 
 static func load_from(path : String = PATH) -> MatchOptions:
@@ -29,7 +30,7 @@ func save_to(path : String = PATH) -> void:
 
 
 func to_dictionary() -> Dictionary:
-	return {"map_editing": map_editing}
+	return {"map_editing": map_editing, "computer_lords": computer_lords}
 
 
 ##Anything missing, or of the wrong type, keeps its default: this comes from a file or another player.
@@ -37,4 +38,6 @@ static func from_dictionary(dictionary : Dictionary) -> MatchOptions:
 	var options : MatchOptions = MatchOptions.new()
 	if dictionary.get("map_editing") is bool:
 		options.map_editing = dictionary.map_editing
+	if dictionary.get("computer_lords") is int:
+		options.computer_lords = clampi(dictionary.computer_lords, 0, NpcLord.NAMES.size())
 	return options

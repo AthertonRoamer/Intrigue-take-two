@@ -2,6 +2,7 @@ extends SceneTree
 
 ##Runs every test_ function of every tests/test_*.gd, each in a fresh instance:
 ##godot --headless --path . -s tests/run_tests.gd
+##To run only some files, name them: ... -s tests/run_tests.gd -- test_war.gd test_trade.gd
 ##The exit code is 1 if anything failed.
 
 
@@ -12,7 +13,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var failed : int = 0
 	var passed : int = 0
+	var wanted : PackedStringArray = OS.get_cmdline_user_args()
 	for file in DirAccess.get_files_at("res://tests"):
+		if not wanted.is_empty() and not wanted.has(file):
+			continue
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
 		var script : GDScript = load("res://tests/" + file)

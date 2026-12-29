@@ -26,19 +26,19 @@ static func add(job : int, life : int, lord : Lord) -> void:
 ##Those who gain most choose first, and take the least worn one they can pay for.
 static func sell(world : World) -> void:
 	for lord in world.lords:
-		for job in Jobs.ALL:
+		for job in Jobs.CIVIL:
 			if is_for_sale(job, lord):
-				for agent in _buyers(job, lord, world, func(someone : Agent) -> bool: return someone.place == lord.city):
+				for agent in _buyers(job, lord, world, func(someone : Agent) -> bool: return someone.place == lord.city and not someone.is_travelling()):
 					_sell_to(agent, lord, world)
 
 
 ##Sends people to their lord's city if they could buy equipment there, but no more than he has.
 static func plan_visits(world : World) -> void:
 	for lord in world.lords:
-		for job in Jobs.ALL:
+		for job in Jobs.CIVIL:
 			if is_for_sale(job, lord):
 				var is_free_to_come : Callable = func(someone : Agent) -> bool:
-					return world.lord_of(world.towns[someone.town]) == lord and (someone.destination == lord.city or someone.cargo.amount <= Market.DUST)
+					return not someone.is_travelling() and world.lord_of(world.towns[someone.town]) == lord and (someone.destination == lord.city or someone.cargo.is_empty())
 				for agent in _buyers(job, lord, world, is_free_to_come).slice(0, lord.equipment[job].size()):
 					agent.destination = lord.city
 
@@ -69,7 +69,7 @@ static func _sell_to(agent : Agent, lord : Lord, world : World) -> void:
 		var life : int = lord.equipment[agent.job][i]
 		var price : float = cost(agent.job, life, lord, world.settings)
 		if price <= money:
-			Trade.pay_for_equipment(agent, price)
+			Trade.pay_with_loan(agent, price)
 			lord.coffers += price
 			lord.trade_income += price
 			lord.equipment[agent.job].remove_at(i)

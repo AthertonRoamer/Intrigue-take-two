@@ -27,27 +27,28 @@ func _make_poor_farmer(world : World) -> Agent:
 	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER and someone.workplace != Agent.NOWHERE)[0]
 	agent.tool_life[Jobs.FARMER] = 0
 	agent.coins = 0.0
-	world.towns[agent.town].offered[Goods.IRON] = 50.0
-	world.towns[agent.town].price[Goods.IRON] = 5.0
+	world.towns[agent.town].offered[Goods.PLOW] = 50.0
+	world.towns[agent.town].price[Goods.PLOW] = 15.0
 	world.lords[0].coffers = 100.0
+	world.lords[0].soldiers_wanted = 0 #(wages come first)
 	world.lords[0].loan_fund = 100.0
 	return agent
 
 
 func test_a_loan_buys_equipment_and_is_paid_back() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	var agent : Agent = _make_poor_farmer(world)
 	var before : float = total_coins(world)
 	Loans.lend(world)
 	var loan : Loan = agent.loan
 	check(loan != null, "no loan")
-	check_near(loan.unspent, 5.0 * world.settings.tool_iron * world.settings.loan_margin, "coins lent")
+	check_near(loan.unspent, 15.0 * world.settings.loan_margin, "coins lent")
 	check_equal(agent.coins, 0.0, "coins to spend on anything else")
-	Trade._buy_for_equipment(world.settings.tool_iron, 5.0, agent)
-	check_equal(agent.coins, 0.0, "the iron was paid with the loan")
-	Simulation._make_tools(world)
+	Trade._buy_equipment(1.0, 15.0, agent, Goods.PLOW)
+	check_equal(agent.coins, 0.0, "the plow was paid with the loan")
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
-	check_near(loan.principal, 5.0 * world.settings.tool_iron, "what wasn't needed went back")
+	check_near(loan.principal, 15.0, "what wasn't needed went back")
 	check_near(total_coins(world), before - 15.0, "coins, without those the seller got", 0.01)
 	agent.coins = 100.0
 	for season in world.settings.loan_seasons:
@@ -60,12 +61,12 @@ func test_a_loan_buys_equipment_and_is_paid_back() -> void:
 
 
 func test_who_never_pays_defaults() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	var agent : Agent = _make_poor_farmer(world)
 	Loans.lend(world)
 	var loan : Loan = agent.loan
-	Trade._buy_for_equipment(world.settings.tool_iron, 5.0, agent)
-	Simulation._make_tools(world)
+	Trade._buy_equipment(1.0, 15.0, agent, Goods.PLOW)
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
 	for season in world.settings.loan_patience:
 		check_equal(loan.missed, season, "missed payments")
@@ -79,15 +80,15 @@ func test_who_never_pays_defaults() -> void:
 
 
 func test_equipment_they_paid_for_themselves_is_safe() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	var agent : Agent = _make_poor_farmer(world)
 	Loans.lend(world)
-	Trade._buy_for_equipment(world.settings.tool_iron, 5.0, agent)
-	Simulation._make_tools(world)
+	Trade._buy_equipment(1.0, 15.0, agent, Goods.PLOW)
+	Simulation._take_up_tools(world)
 	Loans.collect(world)
 	agent.tool_life[Jobs.FARMER] = 0
-	agent.stock[Goods.IRON] = world.settings.tool_iron
-	Simulation._make_tools(world)
+	agent.stock[Goods.PLOW] = 1.0
+	Simulation._take_up_tools(world)
 	for season in world.settings.loan_patience:
 		world.season += 1
 		Loans.collect(world)
@@ -97,7 +98,7 @@ func test_equipment_they_paid_for_themselves_is_safe() -> void:
 
 
 func test_villagers_walk_to_the_city_for_a_loan() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	for someone in world.agents:
 		someone.no_loan_before = 1000 #only one of them borrows
 	_make_poor_farmer(world)
@@ -124,14 +125,14 @@ func test_villagers_walk_to_the_city_for_a_loan() -> void:
 
 
 func test_nobody_comes_when_nothing_is_lent() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	for season in 25:
 		Simulation.advance(world, {})
 		check(world.agents.all(func(agent : Agent) -> bool: return agent.job == Jobs.MERCHANT or agent.destination == agent.town), "somebody left for nothing")
 
 
 func test_merchants_bring_goods_to_the_lord() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	world.lords[0].coffers = 5000.0
 	for season in 25:
 		Simulation.advance(world, {0: [Orders.set_trade(Goods.IRON, 30.0, 25.0)]})
@@ -142,8 +143,59 @@ func test_merchants_bring_goods_to_the_lord() -> void:
 	check(hauled > 0.0, "nothing was hauled")
 
 
+##A merchant in the lord's city without a coin or a cart, with iron to haul from there.
+func _make_poor_merchant(world : World) -> Agent:
+	for town in world.towns:
+		town.price = [2.0, 5.0, 20.0, 30.0, 30.0]
+		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0]
+	world.towns[1].price[Goods.IRON] = 15.0
+	var agent : Agent = world.agents[0]
+	world.move_worker(agent, Agent.NOWHERE)
+	agent.job = Jobs.MERCHANT
+	agent.tool_life[Jobs.MERCHANT] = 0
+	agent.coins = 0.0
+	agent.stock = [5.0, 0.0, 0.0, 0.0, 0.0]
+	world.lords[0].coffers = 1000.0
+	world.lords[0].loan_fund = 1000.0
+	return agent
+
+
+func test_a_merchant_borrows_for_a_cart_and_a_first_cargo() -> void:
+	var world : World = make_world_with_loans()
+	var agent : Agent = _make_poor_merchant(world)
+	Loans.lend(world)
+	var loan : Loan = agent.loan
+	check(loan != null, "no loan")
+	var cart : float = 5.0 * world.settings.cart_iron
+	check(loan.unspent > cart * world.settings.loan_margin + 5.0, "%.1f coins are only enough for a cart" % loan.unspent)
+	Trade._buy_equipment(world.settings.cart_iron, 5.0, agent, Goods.IRON)
+	Simulation._take_up_tools(world)
+	Loans.collect(world)
+	check_equal(loan.state, Loan.LOOKING, "state with a cart, but no cargo")
+	Merchants._buy(3.0, 5.0, agent, Goods.IRON, 0)
+	check_equal(agent.coins, 0.0, "the loan paid for the cargo")
+	Loans.collect(world)
+	check_equal(loan.state, Loan.PAYING, "state with a cargo")
+	check_near(loan.principal, cart + 15.0, "owed, without what went back")
+
+
+func test_nobody_borrows_at_a_loss() -> void:
+	var world : World = make_world_with_loans()
+	var agent : Agent = _make_poor_merchant(world)
+	var is_asking : Callable = func() -> bool: return Loans.requests(world, world.lords[0]).any(func(request : Dictionary) -> bool: return request.person == agent.id)
+	check(is_asking.call(), "asks when hauling pays")
+	for town in world.towns:
+		town.price[Goods.GRAIN] = 600.0
+	check(not is_asking.call(), "asks although food takes the profit")
+	for town in world.towns:
+		town.price[Goods.GRAIN] = 2.0
+	world.towns[1].price[Goods.IRON] = 5.0
+	check(not is_asking.call(), "asks although nothing is worth hauling")
+
+
 func test_unspent_loans_go_back() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	var agent : Agent = _make_poor_farmer(world)
 	Loans.lend(world)
 	var loan : Loan = agent.loan
@@ -156,20 +208,22 @@ func test_unspent_loans_go_back() -> void:
 
 
 func test_the_slider_shows_what_will_happen() -> void:
-	var world : World = make_world(["Ada"])
-	play(world, 11, 0.3)
 	var tried : int = 0
-	for season in 12:
-		var fund : float = 25.0 * (season % 4)
-		var expected : Dictionary = Loans.terms_for(WorldView.for_lord(world, 0).loan_requests, minf(fund, world.lords[0].coffers))
-		Simulation.advance(world, {0: [Orders.set_loans(fund), Orders.set_tax(0.1 * (season % 5))]})
-		check_equal([world.lords[0].loan_rate, world.lords[0].loans_given], [expected.rate, expected.count], "season %d" % season)
-		tried += expected.count
+	for game_seed in 4:
+		var world : World = make_world(["Ada"], game_seed)
+		world.settings.loans_on = true
+		play(world, 11, 0.3)
+		for season in 12:
+			var fund : float = 25.0 * (season % 4)
+			var expected : Dictionary = Loans.terms_for(WorldView.for_lord(world, 0).loan_requests, clampf(world.lords[0].coffers - world.lords[0].wages_due(), 0.0, fund))
+			Simulation.advance(world, {0: [Orders.set_loans(fund), Orders.set_tax(0.1 * (season % 5))]})
+			check_equal([world.lords[0].loan_rate, world.lords[0].loans_given], [expected.rate, expected.count], "seed %d, season %d" % [game_seed, season])
+			tried += expected.count
 	check(tried > 0, "nobody ever got a loan")
 
 
 func test_books_and_coins_add_up() -> void:
-	var world : World = make_world()
+	var world : World = make_world_with_loans(["Ada", "Bo"])
 	var before : float = total_coins(world)
 	for season in 40:
 		Simulation.advance(world, {0: [Orders.set_loans(60.0)], 1: [Orders.set_loans(5000.0)]})
@@ -184,7 +238,7 @@ func test_books_and_coins_add_up() -> void:
 
 
 func test_economy_tab_orders_loans_only_when_moved() -> void:
-	var world : World = make_world(["Ada"])
+	var world : World = make_world_with_loans()
 	play(world, 11, 0.3)
 	world.lords[0].loan_fund = 1000000.0 #more than there is
 	var screen : Node = load("res://game/ui/match_screen.tscn").instantiate()
@@ -197,3 +251,24 @@ func test_economy_tab_orders_loans_only_when_moved() -> void:
 	check_equal(tab.planned_orders(), [Orders.set_loans(30.0)], "orders after moving the slider")
 	check(tab.get_node("%LoansLabel").get_parsed_text().begins_with("Coins for loans: 30"), "label")
 	screen.current_match.free()
+
+
+func test_nothing_of_loans_is_left_when_they_are_off() -> void:
+	var world : World = make_world(["Ada"])
+	for season in 25:
+		Simulation.advance(world, {0: [Orders.set_loans(100.0)]})
+	check_equal([world.loans.size(), world.lords[0].lent_in_all], [0, 0.0], "loans")
+	var screen : Node = load("res://game/ui/match_screen.tscn").instantiate()
+	screen.current_match = Match.new()
+	add_child(screen)
+	for is_on : bool in [true, false]:
+		world.settings.loans_on = is_on
+		var view : Dictionary = WorldView.for_lord(world, 0)
+		view.map_editor = World.NOBODY
+		screen._show_view(view)
+		var details : DebugDetails = screen.get_node("%Details")
+		check_equal(screen.get_node("%Tabs").is_tab_hidden(screen.get_node("%Tabs").get_tab_idx_from_control(screen.get_node("%EquipmentTab"))), not is_on, "equipment tab hidden")
+		check_equal(details.is_tab_hidden(details.get_tab_idx_from_control(screen.get_node("%LoanList").get_parent())), not is_on, "debug tab hidden")
+		check_equal(screen.get_node("%Loans").visible, is_on, "slider visible")
+	screen.current_match.free()
+	check(not StatHelp.explain("Coffers").contains("loan"), "the explanations still mention loans")

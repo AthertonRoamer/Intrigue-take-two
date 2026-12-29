@@ -52,9 +52,10 @@ func test_two_players_play_over_the_network() -> void:
 	ada.end_season(1, [Orders.set_tax(0.55)])
 	check(await _until(func() -> bool: return ada.get_node("MatchScreen/%Status").text == "Waiting for Bo"), "Ada sees who is late")
 	check_equal(_views[bo].season, 1, "season before Bo is done")
-	bo.end_season(1, [])
+	bo.end_season(1, [Orders.march(_views[bo].towns[5].region, 0, 6, false)])
 	check(await _until(func() -> bool: return _views[ada].season == 2 and _views[bo].season == 2), "both see the next season")
 	check_equal(_views[bo].lords[0].tax_rate, 0.55, "Ada's tax, as Bo sees it")
+	check_equal(_views[ada].regions[0].lord, 1, "Bo took a region, as Ada sees it")
 
 	ada.end_season(2, [])
 	_lobbies[0].member_left.emit(members[1])
@@ -75,10 +76,10 @@ func test_host_settings_can_skip_the_map_editor() -> void:
 	ada.id = 1
 	_add_match(branch, [ada], true)
 	_lobbies[0].single_player = true
-	_lobbies[0].match_settings = {"map_editing": false}
+	_lobbies[0].match_settings = {"map_editing": false, "computer_lords": 1}
 	_matches[0].start()
 	check_equal(_views[_matches[0]].map_editor, World.NOBODY, "nobody edits")
-	check_equal(_views[_matches[0]].agents.size(), 200, "people")
+	check_equal(_views[_matches[0]].agents.size(), 800, "people, the computer lord's included")
 	_lobbies[0].free()
 
 
@@ -94,6 +95,7 @@ func _add_match(branch : Node, members : Array[LobbyMember], is_server : bool) -
 	var lobby : Lobby = Lobby.new() #(only holds the data here, outside the tree)
 	lobby.is_master = is_server
 	lobby.members = members.duplicate()
+	lobby.match_settings = {"computer_lords": 0}
 	_lobbies.append(lobby)
 	var manager : GameManager = GameManager.new()
 	manager.name = "GameManager"

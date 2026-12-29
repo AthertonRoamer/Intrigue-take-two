@@ -21,7 +21,7 @@ var _stored : Array[Label] = []
 
 
 func _ready() -> void:
-	for good in Goods.ALL:
+	for good in Goods.FOR_LORDS:
 		var good_name : Label = Label.new()
 		good_name.text = Goods.NAMES[good].capitalize()
 		_goods.add_child(good_name)
@@ -45,19 +45,22 @@ func show_view(view : Dictionary) -> void:
 	_loan_requests = view.loan_requests
 	_wanted_elsewhere = view.loans_wanted_elsewhere
 	_loans.tooltip_text = "People have to come to %s for a loan" % city.name
-	_loans.max_value = maxf(floorf(stats.coffers), 1.0) #(a slider needs some room)
-	_loans.editable = stats.coffers >= 1.0
-	_loans.value = minf(_lord.loan_fund, floorf(stats.coffers))
+	var free_coins : float = maxf(floorf(stats.coffers - _lord.soldiers_wanted * _lord.wage), 0.0) #(wages come first)
+	_loans.max_value = maxf(free_coins, 1.0) #(a slider needs some room)
+	_loans.editable = free_coins >= 1.0
+	_loans.value = minf(_lord.loan_fund, free_coins)
 	_loans_shown = _loans.value
 	_show_loans()
-	for good in Goods.ALL:
+	_loans.visible = view.loans_on
+	_loans_label.visible = view.loans_on
+	for good in Goods.FOR_LORDS:
 		_tariff[good].value = roundf(_lord.tariff[good] * 100.0)
 		_amount[good].value = _lord.trade_amount[good]
 		_limit[good].value = _lord.trade_limit[good]
-		_stored[good].text = str(roundi(stats.stockpile[good]))
-	_overview.markup = "In %s, {Grain price|grain costs} %.1f and {Iron price|iron} %.1f\n{Tax income|Tax} %d, {Tariffs|tariffs} %d, {Trade|trade} %d, {Loans|loans} %d coins\n{Wealth|The people have} %d coins, %d are {Hungry|hungry}" % [
+		_stored[good].text = "%.1f" % stats.stockpile[good]
+	_overview.markup = "In %s, {Grain price|grain costs} %.1f and {Iron price|iron} %.1f\n{Tax income|Tax} %d, {Tariffs|tariffs} %d, {Trade|trade} %d%s coins\n{Wealth|The people have} %d coins, %d are {Hungry|hungry}" % [
 			city.name, city.price[Goods.GRAIN], city.price[Goods.IRON], roundi(stats.tax_income), roundi(stats.tariff_income),
-			roundi(stats.trade_income), roundi(stats.loan_income), roundi(stats.wealth), stats.hungry]
+			roundi(stats.trade_income), ", {Loans|loans} %d" % roundi(stats.loan_income) if view.loans_on else "", roundi(stats.wealth), stats.hungry]
 
 
 ##The orders for the plans made here.
@@ -67,7 +70,7 @@ func planned_orders() -> Array:
 		orders.append(Orders.set_tax(_tax.value / 100.0))
 	if _loans.value != _loans_shown: #(it may show less than was ordered, while there is less in the coffers)
 		orders.append(Orders.set_loans(_loans.value))
-	for good in Goods.ALL:
+	for good in Goods.FOR_LORDS:
 		for number : SpinBox in [_tariff[good], _amount[good], _limit[good]]:
 			if number.get_line_edit().has_focus(): #(the others may still hold old text)
 				number.apply() #what was typed counts, also without Enter

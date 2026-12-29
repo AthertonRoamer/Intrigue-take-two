@@ -67,6 +67,10 @@ static func _settle_lord(lord_name : String, world : World) -> void:
 	lord.id = world.lords.size()
 	lord.name = lord_name
 	lord.tax_rate = settings.starting_tax
+	lord.last_tax_rate = lord.tax_rate
+	lord.soldiers_wanted = settings.city_soldiers + VILLAGE_CELLS.size() * settings.village_soldiers
+	lord.wage = settings.starting_wage
+	lord.coffers = settings.starting_pay_seasons * lord.wages_due()
 	world.lords.append(lord)
 	var homes_per_row : int = world.size.x / settings.home_size
 	var corner : Vector2i = Vector2i(lord.id % homes_per_row, lord.id / homes_per_row) * settings.home_size
@@ -88,7 +92,7 @@ static func _found_town(cell : Vector2i, is_city : bool, world : World) -> void:
 		town.name += " %d" % (town.id / TOWN_NAMES.size() + 1)
 	town.region = world.region_at(cell)
 	town.is_city = is_city
-	town.price = [settings.starting_grain_price, settings.starting_iron_price]
+	town.price = [settings.starting_grain_price, settings.starting_iron_price, settings.starting_gear_price, settings.starting_tool_price, settings.starting_tool_price]
 	world.towns.append(town)
 
 	var free : Array = range(World.POINTS_PER_REGION)
@@ -108,6 +112,7 @@ static func _populate(town : Town, world : World) -> void:
 	var settings : GameSettings = world.settings
 	var reach : Array[int] = world.points_in_reach(town)
 	var people : int = settings.city_people if town.is_city else settings.village_people
+	var soldiers : int = settings.city_soldiers if town.is_city else settings.village_soldiers
 	for i in people:
 		var agent : Agent = Agent.new()
 		agent.id = world.agents.size()
@@ -116,13 +121,24 @@ static func _populate(town : Town, world : World) -> void:
 		agent.destination = town.id
 		agent.coins = settings.starting_coins
 		agent.stock[Goods.GRAIN] = settings.starting_meals * settings.meal
-		agent.job = Jobs.MINER if i < people * settings.starting_miners else Jobs.FARMER
-		var place : int = world.free_point(reach, Jobs.LAND[agent.job])
-		if place == Agent.NOWHERE:
-			agent.job = Jobs.FARMER
-			place = world.free_point(reach, Jobs.LAND[Jobs.FARMER])
-		world.move_worker(agent, place) #(NOWHERE if the fields are full too: they look for work in the first season)
+		if i >= people - soldiers:
+			agent.job = Jobs.SOLDIER
+			agent.post = town.region
+		else:
+			agent.job = Jobs.MINER if i < people * settings.starting_miners else Jobs.FARMER
+			if i >= people - soldiers - roundi(people * settings.starting_smiths):
+				agent.job = Jobs.SMITH
+			var place : int = world.free_point(reach, Jobs.LAND[agent.job])
+			if place == Agent.NOWHERE and agent.job != Jobs.SMITH:
+				agent.job = Jobs.FARMER
+				place = world.free_point(reach, Jobs.LAND[Jobs.FARMER])
+			world.move_worker(agent, place) #(NOWHERE if the fields are full too: they look for work in the first season)
 		agent.skill[agent.job] = world.random.randf_range(settings.starting_skill.x, settings.starting_skill.y)
-		agent.tool_life[agent.job] = world.random.randi_range(1, settings.tool_seasons) #so equipment doesn't all wear out at once
+		agent.tool_life[agent.job] = world.random.randi_range(1, Jobs.tool_life(agent.job, settings)) #so equipment doesn't all wear out at once
 		agent.sentiment = 1.0 - settings.starting_tax * settings.tax_grief
 		world.agents.append(agent)
+	world.forget_residents()
+	town.usual_price = town.price.duplicate()
+	for job in Jobs.CIVIL:
+		if Work.is_sold_ready(job): #as many as wear out in a season
+			town.usual_traded[Jobs.TOOL_GOOD[job]] = float(world.residents(town).filter(func(agent : Agent) -> bool: return agent.job == job).size()) / settings.tool_seasons

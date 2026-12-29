@@ -9,17 +9,17 @@ class_name Loans
 static func lend(world : World) -> void:
 	for lord in world.lords:
 		var asked : Array[Dictionary] = requests(world, lord)
-		var terms : Dictionary = terms_for(asked, minf(lord.loan_fund, lord.coffers))
+		var terms : Dictionary = terms_for(asked, clampf(lord.coffers - lord.wages_due(), 0.0, lord.loan_fund))
 		lord.loans_asked = asked.size()
 		lord.loans_given = terms.count
 		lord.loan_rate = terms.rate
 		for i : int in terms.count:
-			_give(world.agents[asked[i].person], asked[i].amount, terms.rate, lord, world)
+			_give(world.agent_with(asked[i].person), asked[i].amount, terms.rate, lord, world)
 
 
 ##Those of a lord's people who want a loan and will be in his city this season: {person, amount, top_rate}, who would pay the highest interest first.
 static func requests(world : World, lord : Lord) -> Array[Dictionary]:
-	return _everybody_wanting(world, lord).filter(func(request : Dictionary) -> bool: return world.agents[request.person].destination == lord.city)
+	return _everybody_wanting(world, lord).filter(func(request : Dictionary) -> bool: return world.agent_with(request.person).destination == lord.city)
 
 
 ##How many want a loan, but won't be in the lord's city this season.
@@ -31,12 +31,16 @@ static func count_elsewhere(world : World, lord : Lord) -> int:
 static func plan_visits(world : World) -> void:
 	for lord in world.lords:
 		var wanting : Array[Dictionary] = _everybody_wanting(world, lord)
-		for i : int in terms_for(wanting, minf(lord.loan_fund, lord.coffers)).count:
-			world.agents[wanting[i].person].destination = lord.city
+		for i : int in terms_for(wanting, clampf(lord.coffers - lord.wages_due(), 0.0, lord.loan_fund)).count:
+			var agent : Agent = world.agent_with(wanting[i].person)
+			if not agent.is_travelling():
+				agent.destination = lord.city
 
 
 static func _everybody_wanting(world : World, lord : Lord) -> Array[Dictionary]:
 	var found : Array[Dictionary] = []
+	if not world.settings.loans_on:
+		return found
 	var routes : Routes = Routes.new(world)
 	for agent in world.agents:
 		if world.lord_of(world.towns[agent.town]) == lord and agent.tool_life[agent.job] == 0 and agent.loan == null and world.season >= agent.no_loan_before:
@@ -74,24 +78,34 @@ static func _request(agent : Agent, lord : Lord, routes : Routes, world : World)
 	var settings : GameSettings = world.settings
 	var city : Town = world.towns[lord.city]
 	var is_coming : bool = agent.destination == city.id
-	if not Work.needs_tool(agent, world) or not is_coming and agent.cargo.amount > Market.DUST:
+	if not Work.needs_tool(agent, world) or not is_coming and not agent.cargo.is_empty():
 		return {}
 	var cost : float = Trade.cost_of_new(agent, city, world)
-	var gain : float = Trade.equipment_gain(agent, routes, world)
+	var share : float = 1.0 #of the life of new equipment
 	if Equipment.is_for_sale(agent.job, lord) and lord.equipment_price[agent.job] < cost: #the lord's own is the better deal
 		cost = Equipment.cost(agent.job, lord.equipment[agent.job][0], lord, settings)
-		gain *= Equipment.share_left(agent.job, lord.equipment[agent.job][0], settings)
+		share = Equipment.share_left(agent.job, lord.equipment[agent.job][0], settings)
+	var cargo : float = 0.0
+	var gain : float = 0.0
+	if agent.job == Jobs.MERCHANT: #a cart is no use without cargo, so the loan pays for the first one too
+		cargo = routes.cargo_cost(world.towns[agent.town], Merchants.load_size(agent.skill[Jobs.MERCHANT], settings))
+		gain = share * Merchants.best_cart_gain(agent, routes, world) - Merchants.cart_gain(agent, routes, world) #only what they couldn't earn without it
+	else:
+		gain = share * Trade.equipment_gain(agent, routes, world)
 	var own : float = Trade.equipment_money(agent, city, settings)
-	if cost == INF or own >= cost:
+	if cost == INF or own >= cost + cargo:
 		return {}
 	if not is_coming:
 		gain -= Work.trip_cost(agent, world)
-	var amount : float = maxf(cost * settings.loan_margin - own, settings.smallest_loan)
-	var top_rate : float = _top_rate(amount, gain, settings)
+	gain *= 1.0 - lord.last_tax_rate * agent.willingness(settings.unhappy_pay)
+	if agent.job == Jobs.MERCHANT: #he has to buy all his food as well, before he can pay anything back
+		gain -= settings.meal * city.price[Goods.GRAIN] * settings.loan_seasons
+	var amount : float = maxf(cost * settings.loan_margin + cargo - own, settings.smallest_loan)
+	var top_rate : float = _top_rate(amount, gain + minf(cargo, amount), settings) #(what they paid for cargo comes back when they sell it)
 	return {} if top_rate < 0.0 else {"person": agent.id, "amount": amount, "top_rate": top_rate}
 
 
-##The highest interest at which the payments are no more than the equipment earns, or -1 if it can't even earn back the loan itself.
+##The highest interest at which the payments are no more than what the loan brings in, or -1 if it can't even earn back the loan itself.
 static func _top_rate(amount : float, gain : float, settings : GameSettings) -> float:
 	if gain < amount:
 		return -1.0
@@ -130,10 +144,11 @@ static func _give(agent : Agent, amount : float, rate : float, lord : Lord, worl
 	lord.lent_in_all += amount
 
 
-##Once somebody has their equipment, or has looked for iron too long, what is left of the loan goes back and the payments begin, a season later.
+##Once somebody has what they borrowed for, or has looked for it too long, what is left of the loan goes back and the payments begin, a season later.
 static func _check_purchase(loan : Loan, world : World) -> void:
-	var agent : Agent = world.agents[loan.borrower]
-	if agent.tool_life[agent.job] == 0 and world.season - loan.season < world.settings.loan_patience:
+	var agent : Agent = world.agent_with(loan.borrower)
+	var has_all : bool = agent.tool_life[agent.job] > 0 and (agent.job != Jobs.MERCHANT or not agent.cargo.is_empty())
+	if not has_all and world.season - loan.season < world.settings.loan_patience:
 		return
 	var lord : Lord = world.lords[loan.lord]
 	lord.coffers += loan.unspent
@@ -149,7 +164,7 @@ static func _check_purchase(loan : Loan, world : World) -> void:
 
 
 static func _take_payment(loan : Loan, world : World) -> void:
-	var agent : Agent = world.agents[loan.borrower]
+	var agent : Agent = world.agent_with(loan.borrower)
 	var lord : Lord = world.lords[loan.lord]
 	loan.interest += loan.owed() * loan.rate
 	var due : float = minf(loan.payment + loan.arrears, loan.owed())
@@ -187,4 +202,4 @@ static func _seize_tool(loan : Loan, agent : Agent, lord : Lord) -> void:
 static func _end(loan : Loan, state : int, world : World) -> void:
 	loan.state = state
 	loan.ended = world.season
-	world.agents[loan.borrower].loan = null
+	world.agent_with(loan.borrower).loan = null

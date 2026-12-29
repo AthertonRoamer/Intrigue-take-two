@@ -28,7 +28,7 @@ extends Resource
 @export var lobby_manager_scene : PackedScene = preload("res://multiplayer_template/lobby_system/lobby_manager/lobby_manager.tscn")
 @export var lobby_database_scene : PackedScene = preload("res://multiplayer_template/lobby_system/lobby_database/lobby_database.tscn")
 @export var matchmaker_scene : PackedScene = preload("res://multiplayer_template/lobby_system/matchmaker/matchmaker.tscn")
-@export var empty_lobby_timeout : float = 60.0 #seconds a lobby launched by a lobby manager may sit with no members before its process closes; 0 or less keeps it open
+@export var empty_lobby_timeout : float = 60.0 #seconds a lobby launched by a lobby manager may sit with no members before its process closes; 0 or less keeps it open. A new lobby waits at least LobbyManager.FIRST_JOIN_TIMEOUT for its first member
 @export var max_server_lobbies : int = 3 #how many lobbies a dedicated server runs at once (about 350 MB of RAM each)
 
 @export_subgroup("Serialization Scripts")
