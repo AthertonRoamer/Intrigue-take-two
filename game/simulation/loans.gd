@@ -9,7 +9,7 @@ class_name Loans
 static func lend(world : World) -> void:
 	for lord in world.lords:
 		var asked : Array[Dictionary] = requests(world, lord)
-		var terms : Dictionary = terms_for(asked, minf(lord.loan_fund, lord.coffers))
+		var terms : Dictionary = terms_for(asked, clampf(lord.coffers - lord.wages_due(), 0.0, lord.loan_fund))
 		lord.loans_asked = asked.size()
 		lord.loans_given = terms.count
 		lord.loan_rate = terms.rate
@@ -31,7 +31,7 @@ static func count_elsewhere(world : World, lord : Lord) -> int:
 static func plan_visits(world : World) -> void:
 	for lord in world.lords:
 		var wanting : Array[Dictionary] = _everybody_wanting(world, lord)
-		for i : int in terms_for(wanting, minf(lord.loan_fund, lord.coffers)).count:
+		for i : int in terms_for(wanting, clampf(lord.coffers - lord.wages_due(), 0.0, lord.loan_fund)).count:
 			var agent : Agent = world.agent_with(wanting[i].person)
 			if not agent.is_travelling():
 				agent.destination = lord.city

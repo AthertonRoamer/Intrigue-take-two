@@ -40,7 +40,7 @@ func test_every_named_stat_in_a_label_is_explained() -> void:
 
 func _check_labels() -> void: #braces that are left mean a name without an explanation
 	var labels : Array[Node] = _screen.find_children("*", "RichTextLabel", true, false).filter(func(node : Node) -> bool: return node is StatLabel)
-	check_equal(labels.size(), 18, "labels")
+	check_equal(labels.size(), 19, "labels")
 	for label : StatLabel in labels:
 		var shown : String = label.get_parsed_text()
 		check(shown != "" and not shown.contains("{"), "%s shows '%s'" % [label.name, shown])
@@ -71,7 +71,7 @@ func test_explained_sums_are_true() -> void:
 				if world.lord_of(world.towns[agent.town]) == lord:
 					var due : float = maxf(agent.income, 0.0) * lord.tax_rate * lerpf(world.settings.unhappy_pay, 1.0, sentiments[agent.id])
 					tax += due
-					out_of_reach += due if agent.coins <= (lord.wage if agent.job == Jobs.SOLDIER else 0.0) else 0.0 #(soldiers are paid after the tax)
+					out_of_reach += due if agent.coins <= 0.0 else 0.0
 			check(lord.tax_income <= tax + 0.01 and lord.tax_income >= tax - out_of_reach - 0.01,
 					"tax income is %s, not %s less at most %s" % [lord.tax_income, tax, out_of_reach])
 		for agent in world.agents:

@@ -67,6 +67,7 @@ extends Resource
 @export var city_soldiers : int = 10 #each lord starts with these, trained and equipped. They count as part of the people
 @export var village_soldiers : int = 5
 @export var starting_wage : float = 8.0
+@export var starting_pay_seasons : int = 3 #seasons of wages for the starting soldiers in the coffers
 @export var gear_seasons : int = 12 #seasons before war gear is worn out
 @export var gear_boost : float = 2.0 #a soldier's strength is multiplied by this with war gear
 @export var defender_boost : float = 1.2 #the same for all who defend their lord's region

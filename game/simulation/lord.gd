@@ -12,8 +12,9 @@ var loan_fund : float = 0.0 #the most coins to lend out in a season
 var equipment : Array[Array] = [[], [], [], []] #by job: the life left in each piece he owns, see Jobs.tool_life
 var equipment_price : Array[float] = [0.0, 0.0, 0.0, 0.0] #by job: what he asks for one as good as new, or 0 to keep them
 var soldiers_wanted : int = 0
-var wage : float = 0.0 #coins for each soldier every season
+var wage : float = 0.0 #coins for each soldier every season, never more than the coffers can pay
 var marches : Array[March] = [] #ordered for this season
+var dismissals : Dictionary = {} #region -> soldiers there to send home this season
 var coffers : float = 0.0
 var stockpile : Array[float] = Goods.none() #by good
 
@@ -28,7 +29,7 @@ var loans_asked : int = 0 #people who wanted one
 var loans_given : int = 0
 var loans_defaulted : int = 0
 var wages_paid : float = 0.0 #coins
-var pay_share : float = 1.0 #part of the wages the coffers could cover
+var wage_lost : float = 0.0 #how far the wage fell at its end, because the coffers got too empty for it
 var imports : Array[float] = Goods.none() #by good: units foreign goods sold in his towns
 
 #since the game began, in coins
@@ -48,8 +49,14 @@ func start_season() -> void:
 	loan_income = 0.0
 	wages_paid = 0.0
 	marches = []
+	dismissals = {}
 	loans_defaulted = 0
 	imports = Goods.none()
+
+
+##Coins his wages take every season, once he has all the soldiers he wants.
+func wages_due() -> float:
+	return soldiers_wanted * wage
 
 
 ##An order to send soldiers from one region to another.

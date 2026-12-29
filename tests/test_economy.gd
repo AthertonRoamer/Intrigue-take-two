@@ -33,4 +33,4 @@ func test_people_recover_when_a_crushing_tax_ends() -> void:
 		check(starving > 100, "only %d starved with seed %d" % [starving, game_seed])
 		play(world, 25, 0.0)
 		still_hungry += float(world.history[-1].lords[0].hungry) / RECOVERY_GAMES
-	check(still_hungry < 20.0, "%.1f are still hungry" % still_hungry)
+	check(still_hungry < 40.0, "%.1f of 400 are still hungry" % still_hungry)

@@ -5,6 +5,8 @@ class_name Armies
 
 enum {HELD, TOOK, RAIDED, MOVED_OFF} #how a battle ended for the region: its lord kept it, or the winner took it, raided it, or was too weak to take it
 
+const WAGE_STEP : float = 0.5 #coins
+
 
 #keeping an army
 
@@ -31,16 +33,22 @@ static func has_place_for(agent : Agent, world : World) -> bool:
 	return agent.job == Jobs.SOLDIER or agent.loan == null and soldiers_of(lord, world).size() < lord.soldiers_wanted
 
 
-##Coins the wage should bring in over the coming seasons. People don't count on more of it than the lord managed to pay last.
+##Coins the wage should bring in over the coming seasons.
 static func prospects(agent : Agent, world : World) -> float:
 	var lord : Lord = world.lord_of(world.towns[agent.town])
-	return lord.wage * lord.pay_share * world.settings.planning_seasons
+	return lord.wage * world.settings.planning_seasons
 
 
-##Sends home whoever is too many, the weakest first.
-static func dismiss_extra(lord : Lord, world : World) -> void:
-	var soldiers : Array[Agent] = _strongest_first(soldiers_of(lord, world), world.settings)
-	for agent : Agent in soldiers.slice(lord.soldiers_wanted):
+##Sends home the soldiers the lord stops paying: as many in each region as he said, and then whoever is still too many. The weakest go first.
+static func dismiss(lord : Lord, world : World) -> void:
+	for region : int in lord.dismissals:
+		var there : Array[Agent] = soldiers_of(lord, world).filter(func(agent : Agent) -> bool: return agent.post == region)
+		_send_home(_strongest_first(there, world.settings).slice(maxi(there.size() - lord.dismissals[region], 0)), world)
+	_send_home(_strongest_first(soldiers_of(lord, world), world.settings).slice(lord.soldiers_wanted), world)
+
+
+static func _send_home(soldiers : Array[Agent], world : World) -> void:
+	for agent in soldiers:
 		Work.change_job(agent, Jobs.FARMER, Agent.NOWHERE, world) #(they look for work right away)
 
 
@@ -64,15 +72,23 @@ static func equip(world : World) -> void:
 				agent.tool_life[Jobs.SOLDIER] = world.settings.gear_seasons
 
 
-##Pays the wages, or an equal part of each if the coffers don't hold enough.
+##The highest wage that so many soldiers can get from so many coins. Orders and the screen use the same steps.
+static func highest_wage(coffers : float, soldiers : int) -> float:
+	return minf(floorf(coffers / soldiers / WAGE_STEP + Market.DUST) * WAGE_STEP, Orders.HIGHEST_LIMIT) if soldiers > 0 else Orders.HIGHEST_LIMIT
+
+
+##Lowers a wage the coffers can't pay to all the soldiers the lord wants.
+static func limit_wage(lord : Lord) -> void:
+	lord.wage = minf(lord.wage, highest_wage(lord.coffers, lord.soldiers_wanted))
+
+
+##Pays the wages. It happens before anything else is bought, so the coffers still hold enough.
 static func pay(world : World) -> void:
 	for lord in world.lords:
 		var soldiers : Array[Agent] = soldiers_of(lord, world)
-		var due : float = soldiers.size() * lord.wage
-		lord.pay_share = minf(lord.coffers / due, 1.0) if due > 0.0 else 1.0
 		for agent in soldiers:
-			agent.coins += lord.wage * lord.pay_share
-		lord.wages_paid = due * lord.pay_share
+			agent.coins += lord.wage
+		lord.wages_paid = soldiers.size() * lord.wage
 		lord.coffers = maxf(lord.coffers - lord.wages_paid, 0.0)
 
 

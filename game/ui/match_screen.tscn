@@ -191,6 +191,25 @@ unique_name_in_owner = true
 layout_mode = 2
 step = 0.5
 
+[node name="Cost" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/War"]
+unique_name_in_owner = true
+theme_override_font_sizes/normal_font_size = 13
+layout_mode = 2
+script = ExtResource("6")
+
+[node name="KeepScroll" type="ScrollContainer" parent="Margin/Columns/Menu/Tabs/War"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Keep" type="GridContainer" parent="Margin/Columns/Menu/Tabs/War/KeepScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 2
+
 [node name="Army" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/War"]
 unique_name_in_owner = true
 theme_override_font_sizes/normal_font_size = 13

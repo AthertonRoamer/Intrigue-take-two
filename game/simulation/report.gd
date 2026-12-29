@@ -16,8 +16,8 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
 	if now.wages > 0.0:
 		lines.append("You paid %d coins of wages." % roundi(now.wages))
-	if lord.pay_share < 1.0:
-		lines.append("Your coffers only covered %d%% of the wages." % floori(lord.pay_share * 100.0))
+	if lord.wage_lost > 0.0:
+		lines.append("Your coffers can't pay %d soldiers a wage of %s any more. It fell to %s." % [lord.soldiers_wanted, lord.wage + lord.wage_lost, lord.wage])
 	if now.soldiers != was.soldiers:
 		lines.append("You have %d soldiers, %d %s than before." % [now.soldiers, absi(now.soldiers - was.soldiers), "more" if now.soldiers > was.soldiers else "fewer"])
 	if now.loans_given > 0:

@@ -73,7 +73,7 @@ func test_illegal_orders_are_left_out() -> void:
 	for order : Variant in [null, 5, "set_tax", {}, {"type": 3}, {"type": "win"}, {"type": "set_tax"}, {"type": "set_loans"}, {"type": "set_equipment_price", "job": Jobs.SOLDIER, "price": 5.0}, {"type": "set_equipment_price", "job": 0}, {"type": "set_loans", "coins": -1.0}, {"type": "set_loans", "coins": NAN}, {"type": "set_tax", "rate": "all"},
 			Orders.set_tax(-0.1), Orders.set_tax(1.1), Orders.set_tax(NAN), Orders.set_tax(INF),
 			Orders.set_tariff(9, 0.1), Orders.set_tariff(Goods.IRON, 2.0), {"type": "set_tariff", "good": "iron", "rate": 0.1},
-			Orders.set_army(-1, 5.0), Orders.set_army(5, NAN), {"type": "set_army", "soldiers": 5.0, "wage": 5.0}, Orders.march(0, 1, 0, false), {"type": "march", "from": 0, "to": 1, "soldiers": 5},
+			Orders.set_army(-1, 5.0), Orders.set_army(5, NAN), {"type": "set_army", "soldiers": 5.0, "wage": 5.0}, Orders.march(0, 1, 0, false), Orders.send_home(0, 0), {"type": "send_home", "region": "city", "soldiers": 2}, {"type": "march", "from": 0, "to": 1, "soldiers": 5},
 			Orders.set_trade(-1, 1.0, 1.0), Orders.set_trade(Goods.IRON, INF, 1.0), Orders.set_trade(Goods.IRON, 1.0, -1.0)]:
 		check(not Orders.is_legal(order), "%s passed" % [order])
 	var server : MatchServer = _server()

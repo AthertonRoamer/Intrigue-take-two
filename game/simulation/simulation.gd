@@ -10,12 +10,14 @@ static func advance(world : World, orders : Dictionary) -> void:
 		lord.start_season()
 		for order in orders.get(lord.id, []):
 			Orders.apply(order, lord)
-		Armies.dismiss_extra(lord, world)
+		Armies.limit_wage(lord)
+		Armies.dismiss(lord, world)
 	for town in world.towns:
 		town.start_season()
 	world.trade_log.start_season()
 	Loans.lend(world)
 	Work.choose(world)
+	Armies.pay(world)
 	Work.produce(world)
 	for agent in world.agents:
 		agent.income = 0.0
@@ -33,13 +35,16 @@ static func advance(world : World, orders : Dictionary) -> void:
 	Armies.equip(world)
 	_eat(world)
 	_collect_taxes(world)
-	Armies.pay(world)
 	Loans.collect(world)
 	Merchants.plan(world)
 	Loans.plan_visits(world)
 	Equipment.plan_visits(world)
 	_update_sentiment(world)
 	Armies.march(world)
+	for lord in world.lords:
+		var wage : float = lord.wage
+		Armies.limit_wage(lord)
+		lord.wage_lost = wage - lord.wage
 	var after : Dictionary = Stats.collect(world)
 	world.reports = world.lords.map(func(lord : Lord) -> Array[String]: return Report.write(world, lord, before, after))
 	world.history.append(after)

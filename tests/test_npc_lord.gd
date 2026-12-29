@@ -57,7 +57,7 @@ func test_he_takes_land_without_soldiers_and_leaves_the_rest_alone() -> void:
 func test_he_goes_for_a_town_that_is_left_empty_first() -> void:
 	var world : World = make_world()
 	world.lords[0].soldiers_wanted = 0
-	Armies.dismiss_extra(world.lords[0], world)
+	Armies.dismiss(world.lords[0], world)
 	var marches : Array = _orders_of_type(_plan(world), Orders.MARCH)
 	check(not marches.is_empty(), "no marches")
 	check(world.towns.any(func(town : Town) -> bool: return town.region == marches[0].to and town.id < 5), "to a town")

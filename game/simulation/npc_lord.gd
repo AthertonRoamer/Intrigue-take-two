@@ -23,11 +23,14 @@ static func plan(view : Dictionary, settings : GameSettings) -> Array:
 	return orders + _marches(view, settings)
 
 
-##A coin more every season until enough people join, as far as he can pay it, and slowly back down once they have.
+##A coin more every season until enough people join, as far as he can keep paying it, and slowly back down once they have. Never more than his coffers hold.
 static func _wage(soldiers : int, lord : Dictionary, stats : Dictionary, settings : GameSettings) -> float:
+	var wage : float = lord.wage
 	if stats.soldiers >= soldiers:
-		return maxf(lord.wage - 0.5, settings.starting_wage)
-	return lord.wage + 1.0 if soldiers * (lord.wage + 1.0) <= _budget(stats, settings) else lord.wage
+		wage -= 0.5
+	elif soldiers * (wage + 1.0) <= _budget(stats, settings):
+		wage += 1.0
+	return minf(maxf(wage, settings.starting_wage), Armies.highest_wage(stats.coffers, soldiers))
 
 
 ##Coins for wages in a season.
@@ -41,7 +44,7 @@ static func _soldiers_to_keep(view : Dictionary, settings : GameSettings) -> int
 	for i in view.lords.size():
 		if i != view.you:
 			most = maxi(most, view.stats.lords[i].soldiers)
-	var affordable : int = floori(_budget(view.stats.lords[view.you], settings) / view.lords[view.you].wage)
+	var affordable : int = floori(_budget(view.stats.lords[view.you], settings) / maxf(view.lords[view.you].wage, settings.starting_wage))
 	return most if view.history.is_empty() else mini(most, maxi(affordable, settings.city_soldiers)) #(nobody has paid any tax before the first season)
 
 

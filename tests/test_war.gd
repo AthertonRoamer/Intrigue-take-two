@@ -9,7 +9,7 @@ func _make_peaceful_world(names : Array[String] = ["Ada", "Bo"]) -> World:
 	var world : World = make_world(names)
 	for lord in world.lords:
 		lord.soldiers_wanted = 0
-		Armies.dismiss_extra(lord, world)
+		Armies.dismiss(lord, world)
 		lord.stockpile = Goods.none()
 	return world
 
@@ -60,10 +60,32 @@ func test_wages_move_from_the_coffers_to_the_soldiers() -> void:
 	var before : float = total_coins(world)
 	Armies.pay(world)
 	check_near(ada.coffers, 30.0, "coffers")
-	Armies.pay(world)
-	check_near(ada.coffers, 0.0, "coffers that are too empty")
-	check_near(ada.pay_share, 0.6, "share paid")
+	check_near(ada.wages_paid, 50.0, "wages")
 	check_near(total_coins(world), before, "coins", 0.01)
+
+
+func test_a_wage_is_never_more_than_the_coffers_can_pay() -> void:
+	check_equal(Armies.highest_wage(30.0, 30), 1.0, "30 coins for 30 soldiers")
+	check_equal(Armies.highest_wage(44.0, 30), 1.0, "44 coins for 30 soldiers")
+	check_equal(Armies.highest_wage(0.0, 30), 0.0, "no coins")
+	var world : World = make_world(["Ada"])
+	var ada : Lord = world.lords[ADA]
+	check_near(ada.coffers, 3 * 30 * world.settings.starting_wage, "three seasons of wages to begin with")
+	ada.coffers = 30.0
+	Simulation.advance(world, {ADA: [Orders.set_army(30, 8.0), Orders.set_tax(0.0)]})
+	check_equal(ada.wage, 0.0, "wage once the coffers are empty")
+	check(ada.wages_paid > 0.0 and ada.wages_paid <= 30.0, "paid %.1f" % ada.wages_paid)
+	check(world.reports[ADA].any(func(line : String) -> bool: return line.contains("It fell to")), "the report doesn't say so")
+
+
+func test_a_lord_chooses_where_he_stops_paying() -> void:
+	var world : World = make_world(["Ada"])
+	var village : int = world.towns[2].region
+	var strongest : Agent = Armies._strongest_first(Armies.garrison(village, world), world.settings)[0]
+	Simulation.advance(world, {ADA: [Orders.set_army(26, 8.0), Orders.send_home(village, 4), Orders.send_home(999, 3)]})
+	check_equal(strongest.post, village, "the strongest stays")
+	check(Armies.garrison(village, world).size() <= 1, "%d are left in the village" % Armies.garrison(village, world).size())
+	check(Armies.garrison(world.towns[0].region, world).size() >= 9, "the city was left alone")
 
 
 func test_a_good_wage_draws_volunteers_and_a_bad_one_does_not() -> void:
@@ -82,7 +104,7 @@ func test_soldiers_who_are_too_many_go_home_with_their_gear_left_behind() -> voi
 	_station(world, ADA, _home(world, ADA), 10)
 	var gear : float = world.lords[ADA].stockpile[Goods.GEAR]
 	world.lords[ADA].soldiers_wanted = 4
-	Armies.dismiss_extra(world.lords[ADA], world)
+	Armies.dismiss(world.lords[ADA], world)
 	check_equal(Armies.soldiers_of(world.lords[ADA], world).size(), 4, "soldiers")
 	check_near(world.lords[ADA].stockpile[Goods.GEAR] - gear, 6 * 10.0 / world.settings.gear_seasons, "gear given back")
 
@@ -307,6 +329,7 @@ func test_people_and_coins_add_up_through_a_war() -> void:
 func test_marches_are_planned_on_the_map_and_sent() -> void:
 	var world : World = _make_peaceful_world()
 	_station(world, ADA, _home(world, ADA), 12)
+	world.lords[ADA].soldiers_wanted = 12
 	var screen : MatchScreen = load("res://game/ui/match_screen.tscn").instantiate()
 	screen.current_match = Match.new()
 	add_child(screen)
@@ -326,4 +349,36 @@ func test_marches_are_planned_on_the_map_and_sent() -> void:
 	check_equal(tab.planned_orders(), [], "after calling it off")
 	screen.get_node("%Soldiers").value = 50.0
 	check_equal(tab.planned_orders(), [Orders.set_army(50, world.lords[ADA].wage)], "a bigger army")
+	screen.current_match.free()
+
+
+func test_the_war_tab_only_offers_what_can_be_paid() -> void:
+	var world : World = make_world()
+	world.lords[ADA].coffers = 90.0
+	Armies.limit_wage(world.lords[ADA])
+	var screen : MatchScreen = load("res://game/ui/match_screen.tscn").instantiate()
+	screen.current_match = Match.new()
+	add_child(screen)
+	var view : Dictionary = WorldView.for_lord(world, ADA)
+	view.map_editor = World.NOBODY
+	screen._show_view(view)
+	var tab : WarTab = screen.get_node("%War")
+	var soldiers : SpinBox = screen.get_node("%Soldiers")
+	var wage : SpinBox = screen.get_node("%Wage")
+	check_equal(tab.planned_orders(), [], "nothing changed yet")
+	wage.value = 8.0
+	check_equal(wage.value, 3.0, "90 coins for 30 soldiers")
+	soldiers.value = 45.0
+	check_equal(wage.value, 2.0, "90 coins for 45 soldiers")
+	check(not screen.get_node("%KeepScroll").visible, "nobody goes home")
+	soldiers.value = 28.0
+	check(screen.get_node("%KeepScroll").visible, "two go home")
+	check_equal(tab._count_kept(), 28, "kept in all regions")
+	soldiers.value = 30.0
+	var village : int = world.towns[3].region
+	tab._kept[village].value = 1.0
+	check_equal(soldiers.value, 26.0, "soldiers wanted")
+	check_equal(tab.planned_orders(), [Orders.set_army(26, 2.0), Orders.send_home(village, 4)], "orders")
+	tab.show_region(_open_land(world, BO))
+	check_equal(tab._free_in(village), 1, "soldiers left to march")
 	screen.current_match.free()

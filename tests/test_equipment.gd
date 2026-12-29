@@ -23,6 +23,7 @@ func _take_plow(town : int, coins : float, world : World) -> Agent:
 
 func test_people_buy_the_best_they_can_pay() -> void:
 	var world : World = _make_world()
+	var coffers : float = world.lords[0].coffers
 	var before : float = total_coins(world)
 	var agent : Agent = _take_plow(0, 40.0, world)
 	var meal : float = 20.0 * world.settings.meal
@@ -31,7 +32,7 @@ func test_people_buy_the_best_they_can_pay() -> void:
 	Equipment.sell(world)
 	check_equal(agent.tool_life[Jobs.FARMER], 4, "the half worn plow")
 	check_near(agent.coins, 1.0 + meal, "coins left")
-	check_near(world.lords[0].coffers, 5.0, "coffers")
+	check_near(world.lords[0].coffers - coffers, 5.0, "coffers")
 	check_equal(world.lords[0].equipment[Jobs.FARMER], [8], "plows left")
 	check_near(total_coins(world), before, "coins in all", 0.01)
 
@@ -67,6 +68,7 @@ func test_a_loan_can_buy_from_the_lord() -> void:
 	var world : World = _make_world()
 	var agent : Agent = _take_plow(0, 0.0, world)
 	world.lords[0].coffers = 100.0
+	world.lords[0].soldiers_wanted = 0 #(wages come first)
 	world.lords[0].loan_fund = 100.0
 	Loans.lend(world)
 	check(agent.loan != null, "no loan")

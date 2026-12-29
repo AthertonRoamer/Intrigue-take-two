@@ -30,6 +30,7 @@ func _make_poor_farmer(world : World) -> Agent:
 	world.towns[agent.town].offered[Goods.PLOW] = 50.0
 	world.towns[agent.town].price[Goods.PLOW] = 15.0
 	world.lords[0].coffers = 100.0
+	world.lords[0].soldiers_wanted = 0 #(wages come first)
 	world.lords[0].loan_fund = 100.0
 	return agent
 
@@ -214,7 +215,7 @@ func test_the_slider_shows_what_will_happen() -> void:
 		play(world, 11, 0.3)
 		for season in 12:
 			var fund : float = 25.0 * (season % 4)
-			var expected : Dictionary = Loans.terms_for(WorldView.for_lord(world, 0).loan_requests, minf(fund, world.lords[0].coffers))
+			var expected : Dictionary = Loans.terms_for(WorldView.for_lord(world, 0).loan_requests, clampf(world.lords[0].coffers - world.lords[0].wages_due(), 0.0, fund))
 			Simulation.advance(world, {0: [Orders.set_loans(fund), Orders.set_tax(0.1 * (season % 5))]})
 			check_equal([world.lords[0].loan_rate, world.lords[0].loans_given], [expected.rate, expected.count], "seed %d, season %d" % [game_seed, season])
 			tried += expected.count
