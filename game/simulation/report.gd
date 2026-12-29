@@ -3,6 +3,7 @@ class_name Report
 ##The season report: what changed for one lord between two collections of Stats, most pressing first.
 
 const SMALLEST_PRICE_CHANGE : float = 0.5 #in coins
+const SMALLEST_AMOUNT : float = 0.05 #units worth a line
 
 
 static func write(world : World, lord : Lord, before : Dictionary, after : Dictionary) -> Array[String]:
@@ -25,9 +26,17 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	if now.loans_defaulted > 0:
 		lines.append("%s couldn't pay back their loan and lost the equipment to you." % _people(now.loans_defaulted))
 	for good in Goods.FOR_LORDS:
-		var stored : int = roundi(now.stockpile[good] - was.stockpile[good])
-		if stored != 0:
-			lines.append("You %s %d %s, and have %d in store." % ["bought" if stored > 0 else "sold", absi(stored), Goods.NAMES[good], roundi(now.stockpile[good])])
+		var traded : float = lord.units_traded[good]
+		var handed_out : float = was.stockpile[good] + traded - now.stockpile[good] #(only war gear is)
+		var changes : Array[String] = []
+		if absf(traded) >= SMALLEST_AMOUNT:
+			changes.append("You %s %.1f %s." % ["bought" if traded > 0.0 else "sold", absf(traded), Goods.NAMES[good]])
+		if handed_out >= SMALLEST_AMOUNT:
+			changes.append("Your soldiers got %.1f %s from your store." % [handed_out, Goods.NAMES[good]])
+		elif handed_out <= -SMALLEST_AMOUNT:
+			changes.append("Soldiers who left gave back %.1f %s." % [-handed_out, Goods.NAMES[good]])
+		if not changes.is_empty():
+			lines.append("%s You have %.1f in store." % [" ".join(changes), now.stockpile[good]])
 		if now.imports[good] >= 0.5:
 			lines.append("%d %s was sold to your people from abroad." % [roundi(now.imports[good]), Goods.NAMES[good]])
 	if now.hungry > 0:

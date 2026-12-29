@@ -57,7 +57,7 @@ func show_view(view : Dictionary) -> void:
 		_tariff[good].value = roundf(_lord.tariff[good] * 100.0)
 		_amount[good].value = _lord.trade_amount[good]
 		_limit[good].value = _lord.trade_limit[good]
-		_stored[good].text = str(roundi(stats.stockpile[good]))
+		_stored[good].text = "%.1f" % stats.stockpile[good]
 	_overview.markup = "In %s, {Grain price|grain costs} %.1f and {Iron price|iron} %.1f\n{Tax income|Tax} %d, {Tariffs|tariffs} %d, {Trade|trade} %d%s coins\n{Wealth|The people have} %d coins, %d are {Hungry|hungry}" % [
 			city.name, city.price[Goods.GRAIN], city.price[Goods.IRON], roundi(stats.tax_income), roundi(stats.tariff_income),
 			roundi(stats.trade_income), ", {Loans|loans} %d" % roundi(stats.loan_income) if view.loans_on else "", roundi(stats.wealth), stats.hungry]

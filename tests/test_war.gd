@@ -352,6 +352,24 @@ func test_marches_are_planned_on_the_map_and_sent() -> void:
 	screen.current_match.free()
 
 
+func test_bought_gear_is_in_the_store_or_with_the_soldiers() -> void:
+	var world : World = make_world(["Ada"], 3)
+	var ada : Lord = world.lords[ADA]
+	var bought_and_given : int = 0
+	for season in 14:
+		var before : float = ada.stockpile[Goods.GEAR]
+		Simulation.advance(world, {ADA: [Orders.set_trade(Goods.GEAR, 5.0, 60.0)]})
+		var given : float = world.towns.reduce(func(sum : float, town : Town) -> float: return sum + town.consumed[Goods.GEAR], 0.0)
+		check_near(ada.stockpile[Goods.GEAR], before + ada.units_traded[Goods.GEAR] - given, "store in season %d" % (season + 1), 0.01)
+		check_equal(WorldView.for_lord(world, ADA).stats.lords[ADA].stockpile[Goods.GEAR], ada.stockpile[Goods.GEAR], "what the menu shows")
+		var report : String = "\n".join(world.reports[ADA])
+		check(not report.contains("You sold"), "the report calls it a sale in season %d" % (season + 1))
+		if ada.units_traded[Goods.GEAR] >= 0.1 and given >= 0.1:
+			bought_and_given += 1
+			check(report.contains("You bought %.1f war gear. Your soldiers got" % ada.units_traded[Goods.GEAR]), "season %d reports: %s" % [season + 1, report])
+	check(bought_and_given > 0, "nothing was bought and given")
+
+
 func test_the_war_tab_only_offers_what_can_be_paid() -> void:
 	var world : World = make_world()
 	world.lords[ADA].coffers = 90.0
