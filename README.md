@@ -27,9 +27,9 @@ Export the game for browsers with Godot's export templates installed:
 godot --headless --path . --export-release Web index.html
 ```
 
-This makes the `index.*` files in the project folder, which git ignores. A web host needs all of them; `index.html` doesn't run when opened straight from disk.
+This makes the `index.*` files in the project folder. They are committed, and GitHub Pages serves them from there. A web host needs all of them; `index.html` doesn't run when opened straight from disk.
 
-Single player works. Multiplayer in a browser needs a dedicated server on WebRTC first: see Online Transport in `multiplayer_template/main/configuration/configuration.gd`.
+Multiplayer in a browser goes through the dedicated server: `server/README.md` says how to export it and put it on the droplet.
 
 ## Where things are
 
