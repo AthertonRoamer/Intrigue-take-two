@@ -27,19 +27,19 @@ static func _hold_market(town : Town, good : int, visitors : Array, routes : Rou
 	var cargo_bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = []
 	var deal : Dictionary = routes.best_deal(town)
+	var is_loading : Callable = Merchants.is_buying.bind(good, deal, world.settings)
+	var loading : int = visitors.filter(is_loading).size()
 	for agent : Agent in visitors:
-		var is_loading : bool = deal.good == good and Merchants.is_buying(agent, deal)
 		var wanted : float
 		match good:
 			Goods.GRAIN:
-				wanted = _order_grain(agent, bids, asks, 0 if is_loading else world.settings.reserve_meals, world.settings) #(cargo comes before a store of meals)
+				wanted = _order_grain(agent, bids, asks, 0 if is_loading.call(agent) else world.settings.reserve_meals, world.settings) #(cargo comes before a store of meals)
 			_:
 				wanted = _order_for_work(agent, town, good, bids, asks, routes, world)
-		if agent.cargo.amount > Market.DUST:
-			if agent.cargo.good == good:
-				Merchants.ask(agent, town, asks, routes, world)
-		elif is_loading:
-			Merchants.bid(agent, town, wanted, cargo_bids, deal, world)
+		if agent.cargo.holds(good):
+			Merchants.ask(agent, town, good, asks, routes, world)
+		elif is_loading.call(agent):
+			Merchants.bid(agent, town, good, wanted, cargo_bids, deal, loading, routes, world)
 	var lord : Lord = world.lord_of(town)
 	if lord.city == town.id:
 		town.ordered[good] = 0.0 if lord.trade_limit[good] <= 0.0 else clampf(lord.trade_amount[good], 0.0, lord.units_traded[good] + lord.coffers / lord.trade_limit[good])

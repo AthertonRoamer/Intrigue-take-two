@@ -78,7 +78,7 @@ static func _request(agent : Agent, lord : Lord, routes : Routes, world : World)
 	var settings : GameSettings = world.settings
 	var city : Town = world.towns[lord.city]
 	var is_coming : bool = agent.destination == city.id
-	if not Work.needs_tool(agent, world) or not is_coming and agent.cargo.amount > Market.DUST:
+	if not Work.needs_tool(agent, world) or not is_coming and not agent.cargo.is_empty():
 		return {}
 	var cost : float = Trade.cost_of_new(agent, city, world)
 	var share : float = 1.0 #of the life of new equipment
@@ -147,7 +147,7 @@ static func _give(agent : Agent, amount : float, rate : float, lord : Lord, worl
 ##Once somebody has what they borrowed for, or has looked for it too long, what is left of the loan goes back and the payments begin, a season later.
 static func _check_purchase(loan : Loan, world : World) -> void:
 	var agent : Agent = world.agent_with(loan.borrower)
-	var has_all : bool = agent.tool_life[agent.job] > 0 and (agent.job != Jobs.MERCHANT or agent.cargo.amount > Market.DUST)
+	var has_all : bool = agent.tool_life[agent.job] > 0 and (agent.job != Jobs.MERCHANT or not agent.cargo.is_empty())
 	if not has_all and world.season - loan.season < world.settings.loan_patience:
 		return
 	var lord : Lord = world.lords[loan.lord]

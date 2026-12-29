@@ -44,7 +44,7 @@ static func _region(world : World, region : int) -> Dictionary:
 
 
 static func _agent(agent : Agent) -> Dictionary:
-	return {"id": agent.id, "town": agent.town, "post": agent.post, "place": agent.place, "destination": agent.destination, "rounds_left": agent.rounds_left, "cargo_good": agent.cargo.good, "cargo": agent.cargo.amount,
+	return {"id": agent.id, "town": agent.town, "post": agent.post, "place": agent.place, "destination": agent.destination, "rounds_left": agent.rounds_left, "cargo": agent.cargo.amount,
 			"cargo_cost": agent.cargo.unit_cost, "cargo_origin": agent.cargo.origin, "missed_good": agent.missed_good,
 			"job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
 			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income}

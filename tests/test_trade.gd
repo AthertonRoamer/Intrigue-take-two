@@ -85,8 +85,8 @@ func test_merchant_buys_cheap_and_sells_dear_some_markets_later() -> void:
 		miner.stock[Goods.IRON] = 5.0
 	agent.stock[Goods.IRON] = 0.0
 	Trade.run(world)
-	check(agent.cargo.amount > 1.0 and agent.cargo.good == Goods.IRON, "bought %s" % agent.cargo.amount)
-	check_equal(agent.cargo.origin, 0, "bought in Ada's city")
+	check(agent.cargo.amount[Goods.IRON] > 1.0, "bought %s" % agent.cargo.amount[Goods.IRON])
+	check_equal(agent.cargo.origin[Goods.IRON], 0, "bought in Ada's city")
 	world.towns[FAR_TOWN].price[Goods.IRON] = 60.0
 	Merchants.plan(world)
 	check_equal(agent.destination, FAR_TOWN, "destination")
@@ -102,16 +102,80 @@ func test_poor_merchants_buy_part_of_a_load() -> void:
 	agent.coins = 35.0
 	var bids : Array[Market.Order] = []
 	var asks : Array[Market.Order] = [Market.Order.new(10.0, 100.0)]
-	Merchants.bid(agent, world.towns[0], 0.0, bids, {"good": Goods.IRON, "value": 50.0}, world)
+	var routes : Routes = Routes.new(world)
+	Merchants.bid(agent, world.towns[0], Goods.IRON, 0.0, bids, routes.best_deal(world.towns[0]), 1, routes, world)
 	var price : float = Market.clear(bids, asks, 10.0).price
-	check_near(agent.cargo.amount, 3.0, "as much as 35 coins pay for at 10 each")
+	check_near(agent.cargo.amount[Goods.IRON], 3.0, "as much as 35 coins pay for at 10 each")
 	check_near(agent.coins, 35.0 - 3.0 * price, "coins left")
+
+
+##A town where two units of iron earn a lot and grain a little, both sold in the far town.
+func _make_mixed_trade(world : World) -> Agent:
+	var agent : Agent = _make_merchant(world, 10.0, 40.0)
+	for town in world.towns:
+		town.offered = Goods.none()
+	world.towns[0].offered[Goods.GRAIN] = 100.0
+	world.towns[0].offered[Goods.IRON] = 2.0
+	world.towns[FAR_TOWN].price[Goods.GRAIN] = 12.0
+	agent.skill[Jobs.MERCHANT] = 1.0
+	return agent
+
+
+func test_a_cart_is_filled_with_several_goods() -> void:
+	var world : World = make_world()
+	_make_mixed_trade(world)
+	var routes : Routes = Routes.new(world)
+	var deal : Dictionary = routes.best_deal(world.towns[0])
+	check_equal(deal.to, FAR_TOWN, "destination")
+	check_equal(routes.best_load(deal, 20.0, 500.0, 1), [18.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "a full cart")
+	check_equal(routes.best_load(deal, 20.0, 500.0, 2), [12.5, 1.0, 0.0, 0.0, 0.0] as Array[float], "half of the iron, and of the 25 grain the far town takes, when there are two merchants")
+	check_equal(routes.best_load(deal, 20.0, 30.0, 1), [2.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "what 30 coins pay for")
+
+
+func test_a_mixed_cart_is_bought_hauled_and_sold() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_mixed_trade(world)
+	var coins : float = total_coins(world)
+	var routes : Routes = Routes.new(world)
+	var deal : Dictionary = routes.best_deal(world.towns[0])
+	for good : int in [Goods.GRAIN, Goods.IRON]:
+		var bids : Array[Market.Order] = []
+		Merchants.bid(agent, world.towns[0], good, 0.0, bids, deal, 1, routes, world)
+		Market.clear(bids, [Market.Order.new(world.towns[0].price[good], world.towns[0].offered[good])] as Array[Market.Order], world.towns[0].price[good])
+	check_near(agent.cargo.amount[Goods.GRAIN], 18.0, "grain, with room left for the iron")
+	check_near(agent.cargo.amount[Goods.IRON], 2.0, "iron")
+	check_near(Merchants.room(agent, world.settings), 0.0, "room left")
+	Merchants.plan(world)
+	check_equal(agent.destination, FAR_TOWN, "destination")
+	var paid : float = total_coins(world) - coins
+	agent.place = FAR_TOWN
+	for good : int in [Goods.GRAIN, Goods.IRON]:
+		Merchants._sell(agent.cargo.amount[good], world.towns[FAR_TOWN].price[good], agent, world.towns[FAR_TOWN], good, 1.0, world)
+	check(agent.cargo.is_empty(), "something is left")
+	check_near(agent.income, 18.0 * 12.0 + 2.0 * 40.0 + paid, "earned on both", 0.01)
+	check(world.trade_log.last_season.has(Vector3i(0, FAR_TOWN, Goods.GRAIN)) and world.trade_log.last_season.has(Vector3i(0, FAR_TOWN, Goods.IRON)), "both in the trade log")
+
+
+func test_mixed_carts_are_common_and_listed() -> void:
+	var world : World = make_world(["Ada"])
+	var mixed : int = 0
+	for season in 20:
+		play(world, 1, 0.1)
+		for agent in world.agents:
+			var kinds : int = Goods.ALL.filter(agent.cargo.holds).size()
+			mixed += int(kinds > 1)
+			check(agent.cargo.size() <= world.settings.cart_load + 0.01, "%.1f units on a cart" % agent.cargo.size())
+	check(mixed > 10, "only %d mixed carts in 20 seasons" % mixed)
+	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
+	var cargo : Array[float] = [3.0, 0.0, 0.0, 1.5, 0.0]
+	check_equal(details._cargo({"cargo": cargo}), "3.0 grain, 1.5 plows", "cargo in the tables")
+	details.owner.free()
 
 
 func test_merchants_who_stay_say_why() -> void:
 	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
 	details._view = {"towns": [{"name": "Aldmoor", "price": [9.0, 9.0]}]}
-	var agent : Dictionary = {"tool_life": [0, 0, 5], "place": 0, "destination": 0, "cargo": 0.0, "coins": 5.0, "missed_good": Goods.GRAIN}
+	var agent : Dictionary = {"tool_life": [0, 0, 5], "place": 0, "destination": 0, "cargo": Goods.none(), "coins": 5.0, "missed_good": Goods.GRAIN}
 	check_equal(details._merchant_plan(agent), "stays, can't afford grain", "poor")
 	agent.coins = 50.0
 	check_equal(details._merchant_plan(agent), "stays, nobody sells grain", "rich")
@@ -204,16 +268,15 @@ func test_prices_can_ruin_a_trip() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 4.0, 4.0)
 	agent.place = FAR_TOWN
-	agent.cargo.good = Goods.IRON
-	agent.cargo.amount = 5.0
-	agent.cargo.unit_cost = 90.0
-	agent.cargo.origin = 0
+	agent.cargo.amount[Goods.IRON] = 5.0
+	agent.cargo.unit_cost[Goods.IRON] = 90.0
+	agent.cargo.origin[Goods.IRON] = 0
 	agent.tool_life[Jobs.MERCHANT] = 0 #can't take it anywhere else
 	world.lords[1].trade_amount[Goods.IRON] = 50.0
 	world.lords[1].trade_limit[Goods.IRON] = 8.0
 	world.lords[1].coffers = 1000.0
 	Trade.run(world)
-	check_near(agent.cargo.amount, 0.0, "cargo left")
+	check_near(agent.cargo.size(), 0.0, "cargo left")
 	check(agent.income < 0.0, "income is %s" % agent.income)
 	var logged : Dictionary = world.trade_log.last_season[Vector3i(0, FAR_TOWN, Goods.IRON)]
 	check_near(logged.units, 5.0, "units in the trade log")
@@ -271,9 +334,8 @@ func test_tariff_goes_to_the_lord_on_foreign_goods_only() -> void:
 		var agent : Agent = _make_merchant(world, 4.0, 4.0)
 		agent.tool_life[Jobs.MERCHANT] = 0
 		agent.place = FAR_TOWN
-		agent.cargo.good = Goods.IRON
-		agent.cargo.amount = 5.0
-		agent.cargo.origin = FAR_TOWN * origin #a town of that lord
+		agent.cargo.amount[Goods.IRON] = 5.0
+		agent.cargo.origin[Goods.IRON] = FAR_TOWN * origin #a town of that lord
 		var bo : Lord = world.lords[1]
 		bo.tariff[Goods.IRON] = 0.5
 		bo.trade_amount[Goods.IRON] = 50.0

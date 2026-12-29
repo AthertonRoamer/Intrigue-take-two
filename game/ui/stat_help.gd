@@ -102,7 +102,7 @@ const _TEXTS : Dictionary = {
 	"Home": "The town where they live, and whose lord they pay tax to.",
 	"Job": "What they do now. Each season somebody without work, or with a chance of {reconsider_chance%} anybody else, takes the job that should bring in the most coins over {planning_seasons} seasons, counting training and equipment. A merchant sells his cargo before he changes.",
 	"Works at": "The kind of land they work, within {reach} region of home. Pasture or forest means they are clearing it for a field.[loans] Somebody who is in another town for a loan or to buy equipment from the lord doesn't work that season.[/loans] For a merchant: the town he is in, and the one he goes to next. For a soldier: the region he guards.",
-	"Cargo": "Goods a merchant carries to sell. A load is up to {cart_load} units × skill, which counts from {untrained_output%} at 0% trading skill to 100%, and only as much as he can pay for along with his next meal.",
+	"Cargo": "Goods a merchant carries to sell, of as many kinds as fit. Every unit takes the same room. A load is up to {cart_load} units × skill, which counts from {untrained_output%} at 0% trading skill to 100%, and only as much as he can pay for. He fills the cart for one town, with the goods that earn most for their room first (or for their price, if his coins are short), and shares what is for sale here and wanted there with the others loading for it.",
 	"Coins": "Their own money. Goes up by what they sell and by soldiers' wages, and down by what they buy and by tax. Everybody starts with {starting_coins}.",
 	"Earned": "Coins made last season, before tax: what their own goods sold for. For a merchant's cargo: the sale, minus the tariff and what he paid for the goods. Buying food or iron isn't taken off, and soldiers' wages aren't in it: they aren't taxed.",
 	"Farming": "Skill at farming. A season of doing it teaches {skill_gain%} of what is left to learn, and a season without takes off {skill_loss%}.\nA farmer grows {grain_yield} grain × skill × effort a season, × {tool_boost} with equipment, × {rich_boost} on high quality land. Skill counts from {untrained_output%} at 0% to 100%, and effort from {unhappy_work%} at 0% sentiment to 100%.",
@@ -122,9 +122,9 @@ const _TEXTS : Dictionary = {
 
 	#merchants
 	"Now in": "The town the merchant is in, or the one he left if he is on the road. In a town, he buys and sells everything there, his own food too.",
-	"Next": "Where he is going, by the prices at the last markets. There are {market_rounds} markets a season, and he covers {regions_per_round} regions between two of them, where a diagonal step counts as 1.4. With a cargo, he goes where it earns most for the time it takes, after the tariff and cart wear. Without one, he goes where the best cargo to buy does, getting there included, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again. Without a cart, he walks to the town with the cheapest iron for sale that he can pay for[loans], or to his lord's city if he can get a loan or buy a cart there[/loans].",
-	"Bought in": "The town where he bought the cargo. Whose land that is decides whether a tariff is due.",
-	"Paid each": "Coins he paid for each unit of the cargo.",
+	"Next": "Where he is going, by the prices at the last markets. There are {market_rounds} markets a season, and he covers {regions_per_round} regions between two of them, where a diagonal step counts as 1.4. With a cargo, he goes where it earns most for the time it takes, after the tariff and cart wear. If he can earn more for his time by loading more in another town first, he goes there. With an empty cart, he goes where the best cargo to buy does, getting there included, or stays if none pays. If the best cargo is where he is, but he was too poor for any of it or nobody sold, he stays to try again. Without a cart, he walks to the town with the cheapest iron for sale that he can pay for[loans], or to his lord's city if he can get a loan or buy a cart there[/loans].",
+	"Bought in": "The towns where he bought the cargo. Whose land that is decides whether a tariff is due.",
+	"Paid each": "Coins he paid for a unit of each kind of cargo, in the same order.",
 
 	#trade between towns
 	"From": "The town where merchants bought the goods.",

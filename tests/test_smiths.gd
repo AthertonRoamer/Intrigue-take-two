@@ -109,9 +109,10 @@ func test_merchants_haul_plows() -> void:
 	world.towns[0].offered[Goods.PLOW] = 10.0
 	world.towns[0].price[Goods.PLOW] = 10.0
 	world.towns[1].price[Goods.PLOW] = 40.0
+	world.towns[1].wanted[Goods.PLOW] = 5.0
 	var deal : Dictionary = Routes.new(world).best_deal(world.towns[0])
-	check_equal([deal.good, deal.to], [Goods.PLOW, 1], "the best thing to haul")
-	check(deal.margin > 0.0, "margin")
+	check_equal([deal.main, deal.to], [Goods.PLOW, 1], "the best thing to haul")
+	check(deal.margin[Goods.PLOW] > 0.0, "margin")
 
 
 func test_lords_do_not_trade_in_plows() -> void:

@@ -11,7 +11,7 @@ static func choose(world : World) -> void:
 		if agent.loan != null and agent.loan.state == Loan.LOOKING:
 			continue #(first the equipment they borrowed for)
 		var reconsiders : bool = world.random.randf() < world.settings.reconsider_chance
-		if reconsiders and agent.cargo.amount <= Market.DUST or not has_work(agent, world): #(nobody abandons a cargo on the road)
+		if reconsiders and agent.cargo.is_empty() or not has_work(agent, world): #(nobody abandons a cargo on the road)
 			_take_best_job(agent, reach[agent.town], routes, world)
 
 
@@ -207,7 +207,7 @@ static func trip_cost(agent : Agent, world : World) -> float:
 static func has_work(agent : Agent, world : World) -> bool:
 	match agent.job:
 		Jobs.MERCHANT:
-			return agent.cargo.amount > Market.DUST or agent.destination != agent.place
+			return not agent.cargo.is_empty() or agent.destination != agent.place
 		Jobs.SMITH:
 			return Smiths.has_work(agent, world)
 		Jobs.SOLDIER:

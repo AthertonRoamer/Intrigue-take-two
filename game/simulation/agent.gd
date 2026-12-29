@@ -18,7 +18,7 @@ var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
 var tool_life : Array[int] = [0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
 var has_forged : bool = false #whether a smith had any iron to work since the season began
 var cargo : Cargo = Cargo.new()
-var missed_good : int = NOWHERE #what a merchant wanted to buy at the last market but got nothing of: he was too poor, or nobody sold
+var missed_good : int = NOWHERE #what a merchant wanted most at the last market, if he got nothing at all: he was too poor, or nobody sold
 var loan : Loan = null #the one they have to pay back
 var no_loan_before : int = 0 #the season from which a lord lends to them again
 var sentiment : float = 1.0
@@ -26,12 +26,23 @@ var income : float = 0.0 #coins earned at the last market, after costs
 var hunger : float = 0.0 #share of the last meal that was missing
 
 
-##Goods a merchant carries to sell.
+##Goods a merchant carries to sell, of as many kinds as he likes. Everything is by good.
 class Cargo:
-	var good : int = Goods.GRAIN
-	var amount : float = 0.0
-	var unit_cost : float = 0.0 #what was paid for it
-	var origin : int = NOWHERE #the town where it was bought
+	var amount : Array[float] = Goods.none()
+	var unit_cost : Array[float] = Goods.none() #what was paid for it
+	var origin : Array[int] = [NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE] #the town where it was bought
+
+	func size() -> float:
+		var units : float = 0.0
+		for good in Goods.ALL:
+			units += amount[good]
+		return units
+
+	func is_empty() -> bool:
+		return size() <= Market.DUST
+
+	func holds(good : int) -> bool:
+		return amount[good] > Market.DUST
 
 
 ##Coins of their loan that aren't spent yet.

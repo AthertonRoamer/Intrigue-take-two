@@ -38,7 +38,7 @@ static func plan_visits(world : World) -> void:
 		for job in Jobs.CIVIL:
 			if is_for_sale(job, lord):
 				var is_free_to_come : Callable = func(someone : Agent) -> bool:
-					return not someone.is_travelling() and world.lord_of(world.towns[someone.town]) == lord and (someone.destination == lord.city or someone.cargo.amount <= Market.DUST)
+					return not someone.is_travelling() and world.lord_of(world.towns[someone.town]) == lord and (someone.destination == lord.city or someone.cargo.is_empty())
 				for agent in _buyers(job, lord, world, is_free_to_come).slice(0, lord.equipment[job].size()):
 					agent.destination = lord.city
 

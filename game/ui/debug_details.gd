@@ -181,8 +181,7 @@ func _fill_people(table : StatsTable) -> void:
 	var rows : Array = []
 	for i : int in people:
 		var agent : Dictionary = _view.agents[i]
-		var cargo : String = "%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]] if agent.cargo > 0.0 else ""
-		rows.append([agent.id, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), cargo, agent.coins, agent.income,
+		rows.append([agent.id, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), _cargo(agent), agent.coins, agent.income,
 				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], agent.stock[Goods.GEAR], agent.stock[Goods.PLOW], agent.stock[Goods.PICK]] + agent.skill.map(_percent) + agent.tool_life
 				+ [_percent(agent.sentiment), _percent(agent.hunger)])
 	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "War gear", "Spare plows", "Spare picks", "Farming", "Mining", "Trading",
@@ -195,12 +194,24 @@ func _fill_merchants(table : StatsTable) -> void:
 		var agent : Dictionary = _view.agents[i]
 		if agent.job != Jobs.MERCHANT:
 			continue
-		var cargo : Array = ["", "", ""]
-		if agent.cargo > 0.0:
-			cargo = ["%.1f %s" % [agent.cargo, Goods.NAMES[agent.cargo_good]], _view.towns[agent.cargo_origin].name, "%.2f" % agent.cargo_cost]
-		rows.append([agent.id, _view.towns[agent.town].name, _whereabouts(agent), _merchant_plan(agent)] + cargo
-				+ [agent.income, agent.coins, agent.tool_life[Jobs.MERCHANT], _percent(agent.skill[Jobs.MERCHANT])])
+		var origins : Array = [] #each town once
+		for good : int in _carried(agent):
+			var town_name : String = _view.towns[agent.cargo_origin[good]].name
+			if not origins.has(town_name):
+				origins.append(town_name)
+		var costs : Array = _carried(agent).map(func(good : int) -> String: return "%.2f" % agent.cargo_cost[good])
+		rows.append([agent.id, _view.towns[agent.town].name, _whereabouts(agent), _merchant_plan(agent), _cargo(agent), ", ".join(origins), ", ".join(costs),
+				agent.income, agent.coins, agent.tool_life[Jobs.MERCHANT], _percent(agent.skill[Jobs.MERCHANT])])
 	table.fill(["Person", "Home", "Now in", "Next", "Cargo", "Bought in", "Paid each", "Earned", "Coins", "Cart life", "Trading"], rows)
+
+
+##The goods on a merchant's cart.
+func _carried(agent : Dictionary) -> Array:
+	return Goods.ALL.filter(func(good : int) -> bool: return agent.cargo[good] > Market.DUST)
+
+
+func _cargo(agent : Dictionary) -> String:
+	return ", ".join(_carried(agent).map(func(good : int) -> String: return "%.1f %s" % [agent.cargo[good], Goods.NAMES[good]]))
 
 
 func _whereabouts(agent : Dictionary) -> String:
@@ -211,11 +222,11 @@ func _merchant_plan(agent : Dictionary) -> String:
 	if agent.tool_life[Jobs.MERCHANT] == 0:
 		return "stays, has no cart" if agent.destination == agent.place else "walks to %s for a cart" % _view.towns[agent.destination].name
 	if agent.destination == agent.place:
-		if agent.cargo > 0.0 or agent.missed_good == Agent.NOWHERE:
+		if not _carried(agent).is_empty() or agent.missed_good == Agent.NOWHERE:
 			return "stays, no trip pays"
 		var is_poor : bool = agent.coins < _view.towns[agent.place].price[agent.missed_good]
 		return ("stays, can't afford %s" if is_poor else "stays, nobody sells %s") % Goods.NAMES[agent.missed_good]
-	return "%s to %s" % ["hauls" if agent.cargo > 0.0 else "goes empty", _view.towns[agent.destination].name]
+	return "%s to %s" % ["goes empty" if _carried(agent).is_empty() else "hauls", _view.towns[agent.destination].name]
 
 
 ##One row for every army in last season's battles.
@@ -237,9 +248,11 @@ func _fill_battles(table : StatsTable) -> void:
 func _fill_trade(table : StatsTable) -> void:
 	var on_the_way : Dictionary = {}
 	for agent : Dictionary in _view.agents:
-		if agent.cargo > 0.0 and agent.destination != agent.place:
-			var route : Vector3i = Vector3i(agent.cargo_origin, agent.destination, agent.cargo_good)
-			on_the_way[route] = on_the_way.get(route, 0.0) + agent.cargo
+		if agent.destination == agent.place:
+			continue
+		for good : int in _carried(agent):
+			var route : Vector3i = Vector3i(agent.cargo_origin[good], agent.destination, good)
+			on_the_way[route] = on_the_way.get(route, 0.0) + agent.cargo[good]
 	var nothing : Dictionary = {"units": 0.0, "coins": 0.0, "profit": 0.0}
 	var routes : Array = _view.trade_whole_game.keys()
 	for route : Vector3i in on_the_way:

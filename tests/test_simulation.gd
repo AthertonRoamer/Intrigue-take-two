@@ -43,7 +43,8 @@ func test_produced_and_consumed_explain_what_there_is() -> void:
 func _total_goods(world : World) -> Array[float]:
 	var total : Array[float] = Goods.none()
 	for agent in world.agents:
-		total[agent.cargo.good] += agent.cargo.amount
+		for good in Goods.ALL:
+			total[good] += agent.cargo.amount[good]
 		for good in Goods.ALL:
 			total[good] += agent.stock[good]
 	for lord in world.lords:
@@ -176,7 +177,7 @@ func test_merchant_with_a_cargo_finishes_the_trip() -> void:
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
 	agent.job = Jobs.MERCHANT
-	agent.cargo.amount = 5.0
-	agent.cargo.origin = 0
+	agent.cargo.amount[Goods.GRAIN] = 5.0
+	agent.cargo.origin[Goods.GRAIN] = 0
 	Work.choose(world)
 	check_equal(agent.job, Jobs.MERCHANT, "job")
