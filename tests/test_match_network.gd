@@ -67,6 +67,16 @@ func test_two_players_play_over_the_network() -> void:
 		lobby.free()
 
 
+##A browser drops whatever doesn't fit into this buffer, and then waits for the next season forever.
+func test_a_long_game_of_four_fits_through_webrtc() -> void:
+	var world : World = make_world(["Ada", "Bo", "Cy", "Di"])
+	play(world, 6, 0.1)
+	var view_size : int = var_to_bytes(WorldView.for_lord(world, 0)).compress(FileAccess.COMPRESSION_GZIP).size()
+	check(view_size > 2 * Match.PART_SIZE, "a view of %d bytes needs several parts" % view_size)
+	var buffer : int = ProjectSettings.get_setting("network/limits/webrtc/max_channel_in_buffer_kb") * 1024
+	check(buffer > 10 * view_size, "a buffer of %d bytes for a view of %d" % [buffer, view_size])
+
+
 func test_host_settings_can_skip_the_map_editor() -> void:
 	var branch : Node = Node.new()
 	add_child(branch)

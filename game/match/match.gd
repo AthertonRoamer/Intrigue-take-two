@@ -7,8 +7,12 @@ extends Node
 signal view_received(view : Dictionary)
 signal waiting_changed(names : Array)
 
+const PART_SIZE : int = 32 * 1024 #bytes of a view sent at once. WebRTC drops what is too big for it, without telling anybody
+
 var lobby : Lobby
 var server : MatchServer #only on the server
+
+var _received : PackedByteArray = PackedByteArray() #the parts of the next view so far
 
 
 func _ready() -> void:
@@ -64,8 +68,12 @@ func submit_turn(season : int, orders : Array) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func receive_view(packed_view : PackedByteArray) -> void:
-	view_received.emit(bytes_to_var(packed_view.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)))
+func receive_view_part(part : PackedByteArray, is_last : bool) -> void: #(they arrive in order)
+	_received.append_array(part)
+	if is_last:
+		var packed_view : PackedByteArray = _received
+		_received = PackedByteArray()
+		view_received.emit(bytes_to_var(packed_view.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)))
 
 
 @rpc("authority", "call_local", "reliable")
@@ -83,7 +91,9 @@ func _continue() -> void:
 
 func _send_views() -> void:
 	for player : int in server.players():
-		receive_view.rpc_id(player, var_to_bytes(server.view_for(player)).compress(FileAccess.COMPRESSION_GZIP)) #(a view is large, and mostly repeats)
+		var packed_view : PackedByteArray = var_to_bytes(server.view_for(player)).compress(FileAccess.COMPRESSION_GZIP) #(a view is large, and mostly repeats)
+		for start in range(0, packed_view.size(), PART_SIZE):
+			receive_view_part.rpc_id(player, packed_view.slice(start, start + PART_SIZE), start + PART_SIZE >= packed_view.size())
 
 
 func _on_member_left(member : LobbyMember) -> void:
