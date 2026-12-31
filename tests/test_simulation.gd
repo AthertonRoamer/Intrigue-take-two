@@ -94,8 +94,10 @@ func test_rich_land_gives_more_and_is_taken_first() -> void:
 
 func test_workers_move_to_rich_land_when_there_is_room() -> void:
 	var world : World = make_world(["Ada"])
-	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER and someone.workplace != Agent.NOWHERE)[0]
+	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER)[0]
 	var reach : Array[int] = world.points_in_reach(world.towns[agent.town])
+	world.move_worker(agent, world.free_point(reach, [Land.PASTURE]))
+	world.points[agent.workplace].kind = Land.FIELD
 	var rich_point : int = world.free_point(reach, [Land.PASTURE])
 	world.points[rich_point].kind = Land.RICH_FIELD
 	check(Work._is_better_place(rich_point, agent.workplace, world), "a rich field is better")
@@ -138,13 +140,41 @@ func _miners_after(iron_price : float) -> int:
 
 func test_people_without_a_field_make_one() -> void:
 	var world : World = make_world(["Ada"])
-	for land in world.points:
-		if land.kind == Land.FIELD:
-			land.kind = Land.PASTURE
+	check(world.points.all(func(land : Land) -> bool: return land.kind != Land.FIELD), "the map starts without fields")
 	Work.choose(world)
 	for i in 5:
 		Work.produce(world)
 	check(world.points.any(func(land : Land) -> bool: return land.kind == Land.FIELD), "no field was cleared")
+
+
+func test_fields_nobody_works_turn_back_into_pasture() -> void:
+	var world : World = make_world(["Ada"])
+	var farmer : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER)[0]
+	var points : Array[int] = [world.free_point(world.points_in_reach(world.towns[farmer.town]), [Land.PASTURE])]
+	points.append_array([points[0] + World.POINTS_PER_REGION, points[0] + 2 * World.POINTS_PER_REGION])
+	for i in 3:
+		world.points[points[i]] = Land.new([Land.FIELD, Land.FIELD, Land.RICH_FIELD][i])
+	for agent in world.agents:
+		world.move_worker(agent, Agent.NOWHERE)
+	world.move_worker(farmer, points[0])
+	Work.produce(world)
+	check_equal(world.points[points[1]].kind, Land.FIELD, "after one season alone")
+	Work.produce(world)
+	check_equal(world.points[points[0]].kind, Land.FIELD, "a field with a farmer")
+	check_equal(world.points[points[1]].kind, Land.PASTURE, "after two seasons alone")
+	check_equal(world.points[points[2]].kind, Land.RICH_FIELD, "a high quality field")
+
+
+func test_random_maps_are_mostly_pasture() -> void:
+	var world : World = WorldGenerator.lay_out(7, ["Ada", "Bo", "Cy", "Di"] as Array[String], GameSettings.new())
+	var land : PackedByteArray = world.land_kinds()
+	check_equal(land.count(Land.FIELD), 0, "fields")
+	check(land.count(Land.PASTURE) > land.size() * 0.75, "pasture")
+	var city_mines : int = 0
+	for lord in world.lords:
+		var start : int = world.towns[lord.city].region * World.POINTS_PER_REGION
+		city_mines += land.slice(start, start + World.POINTS_PER_REGION).count(Land.MINE)
+	check(city_mines * 2 > land.count(Land.MINE), "most mines are in cities")
 
 
 func test_history_and_reports_cover_every_lord() -> void:

@@ -52,13 +52,7 @@ static func _lay_out_country(world : World) -> void:
 	for region in world.size.x * world.size.y:
 		world.region_lord.append(World.NOBODY)
 		for point in World.POINTS_PER_REGION:
-			var roll : float = world.random.randf()
-			var kind : int = Land.PASTURE
-			if roll < world.settings.field_share:
-				kind = Land.FIELD
-			elif roll < world.settings.field_share + world.settings.forest_share:
-				kind = Land.FOREST
-			world.points.append(Land.new(kind))
+			world.points.append(Land.new(Land.FOREST if world.random.randf() < world.settings.forest_share else Land.PASTURE))
 
 
 static func _settle_lord(lord_name : String, world : World) -> void:
@@ -99,7 +93,6 @@ static func _found_town(cell : Vector2i, is_city : bool, world : World) -> void:
 	var mines : Vector2i = settings.city_mines if is_city else settings.village_mines
 	_place(Land.BUILT, settings.city_points if is_city else settings.village_points, free, town, world)
 	_place(Land.MINE, world.random.randi_range(mines.x, mines.y), free, town, world)
-	_place(Land.FIELD, settings.town_fields, free, town, world)
 
 
 static func _place(kind : int, count : int, free : Array, town : Town, world : World) -> void:
@@ -132,7 +125,7 @@ static func _populate(town : Town, world : World) -> void:
 			if place == Agent.NOWHERE and agent.job != Jobs.SMITH:
 				agent.job = Jobs.FARMER
 				place = world.free_point(reach, Jobs.LAND[Jobs.FARMER])
-			world.move_worker(agent, place) #(NOWHERE if the fields are full too: they look for work in the first season)
+			world.move_worker(agent, place) #(NOWHERE without a field: they look for work in the first season, and make one)
 		agent.skill[agent.job] = world.random.randf_range(settings.starting_skill.x, settings.starting_skill.y)
 		agent.tool_life[agent.job] = world.random.randi_range(1, Jobs.tool_life(agent.job, settings)) #so equipment doesn't all wear out at once
 		agent.sentiment = 1.0 - settings.starting_tax * settings.tax_grief

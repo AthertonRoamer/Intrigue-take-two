@@ -20,7 +20,7 @@ const _TEXTS : Dictionary = {
 	"{good} stored": "The lord's own stockpile of {good}. Goes up by what he buys in his city's market and down by what he sells there. It doesn't spoil, and his people can't use it. War gear also goes down when soldiers are given some, and up when one leaves and gives it back.",
 	"{good} imports": "Units of {good} merchants sold in this lord's towns last season that they had bought in another lord's land.",
 	"Regions": "Regions the lord rules, with or without a town. He starts with {home_size} × {home_size}, and takes or loses more in war.",
-	"Fields": "Location points of field in all the lord's regions. High quality ones count as one too. Goes up when people clear pasture or forest, and down when raiders destroy one.",
+	"Fields": "Location points of field in all the lord's regions. High quality ones count as one too. Goes up when people clear pasture or forest, and down when raiders destroy one or nobody works one for {fallow_seasons} seasons.",
 	"{good} tariff": "The share of a sale of {good} that merchants pay this lord if they bought it in another lord's land.",
 	"{good} order": "The lord's standing order for {good} in his city's market, where people and merchants have to come to deal with him: how many units a season, spread over its {market_rounds} markets, and at which price limit. It stays until he changes it. He buys at most coffers ÷ limit units, and sells at most what he has stored.",
 	"Tariff %": "The share of the sale that merchants pay you on goods from another lord's land. It lands in your coffers. Merchants ask more to make up for it, or stay away.",
@@ -155,12 +155,12 @@ const _TEXTS : Dictionary = {
 
 	#regions
 	"Ruled by": "The lord this region belongs to. His people can work its land, if they live within {reach} region of it.",
-	"Field": "Location points where grain grows. {workers_per_point} people can work each. New ones come from clearing pasture or forest.",
+	"Field": "Location points where grain grows. {workers_per_point} people can work each. New ones come from clearing pasture or forest. A field nobody works for {fallow_seasons} seasons turns back into pasture.",
 	"Pasture": "Location points that produce nothing. When the fields in reach are full, people can turn one into field with {pasture_effort} seasons of one person's work.",
 	"Forest": "Location points that produce nothing. When the fields and pastures in reach are full, people can turn one into field with {forest_effort} seasons of one person's work.",
 	"Mine": "Location points where iron is dug. {workers_per_point} people can work each. Mines never run out, and no new ones appear.",
 	"Built Up": "Location points covered by buildings: {city_points} for a city, {village_points} for a village. Nobody works on them.",
-	"High Quality Field": "Fields where every farmer grows {rich_boost} times as much. {workers_per_point} people can work each, and they are taken before other fields. There are none unless they were put there in the map editor.",
+	"High Quality Field": "Fields where every farmer grows {rich_boost} times as much. {workers_per_point} people can work each, and they are taken before other fields. They never turn back into pasture by themselves. There are none unless they were put there in the map editor.",
 	"High Quality Mine": "Mines where every miner digs {rich_boost} times as much. {workers_per_point} people can work each, and they are taken before other mines. There are none unless they were put there in the map editor.",
 	"Desert": "Location points that nobody can use. They produce nothing and can't be turned into field. There are none unless they were put there in the map editor.",
 	"Workers": "People working these points this season, wherever they live. A point holds at most {workers_per_point}.",

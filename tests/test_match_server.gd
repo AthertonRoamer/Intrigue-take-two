@@ -32,8 +32,8 @@ func test_maps_that_break_the_rules() -> void:
 	var server : MatchServer = MatchServer.new(7, {ADA: "Ada", BO: "Bo"})
 	var land : PackedByteArray = server.world.land_kinds()
 	var town_point : int = land.find(Land.BUILT)
-	var field_point : int = land.find(Land.FIELD)
-	for change : Array in [[town_point, Land.FIELD], [field_point, Land.BUILT], [field_point, 200]]:
+	var open_point : int = land.find(Land.PASTURE)
+	for change : Array in [[town_point, Land.FIELD], [open_point, Land.BUILT], [open_point, 200]]:
 		var broken : PackedByteArray = land.duplicate()
 		broken[change[0]] = change[1]
 		check(not server.start_game(ADA, broken), "point %d as %d" % change)

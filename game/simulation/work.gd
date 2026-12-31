@@ -20,9 +20,7 @@ static func produce(world : World) -> void:
 		if agent.job != Jobs.SMITH: #(they work between the markets)
 			_practise(agent, _do_job(agent, world), world.settings)
 	for land in world.points:
-		if land.kind in Land.CLEARABLE and land.cleared >= Land.clearing_effort(land.kind, world.settings):
-			land.kind = Land.FIELD
-			land.cleared = 0.0
+		land.change_with_use(world.settings)
 
 
 ##Returns whether there was anything to do.
@@ -38,6 +36,7 @@ static func _do_job(agent : Agent, world : World) -> bool:
 	if land.kind in Land.CLEARABLE:
 		land.cleared += agent.willingness(world.settings.unhappy_work)
 	else:
+		land.tended = true
 		var made : float = output(agent, world)
 		agent.stock[Jobs.GOOD[agent.job]] += made
 		world.towns[agent.town].count_produced(Jobs.GOOD[agent.job], made)

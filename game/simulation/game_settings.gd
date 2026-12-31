@@ -9,17 +9,16 @@ extends Resource
 @export var village_people : int = 50
 @export var city_points : int = 4 #location points the buildings of a city cover
 @export var village_points : int = 1
-@export var city_mines : Vector2i = Vector2i(2, 8) #fewest and most mine points in the city's region
-@export var village_mines : Vector2i = Vector2i(0, 3)
-@export var town_fields : int = 6 #field points in the region of each town
-@export var field_share : float = 0.15 #share of the open country that starts as field
-@export var forest_share : float = 0.35 #the rest is pasture
+@export var city_mines : Vector2i = Vector2i(3, 6) #fewest and most mine points in the city's region
+@export var village_mines : Vector2i = Vector2i(0, 1)
+@export var forest_share : float = 0.1 #the rest of the open country is pasture: people make the fields
 
 @export_group("Land")
 @export var workers_per_point : int = 5
 @export var reach : int = 1 #how many regions from their town people go to work
 @export var pasture_effort : float = 5.0 #seasons of one person's work to turn a point into field
 @export var forest_effort : float = 20.0
+@export var fallow_seasons : int = 2 #seasons a field nobody works on takes to turn back into pasture
 
 @export_group("People")
 @export var starting_coins : float = 40.0
