@@ -9,8 +9,8 @@ extends Resource
 @export var village_people : int = 50
 @export var city_points : int = 4 #location points the buildings of a city cover
 @export var village_points : int = 1
-@export var city_mines : Vector2i = Vector2i(3, 6) #fewest and most mine points in the city's region
-@export var village_mines : Vector2i = Vector2i(0, 1)
+@export var city_mines : Vector2i = Vector2i(9, 12) #fewest and most mine points in the city's region
+@export var village_mines : Vector2i = Vector2i(1, 2)
 @export var forest_share : float = 0.1 #the rest of the open country is pasture: people make the fields
 
 @export_group("Land")
