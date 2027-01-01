@@ -1,7 +1,7 @@
 class_name Loans
 
 ##Lending the lord's coins to people who can't afford their equipment. The lord decides how much there is to lend, and the interest follows from how
-##many want it: it rises until only as many are left as the coins are enough for. Every loan keeps the interest it was given at. Loans are given in the
+##many want it: it rises until only as many are left as the coins are enough for, and falls when there are more coins than anybody wants. Every loan keeps the interest it was given at. Loans are given in the
 ##lord's city, so people from elsewhere walk there first.
 
 
@@ -54,14 +54,16 @@ static func _everybody_wanting(world : World, lord : Lord) -> Array[Dictionary]:
 
 
 ##What becomes of these requests if this many coins are there to lend: {rate, count, coins}. The first count of them get their loan. The interest is
-##what the first one turned away would have paid at most, or nothing if there is enough for everybody.
+##what the first one turned away would have paid at most. If there is just enough for everybody, it is what the last one pays at most, and the more is
+##left over, the less: half of that for twice the coins they want.
 static func terms_for(asked : Array, fund : float) -> Dictionary:
 	var coins : float = 0.0
 	for i in asked.size():
 		if coins + asked[i].amount > fund + Market.DUST:
 			return {"rate": asked[i].top_rate, "count": i, "coins": coins}
 		coins += asked[i].amount
-	return {"rate": 0.0, "count": asked.size(), "coins": coins}
+	var rate : float = 0.0 if asked.is_empty() else asked[-1].top_rate * minf(coins / fund, 1.0)
+	return {"rate": rate, "count": asked.size(), "coins": coins}
 
 
 ##Takes this season's payments, and gives up on people who keep missing them.

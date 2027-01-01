@@ -4,9 +4,11 @@ const REQUESTS : Array = [{"amount": 10.0, "top_rate": 0.3}, {"amount": 20.0, "t
 
 
 func test_less_to_lend_means_more_interest() -> void:
-	for case : Array in [[0.0, 0.3, 0], [15.0, 0.2, 1], [30.0, 0.1, 2], [39.0, 0.1, 2], [40.0, 0.0, 3], [500.0, 0.0, 3]]:
+	for case : Array in [[0.0, 0.3, 0], [15.0, 0.2, 1], [30.0, 0.1, 2], [39.0, 0.1, 2], [40.0, 0.1, 3], [80.0, 0.05, 3], [400.0, 0.01, 3]]:
 		var terms : Dictionary = Loans.terms_for(REQUESTS, case[0])
-		check_equal([terms.rate, terms.count], [case[1], case[2]], "%d coins to lend" % case[0])
+		check_near(terms.rate, case[1], "interest with %d coins to lend" % case[0])
+		check_equal(terms.count, case[2], "loans with %d coins to lend" % case[0])
+	check_equal(Loans.terms_for([], 50.0), {"rate": 0.0, "count": 0, "coins": 0.0}, "when nobody asks")
 
 
 func test_payments_pay_a_loan_off() -> void:
