@@ -424,6 +424,37 @@ func test_a_ban_stops_trade_both_ways_until_it_is_lifted() -> void:
 	check(_traded_abroad(world, 10) > 0.0, "trade never came back")
 
 
+func test_a_ban_keeps_merchants_out_of_the_other_land() -> void:
+	var world : World = make_world(["Ada", "Bo", "Cy"])
+	play(world, 15, 0.1)
+	check(_count_guests(world, 0, 1) > 0, "nobody goes there anyway")
+	Simulation.advance(world, {0: [Orders.set_ban(1, true)]})
+	var others : int = 0
+	for season in 8:
+		for step in Simulation.steps(world, {}):
+			step.call()
+			check_equal(_count_guests(world, 0, 1), 0, "merchants in or on the way to the banned land in season %d" % world.season)
+		Simulation.finish(world, {})
+		others += _count_guests(world, 0, 2) + _count_guests(world, 1, 2)
+	check(others > 0, "nobody goes to the third land either")
+	Simulation.advance(world, {0: [Orders.set_ban(1, false)]})
+	var back : int = 0
+	for season in 10:
+		Simulation.advance(world, {})
+		back += _count_guests(world, 0, 1)
+	check(back > 0, "they never came back")
+
+
+##Merchants of one of two lords who are in the land of the other, or on their way to it.
+func _count_guests(world : World, a : int, b : int) -> int:
+	return world.agents.filter(func(agent : Agent) -> bool:
+		if agent.job != Jobs.MERCHANT:
+			return false
+		var home : int = world.lord_of(world.towns[agent.town]).id
+		var target : int = world.lord_of(world.markets[agent.destination]).id
+		return home == a and target == b or home == b and target == a).size()
+
+
 ##Units sold between the two lands in the coming seasons, or in the last one if seasons is 0.
 func _traded_abroad(world : World, seasons : int) -> float:
 	var units : float = 0.0

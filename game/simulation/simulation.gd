@@ -39,6 +39,7 @@ static func _start(world : World, early : Dictionary) -> void:
 	for town in world.towns:
 		town.start_season()
 	world.trade_log.start_season()
+	Merchants.obey_bans(world)
 	Loans.lend(world)
 
 

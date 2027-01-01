@@ -70,7 +70,7 @@ static func ask(agent : Agent, town : Town, good : int, asks : Market.Book, rout
 	var kept : float = 1.0 - routes.tariff(town, good, origin)
 	if kept <= 0.0:
 		return
-	var elsewhere : float = routes.best_sale(town, good, origin) * world.settings.patience if can_haul(agent) else 0.0
+	var elsewhere : float = routes.for_people_of(world.towns[agent.town]).best_sale(town, good, origin) * world.settings.patience if can_haul(agent) else 0.0
 	asks.add(elsewhere / kept, agent.cargo.amount[good], _sell.bind(town, good, kept, world), agent)
 
 
@@ -144,6 +144,15 @@ static func _buy(units : float, price : float, agent : Agent, good : int, origin
 	agent.cargo.origin[good] = origin
 
 
+##Those who may not trade where they are, or where they are going, because of a ban turn back home.
+static func obey_bans(world : World) -> void:
+	for agent in world.agents:
+		if agent.job == Jobs.MERCHANT and world.is_trade_banned(world.lord_of(world.towns[agent.town]).id, world.lord_of(world.markets[agent.destination]).id):
+			agent.destination = agent.town
+			if agent.place == agent.town:
+				agent.rounds_left = 0
+
+
 ##Decides on the next trip, with the latest prices. Everybody else goes home, except soldiers.
 static func plan(world : World, routes : Routes = Routes.new(world)) -> void:
 	var with_iron : Array[Town] = world.towns.filter(func(town : Town) -> bool: return town.offered[Goods.IRON] > Market.DUST)
@@ -159,12 +168,13 @@ static func plan(world : World, routes : Routes = Routes.new(world)) -> void:
 			if agent.cargo.is_empty(): #(there is no carrying it without a cart)
 				agent.destination = _best_place_for_a_cart(agent, here, with_iron, routes, world)
 			continue
-		var start : Dictionary = routes.best_start(here, room(agent, world.settings), agent.cargo.is_empty())
+		var open : Routes = routes.for_people_of(world.towns[agent.town])
+		var start : Dictionary = open.best_start(here, room(agent, world.settings), agent.cargo.is_empty())
 		if agent.cargo.is_empty():
-			agent.missed_good = routes.best_deal(here).main
+			agent.missed_good = open.best_deal(here).main
 			agent.destination = start.to
 		else: #sell it, or take it along to where there is more to load
-			var sale : Dictionary = routes.best_way(here, agent.cargo)
+			var sale : Dictionary = open.best_way(here, agent.cargo)
 			agent.destination = start.to if start.pace > sale.pace else sale.to
 
 
@@ -175,6 +185,8 @@ static func _best_place_for_a_cart(agent : Agent, here : Town, with_iron : Array
 	var best : Town = here
 	var best_price : float = INF
 	for town in with_iron:
+		if routes.for_people_of(world.towns[agent.town]).is_closed(town):
+			continue
 		var price : float = town.price[Goods.IRON]
 		if price * missing > agent.coins + agent.borrowed() or town.offered[Goods.IRON] < missing or price > best_price or price * missing > Trade.equipment_money(agent, town, world.settings):
 			continue

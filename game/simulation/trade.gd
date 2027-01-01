@@ -45,20 +45,22 @@ static func _go_to_markets(agent : Agent, traders : Array[Array], routes : Route
 		return
 	for good in range(Goods.GRAIN + 1, Goods.ALL.size()):
 		if stock[good] > Market.DUST or good == buys \
-				or hauls and (agent.cargo.holds(good) or Merchants.is_buying(agent, good, routes.best_deal(world.markets[agent.place]), world.settings)):
+				or hauls and (agent.cargo.holds(good) or Merchants.is_buying(agent, good, routes.for_people_of(world.towns[agent.town]).best_deal(world.markets[agent.place]), world.settings)):
 			traders[good][agent.place].append(agent)
 
 
 static func _hold_market(town : Town, good : int, traders : Array, routes : Routes, world : World) -> Dictionary:
 	var bids : Market.Book = Market.Book.new(true)
 	var asks : Market.Book = Market.Book.new(false)
-	var deal : Routes.Deal = routes.best_deal(town)
 	var loading : Array[Agent] = [] #merchants who want it for their next trip
+	var deals : Array[Routes.Deal] = [] #what that trip is
+	var sharing : Dictionary = {} #deal -> how many of them are after it
 	var wanted : Array[float] = [] #what they bid for besides that
 	var buy : Callable = _buy.bind(good)
 	var sell : Callable = _sell.bind(good)
 	for agent : Agent in traders:
-		var loads : bool = agent.job == Jobs.MERCHANT and Merchants.is_buying(agent, good, deal, world.settings)
+		var deal : Routes.Deal = routes.for_people_of(world.towns[agent.town]).best_deal(town) if agent.job == Jobs.MERCHANT else null
+		var loads : bool = deal != null and Merchants.is_buying(agent, good, deal, world.settings)
 		var units : float
 		if good == Goods.GRAIN:
 			units = _order_grain(agent, bids, asks, 0 if loads else world.settings.reserve_meals, world.settings, buy, sell) #(cargo comes before a store of meals)
@@ -66,6 +68,8 @@ static func _hold_market(town : Town, good : int, traders : Array, routes : Rout
 			units = _order_for_work(agent, town, good, bids, asks, routes, world)
 		if loads:
 			loading.append(agent)
+			deals.append(deal)
+			sharing[deal] = sharing.get(deal, 0) + 1
 			wanted.append(units)
 		elif agent.job == Jobs.MERCHANT and agent.cargo.holds(good):
 			Merchants.ask(agent, town, good, asks, routes, world)
@@ -76,7 +80,7 @@ static func _hold_market(town : Town, good : int, traders : Array, routes : Rout
 	var own_bids : int = bids.size() #(the merchants' come last)
 	var own_units : float = bids.units
 	for i in loading.size():
-		Merchants.bid(loading[i], town, good, wanted[i], bids, deal, loading.size(), routes, world)
+		Merchants.bid(loading[i], town, good, wanted[i], bids, deals[i], sharing[deals[i]], routes, world)
 	var result : Dictionary = Market.clear(bids, asks, town.price[good])
 	result.offered = asks.units
 	result.wanted = own_units - bids.bought_by_first(own_bids)

@@ -13,6 +13,8 @@ var _wears : Array[PackedFloat64Array] = [] #the same for the coins of cart used
 var _merchants : Dictionary = {} #destination and main good of a local deal -> how many merchants live where that is the best one
 var _local_deals : Array[Deal] = [] #by town: the best deal for its people, or null until somebody asks
 var _deals : Array[Deal] = [] #by town: the best deal, or null until somebody asks
+var _is_closed : PackedByteArray = PackedByteArray() #by town: whether its lord and that of these merchants ban trade. Empty if that goes for none
+var _by_lord : Dictionary = {} #lord -> the routes open to merchants from his land, if a ban closes some
 var _starts : Dictionary = {} #town -> what it takes to start the best deal of each other one
 var _sales : Dictionary = {} #town, good and origin -> what the best sale brings
 
@@ -35,8 +37,11 @@ class Deal:
 		return profit / rounds
 
 
-func _init(world : World, by_usual_prices : bool = false) -> void:
+func _init(world : World, by_usual_prices : bool = false, open_to_all : Routes = null, closed : PackedByteArray = PackedByteArray()) -> void:
 	_world = world
+	if open_to_all != null:
+		_leave_out(closed, open_to_all)
+		return
 	var merchants : PackedInt32Array = PackedInt32Array() #by home
 	merchants.resize(world.towns.size())
 	for agent in world.agents:
@@ -52,8 +57,35 @@ func _init(world : World, by_usual_prices : bool = false) -> void:
 		_kept.append(Goods.ALL.map(func(good : int) -> PackedFloat64Array: return _kept_everywhere(good, lord.id)))
 	_local_deals.resize(world.towns.size())
 	_deals.resize(world.markets.size())
+	for lord in world.lords:
+		_close_land(lord)
 	for town in world.towns:
 		count_merchant(town, merchants[town.id])
+
+
+##What is left for merchants from a lord's land where a ban keeps them out of another's. Nothing is worth anything there.
+func _close_land(lord : Lord) -> void:
+	var is_closed : PackedByteArray = PackedByteArray(_world.markets.map(func(town : Town) -> int: return int(_world.is_trade_banned(lord.id, _world.region_lord[town.region]))))
+	if is_closed.has(1):
+		_by_lord[lord.id] = Routes.new(_world, false, self, is_closed)
+
+
+##Makes these the same routes as those open to all, without the closed towns.
+func _leave_out(closed : PackedByteArray, open_to_all : Routes) -> void:
+	_is_closed = closed
+	_prices = open_to_all._prices
+	_sold = open_to_all._sold
+	_takes = open_to_all._takes
+	_rounds = open_to_all._rounds
+	_wears = open_to_all._wears
+	_deals.resize(_world.markets.size())
+	for by_good : Array in open_to_all._kept:
+		_kept.append(by_good.map(func(kept : PackedFloat64Array) -> PackedFloat64Array:
+			var open : PackedFloat64Array = kept.duplicate()
+			for town in open.size():
+				if closed[town] == 1:
+					open[town] = 0.0
+			return open))
 
 
 func _add_ways(from : Town) -> void:
@@ -73,6 +105,11 @@ func _kept_everywhere(good : int, origin : int) -> PackedFloat64Array:
 	for town in _world.markets:
 		kept.append(_prices[town.id][good] * (1.0 - tariff(town, good, origin)))
 	return kept
+
+
+##The routes open to merchants who live in a town.
+func for_people_of(home : Town) -> Routes:
+	return _by_lord.get(_world.region_lord[home.region], self)
 
 
 ##What a unit of a good brings at the best other town, after tariff and cart wear.
@@ -118,8 +155,20 @@ func best_way(from : Town, cargo : Agent.Cargo) -> Dictionary:
 ##The best trip to make with goods from a town. It makes most in the time it takes.
 func best_deal(from : Town) -> Deal:
 	if _deals[from.id] == null:
-		_deals[from.id] = _find_deal(from)
+		_deals[from.id] = _find_deal(from) if not is_closed(from) else _no_deal(from)
 	return _deals[from.id]
+
+
+func is_closed(town : Town) -> bool:
+	return not _is_closed.is_empty() and _is_closed[town.id] == 1
+
+
+func _no_deal(from : Town) -> Deal:
+	var deal : Deal = Deal.new()
+	deal.from = from.id
+	deal.to = from.id
+	deal.rounds = 1
+	return deal
 
 
 func _find_deal(from : Town) -> Deal:
@@ -232,9 +281,10 @@ func _value(from : int, to : int, good : int, origin : int) -> float:
 ##The best deal somebody living in a town could make, taking goods out or bringing them in.
 func local_deal(home : Town) -> Deal:
 	if _local_deals[home.id] == null:
-		var best : Deal = best_deal(home)
+		var routes : Routes = for_people_of(home)
+		var best : Deal = routes.best_deal(home)
 		for from in _world.towns:
-			var deal : Deal = best_deal(from)
+			var deal : Deal = routes.best_deal(from)
 			if from != home and deal.to == home.id and deal.pace() > best.pace():
 				best = deal
 		_local_deals[home.id] = best
