@@ -25,6 +25,7 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.coffers = lord.coffers
 	stats.tax_rate = lord.tax_rate
 	stats.tax_income = lord.tax_income
+	stats.bans = lord.bans.duplicate()
 	stats.tariff_income = lord.tariff_income
 	stats.trade_income = lord.trade_income
 	stats.loan_income = lord.loan_income

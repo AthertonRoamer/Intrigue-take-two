@@ -311,6 +311,9 @@ func best_start(from : Town, room : float, may_stay : bool) -> Dictionary:
 	return {"to": best, "pace": best_pace}
 
 
+##The share of a sale that goes to the lord there. Where trade is banned that is all of it, so nobody offers anything.
 func tariff(to : Town, good : int, origin : int) -> float:
 	var lord : Lord = _world.lord_of(to)
-	return 0.0 if lord.id == origin else lord.tariff[good]
+	if lord.id == origin:
+		return 0.0
+	return 1.0 if _world.is_trade_banned(lord.id, origin) else lord.tariff[good]

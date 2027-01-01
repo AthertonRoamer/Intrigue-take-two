@@ -9,6 +9,7 @@ var soldiers : int #the same for his soldiers
 var diggers : int #those digging new ones
 var last_tax_rate : float #what people paid last, and what they go by before they hear of a new one
 var tariff : Array[float] = Goods.none() #by good: share of the sale that merchants pay on goods from another lord's land
+var bans : Array[int] = [] #lords whose land his own may not trade with
 var trade_amount : Array[float] = Goods.none() #by good: units to buy every season, or to sell from the stockpile if below zero
 var trade_limit : Array[float] = Goods.none() #by good: the most to pay for a unit, or the least to take
 var loan_fund : float = 0.0 #the most coins to lend out in a season

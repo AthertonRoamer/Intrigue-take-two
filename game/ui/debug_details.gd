@@ -78,14 +78,14 @@ func _fill_lords(table : StatsTable) -> void:
 	var rows : Array = []
 	for lord in _view.lords.size():
 		rows.append([_view.lords[lord].name] + _lord_cells(_view.stats.lords[lord]) + _policy_cells(_view.lords[lord]))
-	table.fill(["Lord"] + _lord_columns() + _per_good("%s tariff") + _per_good("%s order") + ["Soldiers wanted", "Wage"], rows)
+	table.fill(["Lord"] + _lord_columns() + _per_good("%s tariff") + ["Trade bans"] + _per_good("%s order") + ["Soldiers wanted", "Wage"], rows)
 
 
 func _policy_cells(lord : Dictionary) -> Array:
 	var orders : Array = Goods.FOR_LORDS.map(func(good : int) -> String:
 		var amount : float = lord.trade_amount[good]
 		return "none" if amount == 0.0 else "%s %d at %d" % ["buy" if amount > 0.0 else "sell", absf(amount), lord.trade_limit[good]])
-	return _for_lords(lord.tariff).map(_percent) + orders + [lord.soldiers_wanted, lord.wage]
+	return _for_lords(lord.tariff).map(_percent) + [", ".join(lord.bans.map(func(id : int) -> String: return _view.lords[id].name))] + orders + [lord.soldiers_wanted, lord.wage]
 
 
 func _per_good(title : String) -> Array:

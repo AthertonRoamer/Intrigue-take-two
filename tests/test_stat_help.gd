@@ -41,7 +41,7 @@ func test_every_named_stat_in_a_label_is_explained() -> void:
 
 func _check_labels() -> void: #braces that are left mean a name without an explanation
 	var labels : Array[Node] = _screen.find_children("*", "RichTextLabel", true, false).filter(func(node : Node) -> bool: return node is StatLabel)
-	check_equal(labels.size(), 20, "labels")
+	check_equal(labels.size(), 21, "labels")
 	for label : StatLabel in labels:
 		var shown : String = label.get_parsed_text()
 		check(shown != "" and not shown.contains("{"), "%s shows '%s'" % [label.name, shown])

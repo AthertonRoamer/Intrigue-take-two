@@ -411,6 +411,50 @@ func test_full_tariff_shuts_foreign_goods_out() -> void:
 			check_equal(world.lords[0].imports[good], 0.0, "%s imports in season %d" % [Goods.NAMES[good], i + 1])
 
 
+func test_a_ban_stops_trade_both_ways_until_it_is_lifted() -> void:
+	var world : World = make_world()
+	play(world, 15, 0.1)
+	check(_traded_abroad(world, 5) > 0.0, "the two lands never trade anyway")
+	Simulation.advance(world, {0: [Orders.set_ban(1, true), Orders.set_ban(0, true)]})
+	check_equal(world.lords[0].bans, [1], "bans, where one on himself doesn't count")
+	check(world.reports[0].has("You banned trade with Bo.") and world.reports[1].has("Ada banned trade with you."), "the reports don't say so")
+	check_near(_traded_abroad(world, 0) + _traded_abroad(world, 8), 0.0, "units sold abroad during the ban")
+	Simulation.advance(world, {0: [Orders.set_ban(1, false)]})
+	check(world.reports[1].has("Ada allowed trade with you again."), "the report doesn't say it was lifted")
+	check(_traded_abroad(world, 10) > 0.0, "trade never came back")
+
+
+##Units sold between the two lands in the coming seasons, or in the last one if seasons is 0.
+func _traded_abroad(world : World, seasons : int) -> float:
+	var units : float = 0.0
+	for season in maxi(seasons, 1):
+		if seasons > 0:
+			Simulation.advance(world, {})
+		for route : Vector3i in world.trade_log.last_season:
+			if world.lord_of(world.markets[route.x]) != world.lord_of(world.markets[route.y]):
+				units += world.trade_log.last_season[route].units
+	return units
+
+
+func test_bans_are_switched_in_the_laws_tab() -> void:
+	var world : World = make_world()
+	world.lords[1].bans = [0]
+	var screen : MatchScreen = load("res://game/ui/match_screen.tscn").instantiate()
+	screen.current_match = Match.new()
+	add_child(screen)
+	var tab : LawsTab = screen.get_node("%Laws")
+	for is_banned : bool in [true, false]:
+		var view : Dictionary = WorldView.for_lord(world, 0)
+		view.map_editor = World.NOBODY
+		screen._show_view(view)
+		check_equal(tab.planned_orders(), [], "nothing changed yet")
+		check(screen.get_node("%BannedBy").visible and screen.get_node("%BannedBy").text.contains("Bo"), "Bo's ban isn't shown")
+		screen.get_node("%Bans").get_child(0).button_pressed = is_banned
+		check_equal(tab.planned_orders(), [Orders.set_ban(1, is_banned)], "orders")
+		Orders.apply(Orders.set_ban(1, is_banned), world.lords[0])
+	screen.current_match.free()
+
+
 func test_lands_with_different_strengths_trade_and_tariffs_cut_it() -> void:
 	var free : float = 0.0
 	var taxed : float = 0.0

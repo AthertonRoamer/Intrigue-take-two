@@ -12,6 +12,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	var lines : Array[String] = []
 	for battle in world.battles:
 		_write_battle(battle, lord.id, world, lines)
+	_write_bans(world, lord, before, after, lines)
 	lines.append("%d coins of tax came in." % roundi(now.tax_income))
 	if now.tariff_income >= 0.5:
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
@@ -56,6 +57,14 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		if world.lord_of(town) == lord:
 			_write_town(town, before.towns[town.id], after.towns[town.id], lines)
 	return lines
+
+
+static func _write_bans(world : World, lord : Lord, before : Dictionary, after : Dictionary, lines : Array[String]) -> void:
+	for other in world.lords:
+		for pair : Array in [[lord.id, other.id, "You", other.name], [other.id, lord.id, other.name, "you"]]:
+			var was_banned : bool = before.lords[pair[0]].bans.has(pair[1])
+			if after.lords[pair[0]].bans.has(pair[1]) != was_banned:
+				lines.append("%s %s trade with %s%s." % [pair[2], "allowed" if was_banned else "banned", pair[3], " again" if was_banned else ""])
 
 
 ##What a lord hears of a battle he was in, or of what happened to his region.

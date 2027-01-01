@@ -5,6 +5,7 @@ class_name Orders
 
 const SET_TAX : String = "set_tax"
 const SET_TARIFF : String = "set_tariff"
+const SET_BAN : String = "set_ban"
 const SET_TRADE : String = "set_trade"
 const SET_LOANS : String = "set_loans"
 const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
@@ -25,6 +26,11 @@ static func set_tax(rate : float) -> Dictionary:
 ##Goods from another lord's land pay this share of their sale.
 static func set_tariff(good : int, rate : float) -> Dictionary:
 	return {"type": SET_TARIFF, "good": good, "rate": rate}
+
+
+##Forbids trade with another lord's land from now on, or allows it again.
+static func set_ban(lord_id : int, is_banned : bool) -> Dictionary:
+	return {"type": SET_BAN, "lord": lord_id, "is_banned": is_banned}
 
 
 ##Buys this many units in the lord's city every season from now on, for at most limit each. Below zero, sells from the stockpile for at least limit.
@@ -70,6 +76,8 @@ static func is_legal(order : Variant) -> bool:
 			return _is_number(order.get("rate"), 0.0, 1.0)
 		SET_TARIFF:
 			return _is_good(order.get("good")) and _is_number(order.get("rate"), 0.0, 1.0)
+		SET_BAN: #(one on a lord who doesn't exist has no effect)
+			return _is_count(order.get("lord"), 0) and order.get("is_banned") is bool
 		SET_TRADE:
 			return _is_good(order.get("good")) and _is_number(order.get("amount"), -MOST_UNITS, MOST_UNITS) \
 					and _is_number(order.get("limit"), 0.0, HIGHEST_LIMIT)
@@ -92,6 +100,10 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 			lord.tax_rate = order.rate
 		SET_TARIFF:
 			lord.tariff[order.good] = order.rate
+		SET_BAN:
+			lord.bans.erase(order.lord)
+			if order.is_banned and order.lord != lord.id:
+				lord.bans.append(order.lord)
 		SET_TRADE:
 			lord.trade_amount[order.good] = order.amount
 			lord.trade_limit[order.good] = order.limit

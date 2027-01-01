@@ -31,6 +31,11 @@ func lord_of(town : Town) -> Lord:
 	return lords[region_lord[town.region]]
 
 
+##Whether goods from one lord's land may not be sold in the other's. It takes only one of them to forbid it.
+func is_trade_banned(a : int, b : int) -> bool:
+	return lords[a].bans.has(b) or lords[b].bans.has(a)
+
+
 func agent_with(id : int) -> Agent:
 	var i : int = mini(id, agents.size() - 1) #they stay in order when somebody dies, so nobody is further back than that
 	while agents[i].id != id:

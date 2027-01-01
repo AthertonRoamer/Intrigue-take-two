@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://game/ui/equipment_tab.gd" id="8"]
 [ext_resource type="Script" path="res://game/ui/war_tab.gd" id="9"]
 [ext_resource type="Script" path="res://game/ui/economy_overview.gd" id="10"]
+[ext_resource type="Script" path="res://game/ui/laws_tab.gd" id="11"]
 
 [sub_resource type="StyleBoxFlat" id="tooltip_panel"]
 content_margin_left = 10.0
@@ -257,6 +258,26 @@ text = "Raid"
 [node name="Planned" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs/War"]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="Laws" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("11")
+
+[node name="BansLabel" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Laws"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("6")
+
+[node name="Bans" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs/Laws"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BannedBy" type="Label" parent="Margin/Columns/Menu/Tabs/Laws"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
 
 [node name="EquipmentTab" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs"]
 unique_name_in_owner = true
