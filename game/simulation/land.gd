@@ -13,6 +13,7 @@ var kind : int
 var workers : int = 0
 var becoming : int = FIELD #what people are turning it into, or last were: field or mine
 var cleared : float = 0.0 #work already done on that
+var improved : float = 0.0 #seasons builders have worked on making it high quality
 var tended : bool = false #somebody farmed or mined it this season
 var idle_seasons : int = 0 #since somebody last did
 
@@ -35,6 +36,7 @@ func change_with_use(settings : GameSettings) -> void:
 func _become(new_kind : int) -> void:
 	kind = new_kind
 	cleared = 0.0
+	improved = 0.0
 	idle_seasons = 0
 
 

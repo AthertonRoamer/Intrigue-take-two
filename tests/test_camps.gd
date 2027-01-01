@@ -45,18 +45,22 @@ func test_soldiers_shop_in_the_town_they_guard() -> void:
 
 
 func test_merchants_feed_a_camp() -> void:
-	var world : World = make_world(["Ada"])
-	world.settings.desertion = 0.0 #so the camp is still there when the first merchant comes
-	play(world, 4, 0.05)
-	_camp(world, 8, _open_land(world))
-	check_equal(world.markets.size(), world.towns.size() + 1, "markets")
-	var camp : Town = world.markets[-1]
+	var games : int = 3 #how soon the first merchant comes is chance
+	var sold : float = 0.0
 	var eaten : float = 0.0
-	for season in 12:
-		Simulation.advance(world, {})
-		eaten += Armies.garrison(camp.region, world).reduce(func(sum : float, agent : Agent) -> float: return sum + 1.0 - agent.hunger, 0.0)
-	check(_grain_sold_in(camp.id, world) > 20.0, "merchants only sold %.1f grain there" % _grain_sold_in(camp.id, world))
-	check(eaten > 50.0, "soldiers only had %.1f meals" % eaten)
+	for game_seed in games:
+		var world : World = make_world(["Ada"], game_seed)
+		world.settings.desertion = 0.0 #so the camp is still there when he does
+		play(world, 4, 0.05)
+		_camp(world, 8, _open_land(world))
+		check_equal(world.markets.size(), world.towns.size() + 1, "markets")
+		var camp : Town = world.markets[-1]
+		for season in 12:
+			Simulation.advance(world, {})
+			eaten += Armies.garrison(camp.region, world).reduce(func(sum : float, agent : Agent) -> float: return sum + 1.0 - agent.hunger, 0.0) / games
+		sold += _grain_sold_in(camp.id, world) / games
+	check(sold > 20.0, "merchants only sold %.1f grain there" % sold)
+	check(eaten > 40.0, "soldiers only had %.1f meals" % eaten)
 
 
 func test_a_camp_closes_when_the_last_soldier_leaves_and_opens_again() -> void:

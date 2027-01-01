@@ -21,6 +21,9 @@ var consumed_in_all : Array[float] = Goods.none()
 
 var soldiers : int = 0 #standing there at the last market
 var smiths : int = 0 #living there
+var builders : int = 0 #living there, while everybody chooses their work
+var builder_fee : float #coins each of them asks for a season
+var builders_wanted : float = 0.0 #seasons of work for them that somebody can pay for, in all regions they may work in
 var best_skill : Array[float] = [0.0, 0.0, 0.0, 0.0] #by civil job: of those living there, where the lord pays for lessons in it
 var smith_output : float = 0.0 #what they could make this season
 var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate elsewhere

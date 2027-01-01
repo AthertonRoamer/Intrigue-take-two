@@ -355,14 +355,14 @@ script = ExtResource("6")
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-tooltip_text = "Build a road from its left side to its right side"
+tooltip_text = "Have a road built from its left side to its right side"
 text = "left-right"
 
 [node name="RoadUpDown" type="CheckBox" parent="Margin/Columns/Menu/Tabs/Invest/RoadRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-tooltip_text = "Build a road from its top to its bottom"
+tooltip_text = "Have a road built from its top to its bottom"
 text = "up-down"
 
 [node name="InvestmentsLabel" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Invest"]

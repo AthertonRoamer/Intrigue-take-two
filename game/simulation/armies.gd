@@ -307,6 +307,7 @@ static func _wreck(region : int, raiders : int, world : World) -> int:
 				target.tool_life[job] = 0
 		else:
 			world.points[target].kind = Land.PASTURE
+			world.points[target].improved = 0.0
 			for agent in world.agents:
 				if agent.workplace == target:
 					world.move_worker(agent, Agent.NOWHERE)

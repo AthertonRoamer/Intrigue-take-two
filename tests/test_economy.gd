@@ -6,13 +6,16 @@ const RECOVERY_GAMES : int = 6
 const LAND_GAMES : int = 3
 
 
-##A lord's people fill all the land he starts with, and a little more of it means fewer of them go hungry.
+##A lord's people fill all the land he starts with, and a little more of it means fewer of them go hungry. That is without
+##builders: with them people can also get more out of the land they have, so more of it helps less.
 func test_a_lord_needs_slightly_more_land_than_he_starts_with() -> void:
 	var unused : float = 0.0 #share of the land he starts with, on average. Some always lies idle for a season before somebody else takes it
 	var hungry : Array[float] = [0.0, 0.0] #share of his people on average, without and with more land
 	for game_seed in LAND_GAMES:
 		for case in 2:
 			var world : World = make_world(["Ada", "Bo"], game_seed)
+			world.settings.field_builders = 1000000
+			world.settings.mine_builders = 1000000
 			if case == 1:
 				_hand_over(world, 2)
 			for season in 30:

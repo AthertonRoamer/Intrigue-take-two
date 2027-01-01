@@ -15,8 +15,9 @@ var has_lost_land : bool = false #last season, because they couldn't pay the pro
 var post : int = NOWHERE #the region a soldier guards
 var coins : float
 var stock : Array[float] = Goods.none() #by good
-var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
-var tool_life : Array[int] = [0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
+var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
+var tool_life : Array[int] = [0, 0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
+var is_hired : bool = false #whether a builder had work last season
 var has_forged : bool = false #whether a smith had any iron to work since the season began
 var cargo : Cargo = Cargo.new()
 var missed_good : int = NOWHERE #what a merchant wanted most at the last market, if he got nothing at all: he was too poor, or nobody sold

@@ -85,10 +85,12 @@ extends Resource
 @export var npc_foresight : float = 8.0 #seasons his coffers should help to pay the soldiers
 
 @export_group("Investments")
-@export var road_cost : float = 150.0 #coins for a road across a region, one way
+@export var road_builders : int = 10 #seasons of one builder's work for a road across a region, one way
+@export var field_builders : int = 4 #the same to make a field high quality
+@export var mine_builders : int = 10
+@export var builder_fee : float = 15.0 #coins a builder asks for a season at first
 @export var road_march : int = 3 #the most regions soldiers get along roads in a season
 @export var road_wear : float = 0.1 #how much a region with a road wears a cart, compared to one without
-@export var improvement_cost : float = 30.0 #coins to make land high quality, for everybody who fits on it
 @export var lesson_cost : float = 10.0 #coins for whoever teaches an apprentice for a season
 @export var lesson_gain : float = 0.5 #how much of the way to their teacher's skill an apprentice gets in a season
 @export var smallest_lesson : float = 0.1 #how much more skill a teacher needs to have

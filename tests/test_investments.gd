@@ -1,6 +1,6 @@
 extends TestCase
 
-##What a lord pays for so his people earn more: better land and lessons.
+##What a lord pays for so his people earn more: which land is made better, see also Builders, and lessons.
 
 
 func _make_played_world(lord_names : Array[String] = ["Ada"]) -> World:
@@ -10,30 +10,9 @@ func _make_played_world(lord_names : Array[String] = ["Ada"]) -> World:
 	return world
 
 
-func test_improved_land_pays_those_who_work_it_and_gives_more() -> void:
-	for job in Places.JOBS:
-		var world : World = _make_played_world()
-		var lord : Lord = world.lords[0]
-		var point : int = Investments.improvable(lord, job, world)[0]
-		var workers : Array[Agent] = world.agents.filter(func(agent : Agent) -> bool: return agent.workplace == point)
-		var coins : Array = workers.map(func(agent : Agent) -> float: return agent.coins)
-		var made : float = Work.output(workers[0], world)
-		var all_coins : float = total_coins(world)
-		lord.improvements[job] = 1
-		Investments.pay(world)
-		var cost : float = Investments.improvement_cost(job, world.settings)
-		check_equal(world.points[point].kind, Jobs.LAND[job][0], "kind")
-		for i in workers.size():
-			check_near(workers[i].coins - coins[i], cost / workers.size(), "pay of each worker")
-		check_near(Work.output(workers[0], world), made * world.settings.rich_boost, "output")
-		check_near(lord.coffers, 5000.0 - cost, "coffers")
-		check_equal([lord.improved[job], lord.invested], [1, cost], "counted")
-		check_near(total_coins(world), all_coins, "all coins", 0.01)
-
-
 func test_only_worked_land_of_his_own_is_improved_near_the_city_first() -> void:
 	var world : World = _make_played_world(["Ada", "Bo"])
-	var found : Array[int] = Investments.improvable(world.lords[0], Jobs.FARMER, world)
+	var found : Array[int] = Builders.improvable(world.lords[0], Jobs.FARMER, world)
 	check(found.size() > 50, "only %d fields" % found.size())
 	for point in found:
 		check(world.points[point].kind == Land.FIELD and world.points[point].workers > 0 and world.region_lord[point / World.POINTS_PER_REGION] == 0, "point %d" % point)
@@ -70,13 +49,11 @@ func test_lessons_pay_the_teacher_and_bring_the_apprentice_closer() -> void:
 func test_the_next_wages_are_kept_back() -> void:
 	var world : World = _make_played_world()
 	var lord : Lord = world.lords[0]
-	var cost : float = Investments.improvement_cost(Jobs.FARMER, world.settings)
-	lord.coffers = lord.wages_due() + cost * 2.5
-	lord.improvements[Jobs.FARMER] = 10
+	lord.coffers = lord.wages_due() + world.settings.lesson_cost * 2.5
 	lord.apprenticeships[Jobs.FARMER] = 1000
 	Investments.pay(world)
-	check_equal(lord.improved[Jobs.FARMER], 2, "fields")
-	check(lord.taught[Jobs.FARMER] > 0 and lord.coffers >= lord.wages_due() - 0.01, "%d were taught, and %.1f coins are left" % [lord.taught[Jobs.FARMER], lord.coffers])
+	check_equal(lord.taught[Jobs.FARMER], 2, "people taught")
+	check(lord.coffers >= lord.wages_due(), "%.1f coins are left" % lord.coffers)
 	lord.coffers = 0.0
 	Investments.pay(world)
 	check_equal(lord.coffers, 0.0, "empty coffers")
@@ -124,8 +101,11 @@ func test_investments_are_set_in_their_tab_and_reported() -> void:
 	tab._squares[Jobs.FARMER].value = 3
 	tab._people[Jobs.MINER].value = 2
 	check_equal(tab.planned_orders(), [Orders.set_improvements(Jobs.FARMER, 3), Orders.set_apprenticeships(Jobs.MINER, 2)], "orders")
-	check(screen.get_node("%InvestmentsLabel").get_parsed_text().contains("200 coins"), "the cost isn't shown")
-	for season in 3:
+	check(screen.get_node("%InvestmentsLabel").get_parsed_text().contains("This takes 12 builders at about 15.0 coins. You have 0.\nInvestments: up to 200 coins."), screen.get_node("%InvestmentsLabel").get_parsed_text())
+	var heard : String = ""
+	for season in 5:
 		Simulation.advance(world, {0: tab.planned_orders()})
-	check("\n".join(world.reports[0]).contains("You invested 200 coins: you made 3 fields high quality and had 2 apprentices taught."), str(world.reports[0]))
+		heard += "\n".join(world.reports[0])
+	for words : String in ["coins: you made 3 fields high quality and had 2 apprentices taught.", "more, but there were none."]:
+		check(heard.contains(words), "nothing like '%s' in: %s" % [words, heard])
 	screen.current_match.free()

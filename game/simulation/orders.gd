@@ -8,6 +8,7 @@ const SET_LAND_TAX : String = "set_land_tax"
 const SET_TARIFF : String = "set_tariff"
 const SET_BAN : String = "set_ban"
 const SET_TRADE : String = "set_trade"
+const MOST_ROADS : int = 1000 #one lord can have planned
 const BUILD_ROAD : String = "build_road"
 const SET_IMPROVEMENTS : String = "set_improvements"
 const SET_APPRENTICESHIPS : String = "set_apprenticeships"
@@ -48,9 +49,10 @@ static func set_trade(good : int, amount : float, limit : float) -> Dictionary:
 	return {"type": SET_TRADE, "good": good, "amount": amount, "limit": limit}
 
 
-##Builds a road across one of the lord's regions at the end of this season: Roads.LEFT_RIGHT or UP_DOWN. For both it takes two orders.
-static func build_road(region : int, way : int) -> Dictionary:
-	return {"type": BUILD_ROAD, "region": region, "way": way}
+##Has builders make a road across one of the lord's regions, Roads.LEFT_RIGHT or UP_DOWN, until it is finished, or calls them off. For both ways it takes two
+##orders.
+static func build_road(region : int, way : int, is_wanted : bool = true) -> Dictionary:
+	return {"type": BUILD_ROAD, "region": region, "way": way, "is_wanted": is_wanted}
 
 
 ##Pays to make this many fields or mines, whichever this job works in, high quality at the end of every season from now on.
@@ -112,7 +114,7 @@ static func is_legal(order : Variant) -> bool:
 			return _is_good(order.get("good")) and _is_number(order.get("amount"), -MOST_UNITS, MOST_UNITS) \
 					and _is_number(order.get("limit"), 0.0, HIGHEST_LIMIT)
 		BUILD_ROAD: #(whether it can be built is up to Roads)
-			return order.get("region") is int and order.get("way") is int and order.way in Roads.WAYS
+			return order.get("region") is int and order.get("way") is int and order.way in Roads.WAYS and order.get("is_wanted") is bool
 		SET_IMPROVEMENTS:
 			return order.get("job") is int and order.job in Places.JOBS and _is_count(order.get("squares"), 0)
 		SET_APPRENTICESHIPS:
@@ -148,7 +150,9 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 			lord.trade_amount[order.good] = order.amount
 			lord.trade_limit[order.good] = order.limit
 		BUILD_ROAD:
-			lord.road_plans.append(Vector2i(order.region, order.way))
+			lord.road_plans.erase(Vector2i(order.region, order.way))
+			if order.is_wanted and order.region >= 0 and lord.road_plans.size() < MOST_ROADS:
+				lord.road_plans.append(Vector2i(order.region, order.way))
 		SET_IMPROVEMENTS:
 			lord.improvements[order.job] = order.squares
 		SET_APPRENTICESHIPS:

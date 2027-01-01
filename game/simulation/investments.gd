@@ -1,7 +1,7 @@
 class_name Investments
 
-##What a lord pays for so his people earn more later: roads, better land, and lessons. He pays at the end of each season, out of what his coffers hold beyond
-##the next wages, and every coin goes to his own people.
+##Lessons a lord pays for so his people earn more later, and what goes for all he pays for, see also Builders. He pays at the end of each season, out of what his coffers hold beyond
+##the next wages.
 
 
 ##Somebody who would teach, and somebody of the same town and trade who would learn from them.
@@ -10,53 +10,11 @@ class Lesson:
 	var apprentice : Agent
 
 
-##Makes the investments of every lord, roads first, as far as his coins go.
+##Pays for the lessons every lord wants, as far as his coins go.
 static func pay(world : World) -> void:
 	for lord in world.lords:
-		Roads.build(lord, world)
-		for job in Places.JOBS:
-			_improve_land(lord, job, world)
 		for job in Jobs.CIVIL:
 			_teach(lord, job, world)
-
-
-##Coins it costs to improve a field or mine: so many for everybody who fits there.
-static func improvement_cost(job : int, settings : GameSettings) -> float:
-	return settings.improvement_cost * Jobs.most_workers(job, settings)
-
-
-##The fields or mines in a lord's land that can become high quality: ordinary ones somebody works. The fullest come first, and then those nearest to his
-##city.
-static func improvable(lord : Lord, job : int, world : World) -> Array[int]:
-	var found : Array[int] = []
-	for point in world.points.size():
-		var land : Land = world.points[point]
-		if land.kind == Jobs.LAND[job].back() and land.workers > 0 and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
-			found.append(point)
-	var city : Vector2i = world.cell_of(world.towns[lord.city].region)
-	var distance : Dictionary = {} #point -> regions, squared
-	for point in found:
-		distance[point] = city.distance_squared_to(world.cell_of(point / World.POINTS_PER_REGION))
-	found.sort_custom(func(a : int, b : int) -> bool:
-		if world.points[a].workers != world.points[b].workers:
-			return world.points[a].workers > world.points[b].workers
-		return distance[a] < distance[b] if distance[a] != distance[b] else a < b)
-	return found
-
-
-##Those who work the land do it, and share the pay.
-static func _improve_land(lord : Lord, job : int, world : World) -> void:
-	if lord.improvements[job] == 0:
-		return
-	var cost : float = improvement_cost(job, world.settings)
-	var pay : Dictionary = {} #point -> coins for each of its workers
-	for point in improvable(lord, job, world).slice(0, mini(lord.improvements[job], _affordable(lord, cost))):
-		pay[point] = cost / world.points[point].workers
-		world.points[point].kind = Jobs.LAND[job][0]
-		lord.improved[job] += 1
-		spend(cost, lord)
-	for agent in world.agents:
-		agent.coins += pay.get(agent.workplace, 0.0)
 
 
 ##The lessons there is use for in a trade, those who know least first. In each town the best teaches whoever knows least, the second best the next, and

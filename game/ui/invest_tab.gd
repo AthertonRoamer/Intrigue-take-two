@@ -2,7 +2,7 @@ class_name InvestTab
 extends VBoxContainer
 
 ##What the lord pays for every season so his people earn more later: better land and lessons. And roads, each built once. The map picks the region for
-##them, and shows the ones planned here.
+##them, and shows the planned ones. Builders make the land better and the roads.
 
 signal roads_changed(plans : Array[Vector2i]) #region and way of each planned so far
 
@@ -17,25 +17,25 @@ var _settings : GameSettings = GameSettings.new()
 var _lord : Dictionary = {} #as the server last sent it
 var _view : Dictionary = {}
 var _region : int = -1 #where a road would go
-var _roads : Array[Vector2i] = [] #planned: region, way
+var _roads : Array[Vector2i] = [] #planned, whether builders have started or not: region, way
+var _fee : float = 0.0 #coins for a builder for a season
 var _left_after_wages : float = 0.0 #coins
 var _squares : Dictionary = {} #by job: SpinBox
 var _people : Dictionary = {} #by job: SpinBox
 var _possible : Dictionary = {} #SpinBox -> Label
+var _costs : Dictionary = {} #the same
 
 
 func _ready() -> void:
 	for job in Places.JOBS:
-		_squares[job] = _add_row("{Better land|%s}" % ("Improve fields" if job == Jobs.FARMER else "Improve mines"), Investments.improvement_cost(job, _settings))
+		_squares[job] = _add_row("{Better land|%s}" % ("Improve fields" if job == Jobs.FARMER else "Improve mines"))
 	for job in Jobs.CIVIL:
-		_people[job] = _add_row("{Apprenticeships|Teach %s}" % TRADES[job].to_lower(), _settings.lesson_cost)
-
-
+		_people[job] = _add_row("{Apprenticeships|Teach %s}" % TRADES[job].to_lower())
 	for way : int in _road_choices:
 		_road_choices[way].toggled.connect(_plan_road.bind(way))
 
 
-func _add_row(markup : String, cost : float) -> SpinBox:
+func _add_row(markup : String) -> SpinBox:
 	var title : StatLabel = StatLabel.new()
 	title.markup = markup
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -45,7 +45,6 @@ func _add_row(markup : String, cost : float) -> SpinBox:
 	number.select_all_on_focus = true
 	number.value_changed.connect(func(_value : float) -> void: _show_cost())
 	var cost_label : Label = Label.new()
-	cost_label.text = "%d" % cost
 	var possible : Label = Label.new()
 	for label : Label in [cost_label, possible]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -54,6 +53,7 @@ func _add_row(markup : String, cost : float) -> SpinBox:
 	for control : Control in [title, number, cost_label, possible]:
 		_rows.add_child(control)
 	_possible[number] = possible
+	_costs[number] = cost_label
 	return number
 
 
@@ -61,14 +61,23 @@ func show_view(view : Dictionary) -> void:
 	_view = view
 	_lord = view.lords[view.you]
 	_left_after_wages = maxf(view.stats.lords[view.you].coffers - _lord.soldiers_wanted * _lord.top_wage, 0.0)
+	_fee = _usual_fee()
 	for job in Places.JOBS:
+		_costs[_squares[job]].text = str(roundi(Builders.needed(job, _settings) * _fee))
 		_squares[job].value = _lord.improvements[job]
 		_possible[_squares[job]].text = str(view.improvable[job])
 	for job in Jobs.CIVIL:
+		_costs[_people[job]].text = str(roundi(_settings.lesson_cost))
 		_people[job].value = _lord.apprenticeships[job]
 		_possible[_people[job]].text = str(view.lessons[job])
-	_roads.clear()
+	_roads.assign(view.road_plans)
 	_show_roads()
+
+
+##What builders in the lord's own towns ask on average.
+func _usual_fee() -> float:
+	var own : Array = _view.towns.filter(func(town : Dictionary) -> bool: return town.lord == _view.you)
+	return own.reduce(func(sum : float, town : Dictionary) -> float: return sum + town.builder_fee, 0.0) / maxi(own.size(), 1)
 
 
 func show_region(region : int) -> void:
@@ -98,13 +107,14 @@ func _show_roads() -> void:
 
 
 func _show_cost() -> void:
-	var most : float = 0.0
+	var builders : int = _roads.size() * _settings.road_builders
+	var lessons : float = 0.0
 	for job in Places.JOBS:
-		most += _squares[job].value * Investments.improvement_cost(job, _settings)
+		builders += int(_squares[job].value) * Builders.needed(job, _settings)
 	for job in Jobs.CIVIL:
-		most += _people[job].value * _settings.lesson_cost
-	var for_roads : String = ", %s %d once" % ["1 road" if _roads.size() == 1 else "%d roads" % _roads.size(), roundi(_roads.size() * _settings.road_cost)] if not _roads.is_empty() else ""
-	_explanation.markup = "{Investments}: up to %d coins every season%s.\nYour {Coffers|coffers} hold %d more than the next wages take." % [most, for_roads, _left_after_wages]
+		lessons += _people[job].value * _settings.lesson_cost
+	_explanation.markup = "This takes %d {Builders|builders} at about %.1f coins. You have %d.\n{Investments}: up to %d coins. Your {Coffers|coffers} have %d to spare." % [builders, _fee,
+			_view.stats.lords[_view.you].builders, roundi(builders * _fee + lessons), _left_after_wages]
 
 
 ##The orders for the plans made here.
@@ -120,5 +130,9 @@ func planned_orders() -> Array:
 		if int(_people[job].value) != _lord.apprenticeships[job]:
 			orders.append(Orders.set_apprenticeships(job, int(_people[job].value)))
 	for plan in _roads:
-		orders.append(Orders.build_road(plan.x, plan.y))
+		if not _view.road_plans.has(plan):
+			orders.append(Orders.build_road(plan.x, plan.y))
+	for plan : Vector2i in _view.road_plans:
+		if not _roads.has(plan):
+			orders.append(Orders.build_road(plan.x, plan.y, false))
 	return orders

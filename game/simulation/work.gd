@@ -77,6 +77,8 @@ static func _do_job(agent : Agent, world : World) -> bool:
 	match agent.job:
 		Jobs.SOLDIER:
 			return true
+		Jobs.BUILDER: #(they are hired when the season ends)
+			return agent.is_hired
 		Jobs.MERCHANT:
 			return Merchants.can_haul(agent)
 	if agent.workplace == Agent.NOWHERE or not _is_at_home(agent):
@@ -118,6 +120,8 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 			return Smiths.prospects(agent, world)
 		Jobs.SOLDIER:
 			return Armies.prospects(agent, world)
+		Jobs.BUILDER:
+			return Builders.prospects(agent, world)
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
 	var made_bare : float = 0.0
@@ -175,6 +179,7 @@ static func _take_best_job(agent : Agent, places : Places, routes : Routes, worl
 	routes.count_merchant(world.towns[agent.town], int(best_job == Jobs.MERCHANT) - int(agent.job == Jobs.MERCHANT))
 	var lord : Lord = world.lord_of(world.towns[agent.town])
 	lord.diggers -= int(_is_digging(agent, world))
+	world.towns[agent.town].builders += int(best_job == Jobs.BUILDER) - int(agent.job == Jobs.BUILDER)
 	if best_job != agent.job and best_job in Jobs.CIVIL:
 		lord.open_apprenticeships[best_job] -= 1
 	lord.soldiers += int(best_job == Jobs.SOLDIER) - int(agent.job == Jobs.SOLDIER)
@@ -188,11 +193,13 @@ static func _take_best_job(agent : Agent, places : Places, routes : Routes, worl
 static func _count_workers(world : World) -> void:
 	for town in world.towns:
 		Smiths.count(town, world)
+		town.builders = 0
 	for lord in world.lords:
 		lord.soldiers = Armies.soldiers_of(lord, world).size()
 		lord.miners = 0
 		lord.diggers = 0
 	for agent in world.agents:
+		world.towns[agent.town].builders += int(agent.job == Jobs.BUILDER)
 		if agent.job == Jobs.MINER and agent.workplace != Agent.NOWHERE:
 			var lord : Lord = world.lord_of(world.towns[agent.town])
 			lord.diggers += int(_is_digging(agent, world))
@@ -299,6 +306,8 @@ static func trip_cost(agent : Agent, world : World) -> float:
 			return 0.0
 		Jobs.SMITH:
 			return Smiths.season_earnings(agent, world)
+		Jobs.BUILDER:
+			return world.towns[agent.town].builder_fee if agent.is_hired else 0.0
 	return output(agent, world) * world.towns[agent.town].price[Jobs.GOOD[agent.job]]
 
 
@@ -310,6 +319,8 @@ static func has_work(agent : Agent, world : World) -> bool:
 			return Smiths.has_work(agent, world)
 		Jobs.SOLDIER:
 			return true
+		Jobs.BUILDER:
+			return Builders.has_work(agent, world)
 	return agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind in Jobs.LAND[agent.job]
 
 

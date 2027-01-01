@@ -13,6 +13,7 @@ var markets_left : int = 1 #this season, the one being held included
 var size : Vector2i #in regions
 var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
 var roads : Array[int] = [] #by region, see Roads
+var road_work : Dictionary = {} #Vector2i(region, way) -> seasons builders have worked on a road that isn't finished
 var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []
@@ -129,12 +130,13 @@ func distance_between(a : Town, b : Town) -> float:
 		_distances.clear()
 		for from in markets:
 			for to in markets:
-				_distances.append(_measure(from, to))
+				_distances.append(regions_apart(from.region, to.region))
 	return _distances[a.id * markets.size() + b.id]
 
 
-func _measure(a : Town, b : Town) -> float:
-	var way : Vector2i = (cell_of(a.region) - cell_of(b.region)).abs()
+##The way from one region to another, where a diagonal step is longer.
+func regions_apart(a : int, b : int) -> float:
+	var way : Vector2i = (cell_of(a) - cell_of(b)).abs()
 	var diagonal : int = mini(way.x, way.y)
 	return maxi(way.x, way.y) - diagonal + diagonal * sqrt(2.0)
 

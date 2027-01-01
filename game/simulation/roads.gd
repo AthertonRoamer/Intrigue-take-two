@@ -79,28 +79,12 @@ static func _step_wear(from : int, to : int, step : Vector2i, world : World) -> 
 	return ((world.settings.road_wear if world.roads[from] & way else 1.0) + (world.settings.road_wear if world.roads[to] & way else 1.0)) / 2.0
 
 
-##Builds what a lord has ordered, as long as he can pay. The people of his nearest town do the work and share the pay.
-static func build(lord : Lord, world : World) -> void:
-	for plan : Vector2i in lord.road_plans: #region, way
-		if plan.x < 0 or plan.x >= world.roads.size() or world.region_lord[plan.x] != lord.id or world.roads[plan.x] & plan.y:
-			continue
-		if not Investments.can_pay(lord, world.settings.road_cost):
-			lord.roads_unpaid += 1
-			continue
-		world.roads[plan.x] |= plan.y
-		world.forget_wear()
-		lord.roads_built += 1
-		Investments.spend(world.settings.road_cost, lord)
-		var builders : Array[Agent] = world.residents(_nearest_town(plan.x, lord, world))
-		for agent in builders:
-			agent.coins += world.settings.road_cost / builders.size()
+##plan: region, way.
+static func can_build(plan : Vector2i, lord : Lord, world : World) -> bool:
+	return plan.x >= 0 and plan.x < world.roads.size() and world.region_lord[plan.x] == lord.id and world.roads[plan.x] & plan.y == 0
 
 
-##The lord's city if he has no town with anybody in it.
-static func _nearest_town(region : int, lord : Lord, world : World) -> Town:
-	var nearest : Town = world.towns[lord.city]
-	for town in world.towns:
-		if world.lord_of(town) == lord and not world.residents(town).is_empty() \
-				and world.cell_of(region).distance_squared_to(world.cell_of(town.region)) < world.cell_of(region).distance_squared_to(world.cell_of(nearest.region)):
-			nearest = town
-	return nearest
+static func add(plan : Vector2i, world : World) -> void:
+	world.roads[plan.x] |= plan.y
+	world.road_work.erase(plan)
+	world.forget_wear()

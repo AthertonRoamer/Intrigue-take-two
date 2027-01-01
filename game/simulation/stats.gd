@@ -31,7 +31,7 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.bans = lord.bans.duplicate()
 	stats.invested = lord.invested
 	stats.roads_built = lord.roads_built
-	stats.roads_unpaid = lord.roads_unpaid
+	stats.improved_by_people = lord.improved_by_people.duplicate()
 	stats.improved = lord.improved.duplicate()
 	stats.taught = lord.taught.duplicate()
 	stats.tariff_income = lord.tariff_income
@@ -81,6 +81,6 @@ static func _of_people(people : Array[Agent]) -> Dictionary:
 		wealth += agent.coins
 		grain += agent.stock[Goods.GRAIN]
 		iron += agent.stock[Goods.IRON]
-	return {"people": people.size(), "farmers": jobs[Jobs.FARMER], "miners": jobs[Jobs.MINER], "merchants": jobs[Jobs.MERCHANT], "smiths": jobs[Jobs.SMITH],
+	return {"people": people.size(), "farmers": jobs[Jobs.FARMER], "miners": jobs[Jobs.MINER], "merchants": jobs[Jobs.MERCHANT], "smiths": jobs[Jobs.SMITH], "builders": jobs[Jobs.BUILDER],
 			"soldiers": jobs[Jobs.SOLDIER], "equipped": equipped, "hungry": hungry, "sentiment": sentiment / maxi(people.size(), 1), "wealth": wealth,
 			"grain": grain, "iron": iron}

@@ -1,16 +1,16 @@
 class_name Jobs
 
-enum {FARMER, MINER, MERCHANT, SMITH, SOLDIER}
+enum {FARMER, MINER, MERCHANT, SMITH, SOLDIER, BUILDER}
 
 const NONE : int = -1
 
-const ALL : Array[int] = [FARMER, MINER, MERCHANT, SMITH, SOLDIER]
+const ALL : Array[int] = [FARMER, MINER, MERCHANT, SMITH, SOLDIER, BUILDER]
 const CIVIL : Array[int] = [FARMER, MINER, MERCHANT, SMITH] #those people work in for themselves, with their own equipment
-const NAMES : Array[String] = ["farmer", "miner", "merchant", "smith", "soldier"]
-const TOOLS : Array[String] = ["plow", "pick", "cart", "hammer", "war gear"]
-const GOOD : Array[int] = [Goods.GRAIN, Goods.IRON, NONE, NONE, NONE] #what each job produces (smiths make several, see Goods.FORGED)
-const TOOL_GOOD : Array[int] = [Goods.PLOW, Goods.PICK, Goods.IRON, Goods.IRON, Goods.GEAR] #what their equipment is bought as
-const LAND : Array[Array] = [[Land.RICH_FIELD, Land.FIELD], [Land.RICH_MINE, Land.MINE], [], [], []] #the kinds it is done on, best first
+const NAMES : Array[String] = ["farmer", "miner", "merchant", "smith", "soldier", "builder"]
+const TOOLS : Array[String] = ["plow", "pick", "cart", "hammer", "war gear", ""] #builders need none
+const GOOD : Array[int] = [Goods.GRAIN, Goods.IRON, NONE, NONE, NONE, NONE] #what each job produces (smiths make several, see Goods.FORGED)
+const TOOL_GOOD : Array[int] = [Goods.PLOW, Goods.PICK, Goods.IRON, Goods.IRON, Goods.GEAR, NONE] #what their equipment is bought as
+const LAND : Array[Array] = [[Land.RICH_FIELD, Land.FIELD], [Land.RICH_MINE, Land.MINE], [], [], [], []] #the kinds it is done on, best first
 
 
 static func base_yield(job : int, settings : GameSettings) -> float:

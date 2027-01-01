@@ -17,8 +17,9 @@ static func only_for(world : World, lord_id : int) -> Dictionary:
 		"you": lord_id,
 		"loan_requests": Loans.requests(world, world.lords[lord_id]), #for the next season
 		"loans_wanted_elsewhere": Loans.count_elsewhere(world, world.lords[lord_id]),
-		"improvable": Places.JOBS.map(func(job : int) -> int: return Investments.improvable(world.lords[lord_id], job, world).size()),
+		"improvable": Places.JOBS.map(func(job : int) -> int: return Builders.improvable(world.lords[lord_id], job, world).size()),
 		"lessons": Jobs.CIVIL.map(func(job : int) -> int: return Investments.lessons(world.lords[lord_id], job, world).size()),
+		"road_plans": world.lords[lord_id].road_plans,
 		"report": world.reports[lord_id],
 	}
 
@@ -31,6 +32,7 @@ static func for_everybody(world : World) -> Dictionary:
 			garrisons[agent.post].append(agent)
 	return {
 		"season": world.season,
+		"road_work": world.road_work,
 		"size": world.size,
 		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate, "city": lord.city,
 				"improvements": lord.improvements, "apprenticeships": lord.apprenticeships, "land_tax": lord.land_tax, "land_value": LandTax.value(lord, world), "tariff": lord.tariff, "bans": lord.bans, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
@@ -40,7 +42,7 @@ static func for_everybody(world : World) -> Dictionary:
 				"soldiers_wanted": lord.soldiers_wanted, "wage": lord.wage, "top_wage": lord.top_wage()}),
 		"regions": range(world.region_lord.size()).map(func(region : int) -> Dictionary: return _region(world, region, garrisons[region])),
 		"towns": world.towns.map(func(town : Town) -> Dictionary: return {"name": town.name, "region": town.region, "is_city": town.is_city,
-				"lord": world.region_lord[town.region], "wage": world.lord_of(town).wage_in(town.id), "price": town.price, "traded": town.traded,
+				"lord": world.region_lord[town.region], "wage": world.lord_of(town).wage_in(town.id), "builder_fee": town.builder_fee, "price": town.price, "traded": town.traded,
 				"produced": town.produced, "consumed": town.consumed, "produced_in_all": town.produced_in_all, "consumed_in_all": town.consumed_in_all,
 				"eaten_away": town.eaten_away}),
 		"markets": world.markets.map(func(market : Town) -> Dictionary: return {"name": market.name, "region": market.region, "is_camp": market.is_camp,
@@ -70,14 +72,14 @@ static func _region(world : World, region : int, soldiers : Array[Agent]) -> Dic
 	return {"name": world.region_name(region), "lord": world.region_lord[region], "road": world.roads[region], "soldiers": soldiers.size(),
 			"hungry_soldiers": soldiers.filter(func(agent : Agent) -> bool: return agent.hunger > Stats.HUNGRY_FROM).size(),
 			"strength": Armies.total_strength(soldiers, world.settings), "points": points.map(func(land : Land) -> Dictionary:
-		return {"kind": land.kind, "workers": land.workers, "becoming": land.becoming, "cleared": land.cleared})}
+		return {"kind": land.kind, "workers": land.workers, "improved": land.improved, "becoming": land.becoming, "cleared": land.cleared})}
 
 
 static func _agent(agent : Agent) -> Dictionary:
 	return {"id": agent.id, "town": agent.town, "post": agent.post, "place": agent.place, "destination": agent.destination, "rounds_left": agent.rounds_left, "cargo": agent.cargo.amount,
 			"cargo_cost": agent.cargo.unit_cost, "cargo_origin": agent.cargo.origin, "missed_good": agent.missed_good,
 			"job": agent.job, "workplace": agent.workplace, "coins": agent.coins, "stock": agent.stock, "skill": agent.skill,
-			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income}
+			"tool_life": agent.tool_life, "sentiment": agent.sentiment, "hunger": agent.hunger, "income": agent.income, "is_hired": agent.is_hired}
 
 
 static func _loan(loan : Loan) -> Dictionary:

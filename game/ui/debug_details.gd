@@ -62,6 +62,9 @@ func _describe_region() -> String:
 			workers += point.workers
 			cleared[point.becoming] += point.cleared
 		var line : String = "{%s}: %d of %d points, %d {Workers|workers}" % [Land.NAMES[kind].capitalize(), points.size(), region.points.size(), workers]
+		var improved : float = points.reduce(func(sum : float, point : Dictionary) -> float: return sum + point.improved, 0.0)
+		if improved > 0.0:
+			line += ", %.1f seasons of {Improving|building} done" % improved
 		if cleared[Land.FIELD] > 0.0:
 			line += ", %.1f seasons of {Clearing|clearing} done" % cleared[Land.FIELD]
 		if cleared[Land.MINE] > 0.0:
@@ -172,15 +175,15 @@ func _meal_cells(towns : Array) -> Array:
 
 
 func _people_columns() -> Array:
-	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
+	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Builders", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
 
 
 func _people_cells(stats : Dictionary) -> Array:
-	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
+	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.builders, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
 			stats.grain, stats.iron]
 
 
-##Farmers last, because the few merchants, smiths and soldiers would be lost among them.
+##Farmers last, because the few with other jobs would be lost among them.
 func _fill_people(table : StatsTable) -> void:
 	var people : Array = range(_view.agents.size())
 	people.sort_custom(func(a : int, b : int) -> bool:
@@ -191,7 +194,7 @@ func _fill_people(table : StatsTable) -> void:
 	for i : int in people:
 		var agent : Dictionary = _view.agents[i]
 		rows.append([agent.id, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), _cargo(agent), agent.coins, agent.income,
-				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], agent.stock[Goods.GEAR], agent.stock[Goods.PLOW], agent.stock[Goods.PICK]] + agent.skill.map(_percent) + agent.tool_life
+				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], agent.stock[Goods.GEAR], agent.stock[Goods.PLOW], agent.stock[Goods.PICK]] + agent.skill.slice(0, Jobs.BUILDER).map(_percent) + agent.tool_life.slice(0, Jobs.BUILDER)
 				+ [_percent(agent.sentiment), _percent(agent.hunger)])
 	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "War gear", "Spare plows", "Spare picks", "Farming", "Mining", "Trading",
 			"Smithing", "Soldiering", "Plow life", "Pick life", "Cart life", "Hammer life", "War gear life", "Sentiment", "Hunger"], rows)
@@ -339,6 +342,8 @@ func _workplace(agent : Dictionary) -> String:
 		return "guards %s" % _view.regions[agent.post].name
 	if agent.job == Jobs.SMITH and agent.place == agent.town:
 		return "smithy"
+	if agent.job == Jobs.BUILDER:
+		return "building" if agent.is_hired else "nothing"
 	if agent.job == Jobs.MERCHANT:
 		var here : String = _view.markets[agent.place].name
 		return here if agent.destination == agent.place else "%s to %s" % [here, _view.markets[agent.destination].name]

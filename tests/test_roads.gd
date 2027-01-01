@@ -1,6 +1,6 @@
 extends TestCase
 
-##Roads: who can build them, how far soldiers get on them, and what they save merchants.
+##Roads: how far soldiers get on them, and what they save merchants.
 
 const ADA : int = 0
 const BO : int = 1
@@ -76,25 +76,6 @@ func test_soldiers_on_the_road_have_to_be_fought() -> void:
 	check_equal([world.region_lord[row[1]], world.region_lord[row[2]]], [ADA, BO], "rulers")
 
 
-func test_a_lord_builds_on_his_own_land_as_long_as_he_can_pay() -> void:
-	var world : World = make_world()
-	var ada : Lord = world.lords[ADA]
-	var cost : float = world.settings.road_cost
-	var own : int = world.towns[1].region
-	var coins : float = total_coins(world)
-	var builders : float = world.residents(world.towns[1]).reduce(func(sum : float, agent : Agent) -> float: return sum + agent.coins, 0.0)
-	ada.coffers += cost * 2.5 + ada.wages_due() - ada.coffers
-	coins = total_coins(world)
-	for order : Dictionary in [Orders.build_road(world.region_lord.find(BO), Roads.UP_DOWN), Orders.build_road(-1, Roads.UP_DOWN), Orders.build_road(9999, Roads.UP_DOWN),
-			Orders.build_road(own, Roads.LEFT_RIGHT), Orders.build_road(own, Roads.LEFT_RIGHT), Orders.build_road(own, Roads.UP_DOWN), Orders.build_road(own + 1, Roads.UP_DOWN)]:
-		Orders.apply(order, ada)
-	Investments.pay(world)
-	check_equal([world.roads[own], world.roads[own + 1], world.roads.count(Roads.NONE)], [Roads.BOTH, Roads.NONE, world.roads.size() - 1], "roads")
-	check_equal([ada.roads_built, ada.roads_unpaid, ada.invested], [2, 1, cost * 2.0], "counted")
-	check_near(world.residents(world.towns[1]).reduce(func(sum : float, agent : Agent) -> float: return sum + agent.coins, 0.0), builders + cost * 2.0, "coins of the village that built them", 0.01)
-	check_near(total_coins(world), coins, "all coins", 0.01)
-
-
 func test_carts_wear_less_on_a_road_but_are_no_faster() -> void:
 	var world : World = make_world()
 	var wear : Array = world.towns.map(func(town : Town) -> int: return world.cart_wear(world.towns[0], town))
@@ -137,10 +118,20 @@ func test_roads_are_planned_on_the_map_and_used_for_marches() -> void:
 	check(not war._can_reach_target(city), "the city is too far without a road")
 	Simulation.advance(world, {ADA: tab.planned_orders()})
 	show.call()
-	check_equal(tab.planned_orders(), [], "nothing planned any more")
+	check_equal(map._planned_roads, [Vector2i(city + 1, Roads.LEFT_RIGHT)] as Array[Vector2i], "still planned, without any builders")
+	check_equal(tab.planned_orders(), [], "nothing to order again")
+	map._select(city + 1)
+	screen.get_node("%RoadLeftRight").button_pressed = false
+	check_equal(tab.planned_orders(), [Orders.build_road(city + 1, Roads.LEFT_RIGHT, false)], "calling it off")
+	var heard : String = ""
+	for season in 5:
+		Simulation.advance(world, {})
+		heard += "\n".join(world.reports[ADA])
+	show.call()
+	map._select(city + 2)
 	check(war._can_reach_target(city), "the city is still too far")
 	map._select(city + 1)
 	check(screen.get_node("%RoadLeftRight").button_pressed and screen.get_node("%RoadLeftRight").disabled, "the road isn't shown as built")
 	check(screen.get_node("%RegionInfo").get_parsed_text().contains("Roads: left-right"), "nothing about the road: %s" % screen.get_node("%RegionInfo").get_parsed_text())
-	check("\n".join(world.reports[ADA]).contains("you built 1 road."), str(world.reports[ADA]))
+	check(heard.contains("you built 1 road."), heard)
 	screen.current_match.free()

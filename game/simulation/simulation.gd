@@ -71,6 +71,7 @@ static func _hold_markets(round : int, world : World) -> void:
 static func finish(world : World, orders : Dictionary) -> void:
 	for lord in world.lords:
 		_apply(orders.get(lord.id, []).filter(func(order : Dictionary) -> bool: return order.type in Orders.LATE), lord)
+	Builders.work(world)
 	_collect_taxes(world)
 	LandTax.collect(world)
 	Loans.collect(world)
@@ -92,7 +93,7 @@ static func finish(world : World, orders : Dictionary) -> void:
 
 static func _take_up_tools(world : World) -> void:
 	for agent in world.agents:
-		if agent.tool_life[agent.job] == 0 and agent.stock[Jobs.TOOL_GOOD[agent.job]] > Market.DUST:
+		if agent.tool_life[agent.job] == 0 and Jobs.TOOL_GOOD[agent.job] != Jobs.NONE and agent.stock[Jobs.TOOL_GOOD[agent.job]] > Market.DUST:
 			Work.take_up_tool(agent, world.markets_left == 1, world)
 
 

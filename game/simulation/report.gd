@@ -22,7 +22,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
 	if now.wages > 0.0:
 		lines.append("You paid %d coins of wages." % roundi(now.wages))
-	_write_investments(now, lines)
+	_write_investments(now, lord, lines)
 	if lord.wage_lost > 0.0:
 		lines.append("Your coffers can't pay %d soldiers a wage of %s any more. It fell to %s." % [lord.soldiers_wanted, lord.top_wage() + lord.wage_lost, lord.top_wage()])
 	if now.soldiers != was.soldiers:
@@ -64,7 +64,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	return lines
 
 
-static func _write_investments(now : Dictionary, lines : Array[String]) -> void:
+static func _write_investments(now : Dictionary, lord : Lord, lines : Array[String]) -> void:
 	var made : Array[String] = []
 	if now.roads_built > 0:
 		made.append("built %s" % _count(now.roads_built, "road"))
@@ -74,10 +74,17 @@ static func _write_investments(now : Dictionary, lines : Array[String]) -> void:
 	var taught : int = now.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0)
 	if taught > 0:
 		made.append("had %s taught" % _count(taught, "apprentice"))
+	if made.is_empty() and now.invested >= 0.5:
+		made.append("kept builders at work on what isn't finished yet")
 	if not made.is_empty():
 		lines.append("You invested %d coins: you %s." % [roundi(now.invested), " and ".join(made)])
-	if now.roads_unpaid > 0:
-		lines.append("Your coffers couldn't pay for %s you ordered." % _count(now.roads_unpaid, "road"))
+	if lord.builders_missing > 0:
+		lines.append("You could pay %s more, but there were none." % _count(lord.builders_missing, "builder"))
+	if lord.building_unpaid:
+		lines.append("Your coffers couldn't pay for all you want built.")
+	for job in Places.JOBS:
+		if now.improved_by_people[job] > 0:
+			lines.append("Your people had %s made high quality." % _count(now.improved_by_people[job], "field" if job == Jobs.FARMER else "mine"))
 
 
 static func _count(number : int, thing : String) -> String:

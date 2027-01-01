@@ -132,6 +132,7 @@ static func _populate(town : Town, world : World) -> void:
 	world.forget_residents()
 	Smiths.count(town, world)
 	town.usual_price = town.price.duplicate()
+	town.builder_fee = settings.builder_fee
 	for job in Jobs.CIVIL:
 		if Work.is_sold_ready(job): #as many as wear out in a season
 			town.usual_traded[Jobs.TOOL_GOOD[job]] = float(world.residents(town).filter(func(agent : Agent) -> bool: return agent.job == job).size()) / settings.tool_seasons
