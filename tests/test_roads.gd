@@ -93,6 +93,7 @@ func test_carts_wear_less_on_a_road_but_are_no_faster() -> void:
 func test_roads_are_planned_on_the_map_and_used_for_marches() -> void:
 	var world : World = make_world()
 	world.lords[ADA].coffers = 5000.0
+	world.lords[ADA].builder_limit = 60.0
 	var screen : MatchScreen = load("res://game/ui/match_screen.tscn").instantiate()
 	screen.current_match = Match.new()
 	add_child(screen)
@@ -118,6 +119,7 @@ func test_roads_are_planned_on_the_map_and_used_for_marches() -> void:
 	check(not war._can_reach_target(city), "the city is too far without a road")
 	Simulation.advance(world, {ADA: tab.planned_orders()})
 	show.call()
+	check("\n".join(world.reports[ADA]).contains("You needed 10 builders more, but none were left for the 60.0 coins you offer."), str(world.reports[ADA]))
 	check_equal(map._planned_roads, [Vector2i(city + 1, Roads.LEFT_RIGHT)] as Array[Vector2i], "still planned, without any builders")
 	check_equal(tab.planned_orders(), [], "nothing to order again")
 	map._select(city + 1)

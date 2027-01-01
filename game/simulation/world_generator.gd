@@ -64,6 +64,7 @@ static func _settle_lord(lord_name : String, homes : HomeLands, world : World) -
 	lord.last_tax_rate = lord.tax_rate
 	lord.soldiers_wanted = settings.city_soldiers + homes.villages[lord.id].size() * settings.village_soldiers
 	lord.wage = settings.starting_wage
+	lord.builder_limit = settings.starting_builder_limit
 	lord.coffers = settings.starting_pay_seasons * lord.wages_due()
 	world.lords.append(lord)
 	for cell : Vector2i in homes.regions[lord.id]:

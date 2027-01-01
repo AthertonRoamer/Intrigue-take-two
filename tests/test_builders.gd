@@ -16,6 +16,12 @@ func _make_world_with_builders(count : int, town : int = 0) -> World:
 		if agent.job == Jobs.BUILDER:
 			Work.change_job(agent, Jobs.FARMER, Agent.NOWHERE, world)
 	world.lords[ADA].coffers = 5000.0
+	world.lords[ADA].builder_limit = 30.0
+	for each in world.towns:
+		each.builder_fee = 15.0
+		each.price[Goods.GRAIN] = 5.0
+	for land in world.points:
+		land.improved = 0.0
 	_hire_out(world, town, count)
 	return world
 
@@ -33,10 +39,10 @@ func test_ten_builders_make_a_road_in_a_season() -> void:
 	var world : World = _make_world_with_builders(12)
 	var ada : Lord = world.lords[ADA]
 	var region : int = world.towns[0].region
-	var fee : float = world.towns[0].builder_fee
 	var coins : float = total_coins(world)
 	Orders.apply(Orders.build_road(region, Roads.UP_DOWN), ada)
 	Builders.work(world)
+	var fee : float = world.towns[0].builder_fee
 	check_equal(world.roads[region], Roads.UP_DOWN, "road")
 	check_equal(_builders(world).filter(func(agent : Agent) -> bool: return agent.is_hired).size(), 10, "hired")
 	check_near(_builders(world)[0].coins, fee, "fee")
@@ -44,7 +50,7 @@ func test_ten_builders_make_a_road_in_a_season() -> void:
 	check_near(ada.invested, fee * 10.0, "what Ada paid")
 	check_near(total_coins(world), coins, "all coins", 0.01)
 	check_equal([ada.roads_built, ada.road_plans.size(), ada.builders_missing], [1, 0, 0], "counted")
-	check(world.towns[0].builder_fee < fee, "the fee doesn't fall while two have no work")
+	check_near(fee, 15.0 / Builders.FEE_STEP, "the fee, while two have no work")
 
 
 func test_work_goes_on_until_it_is_finished_unless_called_off() -> void:
@@ -52,11 +58,10 @@ func test_work_goes_on_until_it_is_finished_unless_called_off() -> void:
 	var ada : Lord = world.lords[ADA]
 	var region : int = world.towns[0].region
 	var plan : Vector2i = Vector2i(region, Roads.LEFT_RIGHT)
-	var fee : float = world.towns[0].builder_fee
 	Orders.apply(Orders.build_road(region, Roads.LEFT_RIGHT), ada)
 	Builders.work(world)
 	check_equal([world.roads[region], world.road_work[plan], ada.builders_missing], [Roads.NONE, 6.0, 4], "after a season")
-	check(world.towns[0].builder_fee > fee, "the fee doesn't rise while builders are missing")
+	check_near(world.towns[0].builder_fee, 30.0, "the fee while builders are missing: what Ada would have paid another")
 	check_near(world.towns[0].builders_wanted, 4.0, "work left for next season")
 	Orders.apply(Orders.build_road(region, Roads.LEFT_RIGHT, false), ada)
 	Builders.work(world)
@@ -83,10 +88,11 @@ func test_better_land_takes_more_builders_for_a_mine() -> void:
 func test_lords_keep_the_next_wages() -> void:
 	var world : World = _make_world_with_builders(10)
 	var ada : Lord = world.lords[ADA]
-	ada.coffers = ada.wages_due() + world.towns[0].builder_fee * 2.5
+	ada.coffers = ada.wages_due() + 12.0 #enough for two who want at least 5 coins
 	Orders.apply(Orders.build_road(world.towns[0].region, Roads.UP_DOWN), ada)
 	Builders.work(world)
 	check_equal(world.road_work.values(), [2.0], "seasons of work she could pay for")
+	check_near(world.towns[0].builder_fee, 6.0, "fee")
 	check(ada.coffers >= ada.wages_due() and ada.building_unpaid, "%.1f coins are left" % ada.coffers)
 
 
@@ -134,19 +140,50 @@ func test_people_have_their_own_land_made_better() -> void:
 	check_near(total_coins(world), coins, "all coins", 0.01)
 
 
+func test_farmers_hire_as_many_as_they_can_pay_if_it_is_worth_it() -> void:
+	for is_worth_it : bool in [true, false]:
+		var world : World = _make_world_with_builders(4)
+		world.lords[ADA].coffers = 0.0
+		var point : int = Builders.improvable(world.lords[ADA], Jobs.FARMER, world)[0]
+		for town in world.towns:
+			town.usual_price[Goods.GRAIN] = 20.0 if is_worth_it else 0.5
+		for agent in world.agents:
+			if agent.workplace == point:
+				agent.skill[Jobs.FARMER] = 1.0
+				agent.coins = 15.0 + 6.0 #some meals, and together enough for two who want at least 5 coins
+		Builders.work(world)
+		check_near(world.points[point].improved, 2.0 if is_worth_it else 0.0, "seasons of work on the field")
+
+
+func test_the_highest_bid_gets_the_builders_and_all_pay_the_same() -> void:
+	for ada_pays_more : bool in [true, false]:
+		var world : World = _make_world_with_builders(10)
+		var bo : Lord = world.lords[BO]
+		bo.coffers = 5000.0
+		bo.builder_limit = 20.0 if ada_pays_more else 50.0
+		Orders.apply(Orders.build_road(world.towns[0].region, Roads.UP_DOWN), world.lords[ADA])
+		Orders.apply(Orders.build_road(world.region_lord.find(BO), Roads.UP_DOWN), bo)
+		Builders.work(world)
+		var winner : Lord = world.lords[ADA if ada_pays_more else BO]
+		var loser : Lord = world.lords[BO if ada_pays_more else ADA]
+		check(winner.invested > 0.0 and loser.invested == 0.0, "the winner paid %.1f, the other %.1f" % [winner.invested, loser.invested])
+		check(loser.builders_missing > 0, "the other misses nobody")
+		var fee : float = world.towns[0].builder_fee
+		check(fee <= winner.builder_limit and fee >= 15.0, "the fee is %.1f" % fee)
+		if not ada_pays_more:
+			check(fee >= 30.0, "Ada offered 30 coins nearby, and the fee is %.1f" % fee)
+		check_near(winner.invested, fee * 10.0, "all pay the same")
+
+
 func test_people_become_builders_while_there_is_work() -> void:
 	var world : World = _make_world_with_builders(0)
 	var ada : Lord = world.lords[ADA]
 	ada.improvements[Jobs.FARMER] = 5
-	Simulation.advance(world, {})
-	check(world.towns[0].builders_wanted >= 20.0, "only %.1f seasons of work" % world.towns[0].builders_wanted)
-	for season in 3:
-		Simulation.advance(world, {})
-	check(world.history[-1].lords[ADA].rich_fields >= 5, "%d better fields" % world.history[-1].lords[ADA].rich_fields)
-	check(_builders(world).size() >= 5, "only %d builders" % _builders(world).size())
-	ada.improvements[Jobs.FARMER] = 0
-	for agent in world.agents:
-		agent.coins = minf(agent.coins, 5.0)
 	Builders.work(world)
+	check_near(world.towns[0].builders_wanted, 20.0, "seasons of work")
 	Work.choose(world)
-	check(world.towns[0].builders_wanted > 0.0 or _builders(world).is_empty(), "%d are still builders" % _builders(world).size())
+	check(_builders(world).size() >= 5, "only %d builders" % _builders(world).size())
+	for town in world.towns:
+		town.builders_wanted = 0.0
+	Work.choose(world)
+	check(_builders(world).is_empty(), "%d are still builders" % _builders(world).size())

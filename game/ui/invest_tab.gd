@@ -20,6 +20,7 @@ var _region : int = -1 #where a road would go
 var _roads : Array[Vector2i] = [] #planned, whether builders have started or not: region, way
 var _fee : float = 0.0 #coins for a builder for a season
 var _left_after_wages : float = 0.0 #coins
+var _limit : SpinBox #the most to pay a builder
 var _squares : Dictionary = {} #by job: SpinBox
 var _people : Dictionary = {} #by job: SpinBox
 var _possible : Dictionary = {} #SpinBox -> Label
@@ -27,6 +28,8 @@ var _costs : Dictionary = {} #the same
 
 
 func _ready() -> void:
+	_limit = _add_row("{Builder limit|Pay a builder up to}")
+	_limit.step = 0.5
 	for job in Places.JOBS:
 		_squares[job] = _add_row("{Better land|%s}" % ("Improve fields" if job == Jobs.FARMER else "Improve mines"))
 	for job in Jobs.CIVIL:
@@ -62,6 +65,9 @@ func show_view(view : Dictionary) -> void:
 	_lord = view.lords[view.you]
 	_left_after_wages = maxf(view.stats.lords[view.you].coffers - _lord.soldiers_wanted * _lord.top_wage, 0.0)
 	_fee = _usual_fee()
+	_limit.value = _lord.builder_limit
+	_costs[_limit].text = "%.1f" % _fee
+	_possible[_limit].text = str(view.stats.lords[view.you].builders)
 	for job in Places.JOBS:
 		_costs[_squares[job]].text = str(roundi(Builders.needed(job, _settings) * _fee))
 		_squares[job].value = _lord.improvements[job]
@@ -113,8 +119,7 @@ func _show_cost() -> void:
 		builders += int(_squares[job].value) * Builders.needed(job, _settings)
 	for job in Jobs.CIVIL:
 		lessons += _people[job].value * _settings.lesson_cost
-	_explanation.markup = "This takes %d {Builders|builders} at about %.1f coins. You have %d.\n{Investments}: up to %d coins. Your {Coffers|coffers} have %d to spare." % [builders, _fee,
-			_view.stats.lords[_view.you].builders, roundi(builders * _fee + lessons), _left_after_wages]
+	_explanation.markup = "This takes %d {Builders|builders}, and at most %d coins.\nYour {Coffers|coffers} have %d more than the next wages take." % [builders, roundi(builders * _limit.value + lessons), _left_after_wages]
 
 
 ##The orders for the plans made here.
@@ -123,6 +128,8 @@ func planned_orders() -> Array:
 	for number : SpinBox in _possible:
 		if number.get_line_edit().has_focus(): #(the others may still hold old text)
 			number.apply() #what was typed counts, also without Enter
+	if not is_equal_approx(_limit.value, _lord.builder_limit):
+		orders.append(Orders.set_builder_limit(_limit.value))
 	for job in Places.JOBS:
 		if int(_squares[job].value) != _lord.improvements[job]:
 			orders.append(Orders.set_improvements(job, int(_squares[job].value)))

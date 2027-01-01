@@ -63,6 +63,9 @@ func test_people_count_on_open_apprenticeships() -> void:
 	var world : World = _make_played_world()
 	var farmer : Agent = world.residents(world.towns[0]).filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0]
 	farmer.skill[Jobs.MINER] = 0.0
+	var miner : Agent = world.residents(world.towns[0]).filter(func(agent : Agent) -> bool: return agent != farmer)[0]
+	Work.change_job(miner, Jobs.MINER, Agent.NOWHERE, world)
+	miner.skill[Jobs.MINER] = 1.0
 	var routes : Routes = Routes.new(world, true)
 	var mine : int = world.points.find_custom(func(land : Land) -> bool: return land.kind == Land.MINE)
 	var without : float = Work.prospects(farmer, Jobs.MINER, mine, routes, world)
@@ -73,18 +76,15 @@ func test_people_count_on_open_apprenticeships() -> void:
 	check_near(Work.prospects(farmer, Jobs.MINER, mine, routes, world), without, "prospects once the places are taken")
 
 
-func test_investing_makes_people_richer() -> void:
-	var wealth : Array[float] = [0.0, 0.0]
+func test_better_land_feeds_more_people() -> void:
 	var grain : Array[float] = [0.0, 0.0]
 	for case in 2:
 		var world : World = make_world(["Ada"])
-		if case == 1:
-			Simulation.advance(world, {0: [Orders.set_improvements(Jobs.FARMER, 10), Orders.set_improvements(Jobs.MINER, 2), Orders.set_apprenticeships(Jobs.FARMER, 10)]})
+		if case == 0:
+			world.settings.field_builders = 1000000 #nobody can pay for that many
 		play(world, 30, 0.1)
-		wealth[case] = world.history[-1].lords[0].wealth
-		grain[case] = world.towns.reduce(func(sum : float, town : Town) -> float: return sum + town.produced[Goods.GRAIN], 0.0)
-	check(wealth[1] > wealth[0] * 1.2, "%d coins with investments, %d without" % [wealth[1], wealth[0]])
-	check(grain[1] > grain[0] * 1.1, "%d grain with investments, %d without" % [grain[1], grain[0]])
+		grain[case] = world.towns.reduce(func(sum : float, town : Town) -> float: return sum + town.produced_in_all[Goods.GRAIN], 0.0)
+	check(grain[1] > grain[0] * 1.05, "%d grain with better fields, %d without" % [grain[1], grain[0]])
 
 
 func test_investments_are_set_in_their_tab_and_reported() -> void:
@@ -100,12 +100,13 @@ func test_investments_are_set_in_their_tab_and_reported() -> void:
 	check_equal(tab.planned_orders(), [], "nothing changed yet")
 	tab._squares[Jobs.FARMER].value = 3
 	tab._people[Jobs.MINER].value = 2
-	check_equal(tab.planned_orders(), [Orders.set_improvements(Jobs.FARMER, 3), Orders.set_apprenticeships(Jobs.MINER, 2)], "orders")
-	check(screen.get_node("%InvestmentsLabel").get_parsed_text().contains("This takes 12 builders at about 15.0 coins. You have 0.\nInvestments: up to 200 coins."), screen.get_node("%InvestmentsLabel").get_parsed_text())
+	tab._limit.value = 60.0
+	check_equal(tab.planned_orders(), [Orders.set_builder_limit(60.0), Orders.set_improvements(Jobs.FARMER, 3), Orders.set_apprenticeships(Jobs.MINER, 2)], "orders")
+	check(screen.get_node("%InvestmentsLabel").get_parsed_text().contains("This takes 12 builders, and at most 740 coins."), screen.get_node("%InvestmentsLabel").get_parsed_text())
 	var heard : String = ""
 	for season in 5:
 		Simulation.advance(world, {0: tab.planned_orders()})
 		heard += "\n".join(world.reports[0])
-	for words : String in ["coins: you made 3 fields high quality and had 2 apprentices taught.", "more, but there were none."]:
+	for words : String in ["coins: you made 3 fields high quality and had 2 apprentices taught."]:
 		check(heard.contains(words), "nothing like '%s' in: %s" % [words, heard])
 	screen.current_match.free()

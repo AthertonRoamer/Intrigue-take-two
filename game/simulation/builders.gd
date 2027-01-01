@@ -1,10 +1,10 @@
 class_name Builders
 
-##People who build for whoever pays them: roads for lords, and better land for lords and for those who work it. Every builder is hired for a season at a
-##time, for the fee that is usual in his town, and goes to wherever the work is. It goes up while there is more work than builders, and down while some are
-##left without any.
+##People who build for whoever pays them most: roads for lords, and better land for lords and for those who work it. They are hired for a season when it ends,
+##and go to wherever the work is. All who hire builders from the same town pay the same fee: when builders are short, the most that somebody offered who got
+##none, and while some are left without any work, a bit less every season.
 
-const FEE_STEP : float = 1.1 #how much the fee changes in a season
+const FEE_STEP : float = 1.1 #how much the fee changes in a season when nobody's offer decides it
 
 
 ##Something to build.
@@ -13,33 +13,125 @@ class Site:
 	var point : int = Agent.NOWHERE #the land to make better, or
 	var way : int = Roads.NONE #the road to build
 	var left : float #seasons of one builder's work
+	var worth : float = 0.0 #the most to pay a builder for a season
 	var lord : Lord = null #who pays, or if nobody:
 	var payers : Array[Agent] = []
 	var shares : Array[float] = [] #what each of them has for it
 
 
-##Builders work on everything somebody wants and can pay for: first for the lords, then for those who have most to spend on their land.
+##What is offered for one builder to work at a site for a season.
+class Bid:
+	var site : Site
+	var coins : float
+	var place : int #in the list of whoever pays: the first goes first among equal bids
+
+
+##A builder who got work.
+class Hire:
+	var builder : Agent
+	var site : Site
+	var done : float #seasons of work
+	var time : float #share of the season that takes, with the way there
+
+
+##What a town's builders are offered, for a whole season.
+class Offers:
+	var lowest_taken : float = INF
+	var best_refused : float = 0.0 #because nobody was left
+
+
+##Builders work on everything somebody wants and can pay for, the highest bid first.
 static func work(world : World) -> void:
-	var idle : Array = world.towns.map(func(town : Town) -> Array: return world.residents(town).filter(func(agent : Agent) -> bool: return agent.job == Jobs.BUILDER))
 	for agent in world.agents:
 		agent.is_hired = false
-	var short : Dictionary = {} #lord or NOBODY of a region -> true where work was left
-	for site in _sites(world):
-		for town in _towns_for(site.region, world):
-			while not idle[town.id].is_empty() and site.left > Market.DUST and _can_pay(site, town.builder_fee):
-				_hire(idle[town.id].pop_front(), town, site, world)
-		if site.left > Market.DUST:
-			var missing : float = _work_wanted(site, world)
-			if missing > Market.DUST:
-				short[world.region_lord[site.region]] = true
-				if site.lord != null:
-					site.lord.builders_missing += ceili(missing)
-			elif site.lord != null:
-				site.lord.building_unpaid = true
-		else:
+	var idle : Array = world.towns.map(func(town : Town) -> Array: return world.residents(town).filter(func(agent : Agent) -> bool: return agent.job == Jobs.BUILDER))
+	var offers : Array = world.towns.map(func(_town : Town) -> Offers: return Offers.new())
+	var hires : Array = world.towns.map(func(_town : Town) -> Array: return [])
+	var sites : Array[Site] = _sites(world)
+	var ways : Dictionary = {} #region -> its towns
+	for bid in _bids(sites, 2.0): #(more than it takes at home, for those from far away)
+		var site : Site = bid.site
+		if site.left <= Market.DUST:
+			continue
+		if not ways.has(site.region):
+			ways[site.region] = _towns_for(site.region, world)
+		for town : Town in ways[site.region]:
+			var share : float = share_left(town, site.region, world)
+			var offer : float = bid.coins * share
+			if offer < _lowest_fee(town, world):
+				continue
+			if idle[town.id].is_empty():
+				offers[town.id].best_refused = maxf(offers[town.id].best_refused, offer)
+				continue
+			var hire : Hire = Hire.new()
+			hire.builder = idle[town.id].pop_front()
+			hire.site = site
+			hire.done = minf(share, site.left)
+			hire.time = hire.done / share
+			site.left -= hire.done
+			hires[town.id].append(hire)
+			offers[town.id].lowest_taken = minf(offers[town.id].lowest_taken, offer)
+			break
+	for town in world.towns:
+		_set_fee(town, offers[town.id], hires[town.id], not idle[town.id].is_empty(), world)
+		for hire : Hire in hires[town.id]:
+			_pay(hire, town.builder_fee * hire.time, world)
+	for site in sites:
+		if site.left <= Market.DUST:
 			_finish(site, world)
-	_change_fees(idle, short, world)
+		elif site.lord != null:
+			if _budget(site) >= site.worth:
+				site.lord.builders_missing += ceili(site.left)
+			else:
+				site.lord.building_unpaid = true
 	_count_wanted(world)
+
+
+##One bid for every builder that somebody could use, highest first. Each is as high as it is worth to them, but no more than they can pay that builder and
+##all before. spare: how many times more builders than the work takes.
+static func _bids(sites : Array[Site], spare : float = 1.0) -> Array[Bid]:
+	var bids : Array[Bid] = []
+	var made : Dictionary = {} #lord or Site -> bids so far
+	for site in sites:
+		var payer : Object = site.lord if site.lord != null else site
+		var budget : float = _budget(site)
+		for i in ceili(site.left * spare):
+			var bid : Bid = Bid.new()
+			bid.site = site
+			bid.place = made.get(payer, 0)
+			bid.coins = minf(site.worth, budget / (bid.place + 1))
+			made[payer] = bid.place + 1
+			bids.append(bid)
+	var order : Dictionary = {}
+	for bid in bids:
+		order[bid] = order.size()
+	bids.sort_custom(func(a : Bid, b : Bid) -> bool:
+		if a.coins != b.coins:
+			return a.coins > b.coins
+		return a.place < b.place if a.place != b.place else order[a] < order[b])
+	return bids
+
+
+##Lords keep what they need for the next wages, and others some meals.
+static func _budget(site : Site) -> float:
+	return maxf(site.lord.coffers - site.lord.wages_due(), 0.0) if site.lord != null else _purse(site)
+
+
+##Nobody works for less than a meal.
+static func _lowest_fee(town : Town, world : World) -> float:
+	return town.price[Goods.GRAIN] * world.settings.meal
+
+
+##Nobody pays more than they offered.
+static func _set_fee(town : Town, offers : Offers, hires : Array, has_idle : bool, world : World) -> void:
+	var fee : float = town.builder_fee
+	if has_idle:
+		fee = maxf(fee / FEE_STEP, _lowest_fee(town, world))
+	elif hires.is_empty(): #there are no builders, so this is what people can expect
+		fee = clampf(offers.best_refused, fee, fee * FEE_STEP) if offers.best_refused > 0.0 else lerpf(fee, world.settings.builder_fee, FEE_STEP - 1.0)
+	else:
+		fee = maxf(fee, offers.best_refused)
+	town.builder_fee = minf(fee, offers.lowest_taken)
 
 
 ##How many seasons of one builder's work it takes to make a field or mine better.
@@ -68,20 +160,22 @@ static func _sites(world : World) -> Array[Site]:
 	var taken : Dictionary = {} #points, as a set
 	for lord in world.lords:
 		lord.road_plans = lord.road_plans.filter(func(plan : Vector2i) -> bool: return Roads.can_build(plan, lord, world))
+		var own : Array[Site] = []
 		for plan in lord.road_plans:
 			var site : Site = Site.new()
 			site.region = plan.x
 			site.way = plan.y
 			site.left = world.settings.road_builders - world.road_work.get(plan, 0.0)
-			site.lord = lord
-			sites.append(site)
+			own.append(site)
 		for job in Places.JOBS:
 			if lord.improvements[job] > 0:
 				for point in improvable(lord, job, world).slice(0, lord.improvements[job]):
-					var site : Site = _site_at(point, job, world)
-					site.lord = lord
-					sites.append(site)
+					own.append(_site_at(point, job, world))
 					taken[point] = true
+		for site in own:
+			site.lord = lord
+			site.worth = lord.builder_limit
+		sites.append_array(own)
 	return sites + _sites_of_people(taken, world)
 
 
@@ -93,7 +187,8 @@ static func _site_at(point : int, job : int, world : World) -> Site:
 	return site
 
 
-##Land whose workers have the coins to make it better together, and will get them back in the seasons people look ahead.
+##Land whose workers should earn more by having it made better. They bid all it will earn them in the seasons people look ahead, so it pays at any lower fee,
+##and hire as many builders at a time as they have coins for.
 static func _sites_of_people(taken : Dictionary, world : World) -> Array[Site]:
 	var by_point : Dictionary = {} #point -> Site
 	for agent in world.agents:
@@ -102,63 +197,56 @@ static func _sites_of_people(taken : Dictionary, world : World) -> Array[Site]:
 		if not by_point.has(agent.workplace):
 			by_point[agent.workplace] = _site_at(agent.workplace, agent.job, world)
 		var site : Site = by_point[agent.workplace]
-		site.payers.append(agent)
-		site.shares.append(_share_of(agent, world))
-	var cheapest : float = world.towns.reduce(func(least : float, town : Town) -> float: return minf(least, town.builder_fee), INF)
+		var gain : float = _gain_of(agent, world)
+		var share : float = minf(gain, _spare_coins(agent, world))
+		if share > 0.0:
+			site.payers.append(agent)
+			site.shares.append(share)
+			site.worth += gain / site.left
+	var lowest : float = world.towns.reduce(func(least : float, town : Town) -> float: return minf(least, _lowest_fee(town, world)), INF)
 	var sites : Array[Site] = []
-	var worth : Dictionary = {}
 	for site : Site in by_point.values():
-		worth[site] = _purse(site)
-		if worth[site] >= site.left * cheapest and worth[site] >= site.left * _cost_of_work(site.region, world):
+		if minf(site.worth, _purse(site)) >= maxf(lowest, Market.DUST):
 			sites.append(site)
-	sites.sort_custom(func(a : Site, b : Site) -> bool: return worth[a] > worth[b] if worth[a] != worth[b] else a.point < b.point)
 	return sites
 
 
-##What somebody would pay to have the land they work made better: what it will earn them, as far as they have the coins beyond some meals.
-static func _share_of(agent : Agent, world : World) -> float:
+##Coins somebody has beyond what some meals cost.
+static func _spare_coins(agent : Agent, world : World) -> float:
+	return maxf(agent.coins - world.settings.reserve_meals * world.settings.meal * world.towns[agent.town].price[Goods.GRAIN], 0.0)
+
+
+##What somebody should earn by having the land they work made better.
+static func _gain_of(agent : Agent, world : World) -> float:
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
-	var spare : float = agent.coins - settings.reserve_meals * settings.meal * town.price[Goods.GRAIN]
-	if spare <= 0.0:
-		return 0.0
 	var earns : float = Work.output(agent, world) * town.usual_price[Jobs.GOOD[agent.job]] - LandTax.share(agent.workplace, agent.job, world.lord_of(town), world)
-	return clampf(earns * (settings.rich_boost - 1.0) * settings.planning_seasons, 0.0, spare)
+	return maxf(earns * (settings.rich_boost - 1.0) * settings.planning_seasons, 0.0)
 
 
 static func _purse(site : Site) -> float:
 	return site.shares.reduce(func(sum : float, share : float) -> float: return sum + share, 0.0)
 
 
-##The least that a season of one builder's work costs in a region.
-static func _cost_of_work(region : int, world : World) -> float:
-	var towns : Array[Town] = _towns_for(region, world)
-	return INF if towns.is_empty() else towns[0].builder_fee / share_left(towns[0], region, world)
-
-
-static func _can_pay(site : Site, fee : float) -> bool:
-	return Investments.can_pay(site.lord, fee) if site.lord != null else _purse(site) >= fee - Market.DUST
-
-
-static func _hire(builder : Agent, town : Town, site : Site, world : World) -> void:
-	var fee : float = town.builder_fee
+##Builders from two towns can cost a bit more together than there was for them. Then the last gets what is left.
+static func _pay(hire : Hire, coins : float, world : World) -> void:
+	var site : Site = hire.site
+	coins = minf(coins, site.lord.coffers if site.lord != null else _purse(site))
 	if site.lord != null:
-		Investments.spend(fee, site.lord)
+		Investments.spend(coins, site.lord)
 	else:
-		var left : float = maxf(1.0 - fee / _purse(site), 0.0)
+		var left : float = maxf(1.0 - coins / maxf(_purse(site), Market.DUST), 0.0)
 		for i in site.payers.size():
 			site.payers[i].coins -= site.shares[i] * (1.0 - left)
 			site.shares[i] *= left
-	builder.coins += fee
-	builder.income += fee
-	builder.is_hired = true
-	var done : float = minf(share_left(town, site.region, world), site.left)
-	site.left -= done
+	hire.builder.coins += coins
+	hire.builder.income += coins
+	hire.builder.is_hired = true
 	if site.point != Agent.NOWHERE:
-		world.points[site.point].improved += done
+		world.points[site.point].improved += hire.done
 	else:
 		var plan : Vector2i = Vector2i(site.region, site.way)
-		world.road_work[plan] = world.road_work.get(plan, 0.0) + done
+		world.road_work[plan] = world.road_work.get(plan, 0.0) + hire.done
 
 
 static func _finish(site : Site, world : World) -> void:
@@ -176,33 +264,17 @@ static func _finish(site : Site, world : World) -> void:
 		world.lord_of(world.towns[site.payers[0].town]).improved_by_people[job] += 1
 
 
-##What is left to do at a site, as far as whoever wants it can pay.
-static func _work_wanted(site : Site, world : World) -> float:
-	var cost : float = _cost_of_work(site.region, world)
-	if site.lord == null:
-		return minf(site.left, _purse(site) / cost)
-	return minf(site.left, floorf(maxf(site.lord.coffers - site.lord.wages_due(), 0.0) / cost)) #(he pays nobody he can't pay in full)
-
-
-##idle: by town, the builders nobody hired. short: lords in whose land work was left that somebody would have paid for, as a set.
-static func _change_fees(idle : Array, short : Dictionary, world : World) -> void:
-	for town in world.towns:
-		if not idle[town.id].is_empty():
-			town.builder_fee = maxf(town.builder_fee / FEE_STEP, town.price[Goods.GRAIN] * world.settings.meal)
-		elif short.keys().any(func(lord : int) -> bool: return not world.is_trade_banned(lord, world.lord_of(town).id)):
-			town.builder_fee *= FEE_STEP
-		elif not world.residents(town).any(func(agent : Agent) -> bool: return agent.job == Jobs.BUILDER):
-			town.builder_fee = lerpf(town.builder_fee, world.settings.builder_fee, FEE_STEP - 1.0) #(nobody to ask, so the old fee means less and less)
-
-
-##Tells each town how much work there will be for builders, so people can decide whether to become one.
+##Tells each town how much work there will be for builders at the fee they get, so people can decide whether to become one.
 static func _count_wanted(world : World) -> void:
 	for town in world.towns:
 		town.builders_wanted = 0.0
-	for site in _sites(world):
-		var wanted : float = _work_wanted(site, world)
-		for town in _towns_for(site.region, world):
-			town.builders_wanted += wanted
+	var ways : Dictionary = {}
+	for bid in _bids(_sites(world)):
+		if not ways.has(bid.site.region):
+			ways[bid.site.region] = _towns_for(bid.site.region, world)
+		for town : Town in ways[bid.site.region]:
+			if bid.coins * share_left(town, bid.site.region, world) >= town.builder_fee - Market.DUST:
+				town.builders_wanted += minf(bid.site.left, 1.0)
 
 
 ##Coins the job should bring in over the coming seasons. All builders who can get there share the work.

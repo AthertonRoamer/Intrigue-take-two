@@ -316,6 +316,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 10
 columns = 4
+theme_override_constants/v_separation = 0
 
 [node name="KindTitle" type="Label" parent="Margin/Columns/Menu/Tabs/Invest/Investments"]
 layout_mode = 2

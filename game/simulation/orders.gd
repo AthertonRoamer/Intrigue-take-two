@@ -10,6 +10,7 @@ const SET_BAN : String = "set_ban"
 const SET_TRADE : String = "set_trade"
 const MOST_ROADS : int = 1000 #one lord can have planned
 const BUILD_ROAD : String = "build_road"
+const SET_BUILDER_LIMIT : String = "set_builder_limit"
 const SET_IMPROVEMENTS : String = "set_improvements"
 const SET_APPRENTICESHIPS : String = "set_apprenticeships"
 const SET_LOANS : String = "set_loans"
@@ -18,7 +19,7 @@ const SET_ARMY : String = "set_army"
 const SET_WAGE : String = "set_wage"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
-const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, BUILD_ROAD, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, MARCH] #what makes no difference until the end of the season
+const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, BUILD_ROAD, SET_BUILDER_LIMIT, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, MARCH] #what makes no difference until the end of the season
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0
@@ -53,6 +54,11 @@ static func set_trade(good : int, amount : float, limit : float) -> Dictionary:
 ##orders.
 static func build_road(region : int, way : int, is_wanted : bool = true) -> Dictionary:
 	return {"type": BUILD_ROAD, "region": region, "way": way, "is_wanted": is_wanted}
+
+
+##Pays builders up to this many coins for a season from now on. Those who offer more get them first.
+static func set_builder_limit(coins : float) -> Dictionary:
+	return {"type": SET_BUILDER_LIMIT, "coins": coins}
 
 
 ##Pays to make this many fields or mines, whichever this job works in, high quality at the end of every season from now on.
@@ -115,6 +121,8 @@ static func is_legal(order : Variant) -> bool:
 					and _is_number(order.get("limit"), 0.0, HIGHEST_LIMIT)
 		BUILD_ROAD: #(whether it can be built is up to Roads)
 			return order.get("region") is int and order.get("way") is int and order.way in Roads.WAYS and order.get("is_wanted") is bool
+		SET_BUILDER_LIMIT:
+			return _is_number(order.get("coins"), 0.0, HIGHEST_LIMIT)
 		SET_IMPROVEMENTS:
 			return order.get("job") is int and order.job in Places.JOBS and _is_count(order.get("squares"), 0)
 		SET_APPRENTICESHIPS:
@@ -153,6 +161,8 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 			lord.road_plans.erase(Vector2i(order.region, order.way))
 			if order.is_wanted and order.region >= 0 and lord.road_plans.size() < MOST_ROADS:
 				lord.road_plans.append(Vector2i(order.region, order.way))
+		SET_BUILDER_LIMIT:
+			lord.builder_limit = order.coins
 		SET_IMPROVEMENTS:
 			lord.improvements[order.job] = order.squares
 		SET_APPRENTICESHIPS:

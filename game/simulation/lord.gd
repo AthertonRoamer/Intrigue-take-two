@@ -24,6 +24,7 @@ var soldiers_wanted : int = 0
 var wage : float = 0.0 #coins for each soldier every season, never more than the coffers can pay to all he wants
 var town_wages : Dictionary = {} #town -> what those who come from there get, where that is something else
 var marches : Array[March] = [] #ordered for this season
+var builder_limit : float #the most he pays a builder for a season
 var road_plans : Array[Vector2i] = [] #those to build: region and way, see Roads
 var dismissals : Dictionary = {} #region -> soldiers there to send home this season
 var coffers : float = 0.0
@@ -47,7 +48,7 @@ var improved : Array[int] = [0, 0] #by job: squares
 var taught : Array[int] = [0, 0, 0, 0] #by job: people
 var roads_built : int = 0
 var improved_by_people : Array[int] = [0, 0] #by job: squares they paid for themselves
-var builders_missing : int = 0 #he could have paid these too
+var builders_missing : int = 0 #there were none left at what he offers
 var building_unpaid : bool = false #his coffers were too empty for some of the work
 var wages_paid : float = 0.0 #coins
 var wage_lost : float = 0.0 #how far the highest wage fell at its end, because the coffers got too empty for it

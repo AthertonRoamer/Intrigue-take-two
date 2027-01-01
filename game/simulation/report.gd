@@ -79,7 +79,7 @@ static func _write_investments(now : Dictionary, lord : Lord, lines : Array[Stri
 	if not made.is_empty():
 		lines.append("You invested %d coins: you %s." % [roundi(now.invested), " and ".join(made)])
 	if lord.builders_missing > 0:
-		lines.append("You could pay %s more, but there were none." % _count(lord.builders_missing, "builder"))
+		lines.append("You needed %s more, but none were left for the %s coins you offer." % [_count(lord.builders_missing, "builder"), String.num(lord.builder_limit, 1)])
 	if lord.building_unpaid:
 		lines.append("Your coffers couldn't pay for all you want built.")
 	for job in Places.JOBS:

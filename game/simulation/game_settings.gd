@@ -89,6 +89,7 @@ extends Resource
 @export var field_builders : int = 4 #the same to make a field high quality
 @export var mine_builders : int = 10
 @export var builder_fee : float = 15.0 #coins a builder asks for a season at first
+@export var starting_builder_limit : float = 20.0 #the most a lord pays one until he changes it
 @export var road_march : int = 3 #the most regions soldiers get along roads in a season
 @export var road_wear : float = 0.1 #how much a region with a road wears a cart, compared to one without
 @export var lesson_cost : float = 10.0 #coins for whoever teaches an apprentice for a season
