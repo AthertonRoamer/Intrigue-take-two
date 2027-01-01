@@ -8,17 +8,19 @@ const SET_LAND_TAX : String = "set_land_tax"
 const SET_TARIFF : String = "set_tariff"
 const SET_BAN : String = "set_ban"
 const SET_TRADE : String = "set_trade"
+const SET_IMPROVEMENTS : String = "set_improvements"
+const SET_APPRENTICESHIPS : String = "set_apprenticeships"
 const SET_LOANS : String = "set_loans"
 const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
 const SET_ARMY : String = "set_army"
 const SET_WAGE : String = "set_wage"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
-const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, MARCH] #what makes no difference until the end of the season
+const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, MARCH] #what makes no difference until the end of the season
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0
-const MOST_SOLDIERS : int = 10000
+const MOST_SOLDIERS : int = 10000 #the same for anything else that is counted
 
 
 static func set_tax(rate : float) -> Dictionary:
@@ -43,6 +45,16 @@ static func set_ban(lord_id : int, is_banned : bool) -> Dictionary:
 ##Buys this many units in the lord's city every season from now on, for at most limit each. Below zero, sells from the stockpile for at least limit.
 static func set_trade(good : int, amount : float, limit : float) -> Dictionary:
 	return {"type": SET_TRADE, "good": good, "amount": amount, "limit": limit}
+
+
+##Pays to make this many fields or mines, whichever this job works in, high quality at the end of every season from now on.
+static func set_improvements(job : int, squares : int) -> Dictionary:
+	return {"type": SET_IMPROVEMENTS, "job": job, "squares": squares}
+
+
+##Pays for lessons in this job for this many people at the end of every season from now on.
+static func set_apprenticeships(job : int, people : int) -> Dictionary:
+	return {"type": SET_APPRENTICESHIPS, "job": job, "people": people}
 
 
 ##Lends out up to this many coins every season from now on.
@@ -93,6 +105,10 @@ static func is_legal(order : Variant) -> bool:
 		SET_TRADE:
 			return _is_good(order.get("good")) and _is_number(order.get("amount"), -MOST_UNITS, MOST_UNITS) \
 					and _is_number(order.get("limit"), 0.0, HIGHEST_LIMIT)
+		SET_IMPROVEMENTS:
+			return order.get("job") is int and order.job in Places.JOBS and _is_count(order.get("squares"), 0)
+		SET_APPRENTICESHIPS:
+			return order.get("job") is int and order.job in Jobs.CIVIL and _is_count(order.get("people"), 0)
 		SET_LOANS:
 			return _is_number(order.get("coins"), 0.0, MOST_COINS)
 		SET_EQUIPMENT_PRICE:
@@ -123,6 +139,10 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 		SET_TRADE:
 			lord.trade_amount[order.good] = order.amount
 			lord.trade_limit[order.good] = order.limit
+		SET_IMPROVEMENTS:
+			lord.improvements[order.job] = order.squares
+		SET_APPRENTICESHIPS:
+			lord.apprenticeships[order.job] = order.people
 		SET_LOANS:
 			lord.loan_fund = order.coins
 		SET_EQUIPMENT_PRICE:

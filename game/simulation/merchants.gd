@@ -30,7 +30,7 @@ static func load_size(skill : float, settings : GameSettings) -> float:
 
 ##Coins the job should bring in over the coming seasons.
 static func prospects(agent : Agent, routes : Routes, world : World) -> float:
-	var skill : float = agent.skill[Jobs.MERCHANT]
+	var skill : float = Investments.expected_skill(agent, Jobs.MERCHANT, world)
 	var earned : float = 0.0
 	var coins : float = _cargo_money(agent, world)
 	for season in world.settings.planning_seasons:

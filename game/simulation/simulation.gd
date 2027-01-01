@@ -74,6 +74,7 @@ static func finish(world : World, orders : Dictionary) -> void:
 	_collect_taxes(world)
 	LandTax.collect(world)
 	Loans.collect(world)
+	Investments.pay(world)
 	Merchants.plan(world)
 	Loans.plan_visits(world)
 	Equipment.plan_visits(world)

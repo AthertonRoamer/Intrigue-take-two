@@ -8,6 +8,7 @@ static func choose(world : World) -> void:
 	var routes : Routes = Routes.new(world, true)
 	var places : Places = Places.new(world)
 	_count_workers(world)
+	Investments.count_places(world)
 	for agent in _in_order(world):
 		if agent.loan != null and agent.loan.state == Loan.LOOKING:
 			continue #(first the equipment they borrowed for)
@@ -121,7 +122,7 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 	var town : Town = world.towns[agent.town]
 	var made_bare : float = 0.0
 	var made_equipped : float = 0.0
-	var skill : float = agent.skill[job]
+	var skill : float = Investments.expected_skill(agent, job, world)
 	var quality : float = Land.quality(world.points[point].kind, settings)
 	var most : float = Jobs.base_yield(job, settings)
 	for season in range(_seasons_until_made(point, agent, job, world), settings.planning_seasons):
@@ -174,6 +175,8 @@ static func _take_best_job(agent : Agent, places : Places, routes : Routes, worl
 	routes.count_merchant(world.towns[agent.town], int(best_job == Jobs.MERCHANT) - int(agent.job == Jobs.MERCHANT))
 	var lord : Lord = world.lord_of(world.towns[agent.town])
 	lord.diggers -= int(_is_digging(agent, world))
+	if best_job != agent.job and best_job in Jobs.CIVIL:
+		lord.open_apprenticeships[best_job] -= 1
 	lord.soldiers += int(best_job == Jobs.SOLDIER) - int(agent.job == Jobs.SOLDIER)
 	var left : int = agent.workplace
 	change_job(agent, best_job, best_point, world)

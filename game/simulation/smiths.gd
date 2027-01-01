@@ -79,7 +79,7 @@ static func prospects(agent : Agent, world : World) -> float:
 static func _prospects_with(agent : Agent, boost : float, shares : Array[float], wares : Wares, world : World) -> float:
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
-	var skill : float = agent.skill[Jobs.SMITH]
+	var skill : float = Investments.expected_skill(agent, Jobs.SMITH, world)
 	var money : float = _iron_money(agent, town, settings) + agent.stock[Goods.IRON] * town.usual_price[Goods.IRON]
 	var earned : float = 0.0
 	var turnovers : float = _turnovers(settings)

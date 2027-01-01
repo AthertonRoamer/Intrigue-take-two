@@ -29,6 +29,9 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.land_tax_income = lord.land_tax_income
 	stats.land_lost = lord.land_lost
 	stats.bans = lord.bans.duplicate()
+	stats.invested = lord.invested
+	stats.improved = lord.improved.duplicate()
+	stats.taught = lord.taught.duplicate()
 	stats.tariff_income = lord.tariff_income
 	stats.trade_income = lord.trade_income
 	stats.loan_income = lord.loan_income
@@ -53,6 +56,8 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 				kinds[world.points[point].kind] += 1
 	stats.regions = world.region_lord.count(lord.id)
 	stats.fields = kinds[Land.FIELD] + kinds[Land.RICH_FIELD]
+	stats.rich_fields = kinds[Land.RICH_FIELD]
+	stats.rich_mines = kinds[Land.RICH_MINE]
 	stats.mines = kinds[Land.MINE] + kinds[Land.RICH_MINE]
 	return stats
 

@@ -41,7 +41,7 @@ func test_every_named_stat_in_a_label_is_explained() -> void:
 
 func _check_labels() -> void: #braces that are left mean a name without an explanation
 	var labels : Array[Node] = _screen.find_children("*", "RichTextLabel", true, false).filter(func(node : Node) -> bool: return node is StatLabel)
-	check_equal(labels.size(), 22, "labels")
+	check_equal(labels.size(), 30, "labels")
 	for label : StatLabel in labels:
 		var shown : String = label.get_parsed_text()
 		check(shown != "" and not shown.contains("{"), "%s shows '%s'" % [label.name, shown])
@@ -63,9 +63,9 @@ func test_explained_sums_are_true() -> void:
 	for i in 30:
 		var before : Dictionary = Stats.collect(world)
 		var sentiments : Array = world.agents.map(func(agent : Agent) -> float: return agent.sentiment)
-		Simulation.advance(world, {0: [Orders.set_trade(Goods.IRON, 10.0, 15.0), Orders.set_tariff(Goods.IRON, 0.1), Orders.set_loans(50.0)], 1: [Orders.set_tax(0.5)]})
+		Simulation.advance(world, {0: [Orders.set_trade(Goods.IRON, 10.0, 15.0), Orders.set_tariff(Goods.IRON, 0.1), Orders.set_loans(50.0), Orders.set_improvements(Jobs.FARMER, 2), Orders.set_apprenticeships(Jobs.MINER, 3)], 1: [Orders.set_tax(0.5)]})
 		for lord in world.lords:
-			check_near(lord.coffers, before.lords[lord.id].coffers + lord.tax_income + lord.land_tax_income + lord.tariff_income + lord.trade_income + lord.loan_income - lord.wages_paid, "coffers", 0.01)
+			check_near(lord.coffers, before.lords[lord.id].coffers + lord.tax_income + lord.land_tax_income + lord.tariff_income + lord.trade_income + lord.loan_income - lord.invested - lord.wages_paid, "coffers", 0.01)
 			var tax : float = 0.0
 			var out_of_reach : float = 0.0 #of people it left without a coin, who may have owed more than they had
 			for agent in world.agents:

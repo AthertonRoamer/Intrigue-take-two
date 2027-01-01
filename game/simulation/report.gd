@@ -22,6 +22,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
 	if now.wages > 0.0:
 		lines.append("You paid %d coins of wages." % roundi(now.wages))
+	_write_investments(now, lines)
 	if lord.wage_lost > 0.0:
 		lines.append("Your coffers can't pay %d soldiers a wage of %s any more. It fell to %s." % [lord.soldiers_wanted, lord.top_wage() + lord.wage_lost, lord.top_wage()])
 	if now.soldiers != was.soldiers:
@@ -61,6 +62,22 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		if world.lord_of(town) == lord:
 			_write_town(town, before.towns[town.id], after.towns[town.id], lines)
 	return lines
+
+
+static func _write_investments(now : Dictionary, lines : Array[String]) -> void:
+	var made : Array[String] = []
+	for job in Places.JOBS:
+		if now.improved[job] > 0:
+			made.append("made %s high quality" % _count(now.improved[job], "field" if job == Jobs.FARMER else "mine"))
+	var taught : int = now.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0)
+	if taught > 0:
+		made.append("had %s taught" % _count(taught, "apprentice"))
+	if not made.is_empty():
+		lines.append("You invested %d coins: you %s." % [roundi(now.invested), " and ".join(made)])
+
+
+static func _count(number : int, thing : String) -> String:
+	return "%d %s%s" % [number, thing, "" if number == 1 else "s"]
 
 
 static func _write_bans(world : World, lord : Lord, before : Dictionary, after : Dictionary, lines : Array[String]) -> void:

@@ -17,6 +17,8 @@ static func only_for(world : World, lord_id : int) -> Dictionary:
 		"you": lord_id,
 		"loan_requests": Loans.requests(world, world.lords[lord_id]), #for the next season
 		"loans_wanted_elsewhere": Loans.count_elsewhere(world, world.lords[lord_id]),
+		"improvable": Places.JOBS.map(func(job : int) -> int: return Investments.improvable(world.lords[lord_id], job, world).size()),
+		"lessons": Jobs.CIVIL.map(func(job : int) -> int: return Investments.lessons(world.lords[lord_id], job, world).size()),
 		"report": world.reports[lord_id],
 	}
 
@@ -31,7 +33,7 @@ static func for_everybody(world : World) -> Dictionary:
 		"season": world.season,
 		"size": world.size,
 		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate, "city": lord.city,
-				"land_tax": lord.land_tax, "land_value": LandTax.value(lord, world), "tariff": lord.tariff, "bans": lord.bans, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
+				"improvements": lord.improvements, "apprenticeships": lord.apprenticeships, "land_tax": lord.land_tax, "land_value": LandTax.value(lord, world), "tariff": lord.tariff, "bans": lord.bans, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
 				"loan_fund": lord.loan_fund, "loans_asked": lord.loans_asked, "lent_in_all": lord.lent_in_all, "repaid_in_all": lord.repaid_in_all,
 				"interest_in_all": lord.interest_in_all, "lost_in_all": lord.lost_in_all, "defaults_in_all": lord.defaults_in_all, "seized_in_all": lord.seized_in_all,
 				"equipment": lord.equipment, "equipment_price": lord.equipment_price,

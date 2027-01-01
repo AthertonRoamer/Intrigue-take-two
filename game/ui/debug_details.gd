@@ -105,12 +105,12 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Property tax", "Property tax income", "Lost their land", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Mines", "Geared", "Strength", "Wages"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Property tax", "Property tax income", "Lost their land", "Investments", "Apprentices", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "High quality fields", "Mines", "High quality mines", "Geared", "Strength", "Wages"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
-	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, _percent(stats.land_tax), stats.land_tax_income, stats.land_lost, stats.tariff_income, stats.trade_income] + ([stats.loan_income] + GameSettings.new().loan_jobs.map(func(job : int) -> int: return stats.equipment[job]) if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
-			+ [stats.regions, stats.fields, stats.mines, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
+	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, _percent(stats.land_tax), stats.land_tax_income, stats.land_lost, stats.invested, stats.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0), stats.tariff_income, stats.trade_income] + ([stats.loan_income] + GameSettings.new().loan_jobs.map(func(job : int) -> int: return stats.equipment[job]) if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
+			+ [stats.regions, stats.fields, stats.rich_fields, stats.mines, stats.rich_mines, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
 
 
 func _fill_towns(table : StatsTable) -> void:
