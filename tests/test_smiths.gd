@@ -84,11 +84,11 @@ func test_smiths_want_their_iron_back() -> void:
 	smith.stock[Goods.PLOW] = 1.0
 	world.towns[0].price[Goods.PLOW] = 1.0
 	world.towns[0].price[Goods.IRON] = 9.0
-	var asks : Array[Market.Order] = []
-	var bids : Array[Market.Order] = []
+	var asks : Market.Book = Market.Book.new(false)
+	var bids : Market.Book = Market.Book.new(true)
 	Trade._order_for_work(smith, world.towns[0], Goods.PLOW, bids, asks, Routes.new(world), world)
-	check_near(asks[0].limit, 9.0 * world.settings.tool_iron, "asked for a plow")
-	check(traders[1].stock[Goods.PLOW] == 0.0 and bids.is_empty(), "a smith buys no plows")
+	check_near(asks.limits[0], 9.0 * world.settings.tool_iron, "asked for a plow")
+	check(traders[1].stock[Goods.PLOW] == 0.0 and bids.size() == 0, "a smith buys no plows")
 
 
 func test_nobody_becomes_a_smith_where_there_are_enough() -> void:
@@ -111,7 +111,7 @@ func test_merchants_haul_plows() -> void:
 	world.towns[0].price[Goods.PLOW] = 10.0
 	world.towns[1].price[Goods.PLOW] = 40.0
 	world.towns[1].wanted[Goods.PLOW] = 5.0
-	var deal : Dictionary = Routes.new(world).best_deal(world.towns[0])
+	var deal : Routes.Deal = Routes.new(world).best_deal(world.towns[0])
 	check_equal([deal.main, deal.to], [Goods.PLOW, 1], "the best thing to haul")
 	check(deal.margin[Goods.PLOW] > 0.0, "margin")
 

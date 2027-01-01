@@ -17,6 +17,7 @@ var lords : Array[Lord] = []
 var towns : Array[Town] = []
 var agents : Array[Agent] = []
 var _residents : Array[Array] = [] #the same by town, or empty until somebody asks for them
+var _distances : PackedFloat64Array = PackedFloat64Array() #between any two towns, or empty until somebody asks for them
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
 var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
@@ -52,7 +53,13 @@ func residents(town : Town) -> Array[Agent]:
 	return _residents[town.id].duplicate()
 
 
-##Has to be called whenever people were added or removed, or moved to another town.
+func remove(agent : Agent) -> void:
+	agents.erase(agent)
+	if not _residents.is_empty():
+		_residents[agent.town].erase(agent)
+
+
+##Has to be called whenever people were added, or moved to another town.
 func forget_residents() -> void:
 	_residents.clear()
 
@@ -89,6 +96,15 @@ func points_in_reach(town : Town) -> Array[int]:
 
 ##In regions, along the shortest way of straight and diagonal steps.
 func distance_between(a : Town, b : Town) -> float:
+	if _distances.size() != towns.size() * towns.size():
+		_distances.clear()
+		for from in towns:
+			for to in towns:
+				_distances.append(_measure(from, to))
+	return _distances[a.id * towns.size() + b.id]
+
+
+func _measure(a : Town, b : Town) -> float:
 	var way : Vector2i = (cell_of(a.region) - cell_of(b.region)).abs()
 	var diagonal : int = mini(way.x, way.y)
 	return maxi(way.x, way.y) - diagonal + diagonal * sqrt(2.0)
@@ -102,32 +118,6 @@ func cart_wear(a : Town, b : Town) -> int:
 ##How many markets later somebody who leaves now arrives.
 func rounds_between(a : Town, b : Town) -> int:
 	return maxi(ceili(distance_between(a, b) / settings.regions_per_round), 1)
-
-
-##The first point with room for another worker, trying one kind of land after the other, or Agent.NOWHERE.
-func free_point(among : Array[int], kinds : Array) -> int:
-	for kind : int in kinds:
-		for point in among:
-			if points[point].kind == kind and points[point].workers < settings.workers_per_point:
-				return point
-	return Agent.NOWHERE
-
-
-##Land to turn into something else: what somebody has started on first, and pasture before forest.
-func point_to_make(into : int, among : Array[int]) -> int:
-	for kind : int in Land.CLEARABLE:
-		var untouched : int = Agent.NOWHERE
-		for point in among:
-			var land : Land = points[point]
-			if land.kind != kind or land.workers >= settings.workers_per_point or not land.can_become(into):
-				continue
-			if land.is_started(into):
-				return point
-			if untouched == Agent.NOWHERE:
-				untouched = point
-		if untouched != Agent.NOWHERE:
-			return untouched
-	return Agent.NOWHERE
 
 
 func move_worker(agent : Agent, to_point : int) -> void:

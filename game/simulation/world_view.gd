@@ -8,9 +8,27 @@ const SEASONS_TO_COMPARE : int = 4 #how far back the towns' economies are compar
 
 
 static func for_lord(world : World, lord_id : int) -> Dictionary:
+	return for_everybody(world).merged(only_for(world, lord_id))
+
+
+##What only one lord is told.
+static func only_for(world : World, lord_id : int) -> Dictionary:
+	return {
+		"you": lord_id,
+		"loan_requests": Loans.requests(world, world.lords[lord_id]), #for the next season
+		"loans_wanted_elsewhere": Loans.count_elsewhere(world, world.lords[lord_id]),
+		"report": world.reports[lord_id],
+	}
+
+
+##What all lords are told. It is large, so it is put together only once a season.
+static func for_everybody(world : World) -> Dictionary:
+	var garrisons : Array = world.region_lord.map(func(_lord : int) -> Array[Agent]: return [] as Array[Agent]) #by region
+	for agent in world.agents:
+		if agent.job == Jobs.SOLDIER:
+			garrisons[agent.post].append(agent)
 	return {
 		"season": world.season,
-		"you": lord_id,
 		"size": world.size,
 		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate, "city": lord.city,
 				"tariff": lord.tariff, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
@@ -18,7 +36,7 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 				"interest_in_all": lord.interest_in_all, "lost_in_all": lord.lost_in_all, "defaults_in_all": lord.defaults_in_all, "seized_in_all": lord.seized_in_all,
 				"equipment": lord.equipment, "equipment_price": lord.equipment_price,
 				"soldiers_wanted": lord.soldiers_wanted, "wage": lord.wage}),
-		"regions": range(world.region_lord.size()).map(func(region : int) -> Dictionary: return _region(world, region)),
+		"regions": range(world.region_lord.size()).map(func(region : int) -> Dictionary: return _region(world, region, garrisons[region])),
 		"towns": world.towns.map(func(town : Town) -> Dictionary: return {"name": town.name, "region": town.region, "is_city": town.is_city,
 				"lord": world.region_lord[town.region], "price": town.price, "traded": town.traded,
 				"produced": town.produced, "consumed": town.consumed, "produced_in_all": town.produced_in_all, "consumed_in_all": town.consumed_in_all,
@@ -28,12 +46,9 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 		"fewest_to_take": world.settings.fewest_to_take,
 		"loans_on": world.settings.loans_on,
 		"loans": world.loans.map(_loan),
-		"loan_requests": Loans.requests(world, world.lords[lord_id]), #for the next season
-		"loans_wanted_elsewhere": Loans.count_elsewhere(world, world.lords[lord_id]),
 		"trade_last_season": world.trade_log.last_season,
 		"trade_whole_game": world.trade_log.whole_game,
 		"stats": Stats.collect(world),
-		"report": world.reports[lord_id],
 		"towns_before": _towns_before(world),
 		"history": world.history.map(func(season_stats : Dictionary) -> Array: return season_stats.lords),
 	}
@@ -45,9 +60,8 @@ static func _towns_before(world : World) -> Dictionary:
 	return {"seasons_ago": seasons_ago, "stats": world.history[-1 - seasons_ago].towns if seasons_ago > 0 else []}
 
 
-static func _region(world : World, region : int) -> Dictionary:
+static func _region(world : World, region : int, soldiers : Array[Agent]) -> Dictionary:
 	var points : Array = world.points.slice(region * World.POINTS_PER_REGION, (region + 1) * World.POINTS_PER_REGION)
-	var soldiers : Array[Agent] = Armies.garrison(region, world)
 	return {"name": world.region_name(region), "lord": world.region_lord[region], "soldiers": soldiers.size(),
 			"strength": Armies.total_strength(soldiers, world.settings), "points": points.map(func(land : Land) -> Dictionary:
 		return {"kind": land.kind, "workers": land.workers, "becoming": land.becoming, "cleared": land.cleared})}

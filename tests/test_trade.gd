@@ -40,13 +40,14 @@ func _arrive(world : World, agent : Agent) -> int: #returns how many markets lat
 
 func test_distance_counts_diagonal_steps_as_longer() -> void:
 	var world : World = make_world()
-	var a : Town = Town.new()
-	var b : Town = Town.new()
-	a.region = 0
+	world.towns = [Town.new()]
 	for case in [[3, 3.0, 2], [world.size.x * 2 + 2, 2.0 * sqrt(2.0), 2], [world.size.x + 3, 2.0 + sqrt(2.0), 2], [1, 1.0, 1]]:
-		b.region = case[0]
-		check_near(world.distance_between(a, b), case[1], "regions to %d" % case[0])
-		check_equal(world.rounds_between(a, b), case[2], "markets to %d" % case[0])
+		var town : Town = Town.new()
+		town.id = world.towns.size()
+		town.region = case[0]
+		world.towns.append(town)
+		check_near(world.distance_between(world.towns[0], town), case[1], "regions to %d" % case[0])
+		check_equal(world.rounds_between(world.towns[0], town), case[2], "markets to %d" % case[0])
 
 
 func test_short_trips_can_be_made_several_times_a_season() -> void:
@@ -100,8 +101,9 @@ func test_poor_merchants_buy_part_of_a_load() -> void:
 	var world : World = make_world()
 	var agent : Agent = _make_merchant(world, 10.0, 60.0)
 	agent.coins = 35.0
-	var bids : Array[Market.Order] = []
-	var asks : Array[Market.Order] = [Market.Order.new(10.0, 100.0)]
+	var bids : Market.Book = Market.Book.new(true)
+	var asks : Market.Book = Market.Book.new(false)
+	asks.add(10.0, 100.0)
 	var routes : Routes = Routes.new(world)
 	Merchants.bid(agent, world.towns[0], Goods.IRON, 0.0, bids, routes.best_deal(world.towns[0]), 1, routes, world)
 	var price : float = Market.clear(bids, asks, 10.0).price
@@ -125,7 +127,7 @@ func test_a_cart_is_filled_with_several_goods() -> void:
 	var world : World = make_world()
 	_make_mixed_trade(world)
 	var routes : Routes = Routes.new(world)
-	var deal : Dictionary = routes.best_deal(world.towns[0])
+	var deal : Routes.Deal = routes.best_deal(world.towns[0])
 	check_equal(deal.to, FAR_TOWN, "destination")
 	check_equal(routes.best_load(deal, 20.0, 500.0, 1), [18.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "a full cart")
 	check_equal(routes.best_load(deal, 20.0, 500.0, 2), [12.5, 1.0, 0.0, 0.0, 0.0] as Array[float], "half of the iron, and of the 25 grain the far town takes, when there are two merchants")
@@ -137,11 +139,13 @@ func test_a_mixed_cart_is_bought_hauled_and_sold() -> void:
 	var agent : Agent = _make_mixed_trade(world)
 	var coins : float = total_coins(world)
 	var routes : Routes = Routes.new(world)
-	var deal : Dictionary = routes.best_deal(world.towns[0])
+	var deal : Routes.Deal = routes.best_deal(world.towns[0])
 	for good : int in [Goods.GRAIN, Goods.IRON]:
-		var bids : Array[Market.Order] = []
+		var bids : Market.Book = Market.Book.new(true)
 		Merchants.bid(agent, world.towns[0], good, 0.0, bids, deal, 1, routes, world)
-		Market.clear(bids, [Market.Order.new(world.towns[0].price[good], world.towns[0].offered[good])] as Array[Market.Order], world.towns[0].price[good])
+		var asks : Market.Book = Market.Book.new(false)
+		asks.add(world.towns[0].price[good], world.towns[0].offered[good])
+		Market.clear(bids, asks, world.towns[0].price[good])
 	check_near(agent.cargo.amount[Goods.GRAIN], 18.0, "grain, with room left for the iron")
 	check_near(agent.cargo.amount[Goods.IRON], 2.0, "iron")
 	check_near(Merchants.room(agent, world.settings), 0.0, "room left")
@@ -201,8 +205,9 @@ func test_starving_merchants_still_buy_a_cart() -> void:
 	check_near(Trade.meal_money(agent, town, world.settings), 40.0, "others save for food")
 	agent.job = Jobs.MERCHANT
 	agent.coins = 28.0
-	var bids : Array[Market.Order] = []
-	var asks : Array[Market.Order] = [Market.Order.new(1.0, 5.0)]
+	var bids : Market.Book = Market.Book.new(true)
+	var asks : Market.Book = Market.Book.new(false)
+	asks.add(1.0, 5.0)
 	Trade._order_for_work(agent, town, Goods.IRON, bids, asks, Routes.new(world), world)
 	Market.clear(bids, asks, 1.0)
 	check_near(agent.stock[Goods.IRON], world.settings.cart_iron, "iron for a cart")

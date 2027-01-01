@@ -34,6 +34,8 @@ static func prospects(agent : Agent, routes : Routes, world : World) -> float:
 	var earned : float = 0.0
 	var coins : float = _cargo_money(agent, world)
 	for season in world.settings.planning_seasons:
+		if coins + earned <= 0.0:
+			break #(no cargo without coins)
 		earned += maxf(routes.season_profit(world.towns[agent.town], load_size(skill, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0)
 		skill += (1.0 - skill) * world.settings.skill_gain
 	return earned
@@ -63,13 +65,13 @@ static func _gain_with(coins : float, agent : Agent, routes : Routes, world : Wo
 
 
 ##Offers what he carries of a good, for no less than it should fetch elsewhere.
-static func ask(agent : Agent, town : Town, good : int, asks : Array[Market.Order], routes : Routes, world : World) -> void:
+static func ask(agent : Agent, town : Town, good : int, asks : Market.Book, routes : Routes, world : World) -> void:
 	var origin : int = _origin_lord(agent, good, world)
 	var kept : float = 1.0 - routes.tariff(town, good, origin)
 	if kept <= 0.0:
 		return
 	var elsewhere : float = routes.best_sale(town, good, origin) * world.settings.patience if can_haul(agent) else 0.0
-	asks.append(Market.Order.new(elsewhere / kept, agent.cargo.amount[good], _sell.bind(agent, town, good, kept, world)))
+	asks.add(elsewhere / kept, agent.cargo.amount[good], _sell.bind(town, good, kept, world), agent)
 
 
 static func _sell(units : float, price : float, agent : Agent, town : Town, good : int, kept : float, world : World) -> void:
@@ -96,24 +98,31 @@ static func room(agent : Agent, settings : GameSettings) -> float:
 
 
 ##Whether a merchant is out to buy a good for the best trip from where he is. He doesn't add to what he still has of it from another town.
-static func is_buying(agent : Agent, good : int, deal : Dictionary, settings : GameSettings) -> bool:
+static func is_buying(agent : Agent, good : int, deal : Routes.Deal, settings : GameSettings) -> bool:
 	return deal.margin[good] > 0.0 and not agent.cargo.holds(good) and room(agent, settings) > Market.DUST
 
 
 ##Bids for a good, unit by unit, so he gets as much of it as his coins allow. He leaves room and coins for the better goods whose market comes later.
 ##wanted is what he already bids for in this market, which his coins have to cover too. sharing is how many merchants fill their carts here.
-static func bid(agent : Agent, town : Town, good : int, wanted : float, bids : Array[Market.Order], deal : Dictionary, sharing : int, routes : Routes, world : World) -> void:
+static func bid(agent : Agent, town : Town, good : int, wanted : float, bids : Market.Book, deal : Routes.Deal, sharing : int, routes : Routes, world : World) -> void:
 	var space : float = room(agent, world.settings)
 	var coins : float = agent.coins + agent.borrowed()
 	var load : Array[float] = routes.best_load(deal, space, coins, sharing, good)
 	for later in range(good + 1, load.size()):
 		space -= load[later]
 		coins -= load[later] * town.price[later]
+	var buy : Callable = _buy.bind(good, town.id)
+	var value : float = deal.value[good]
+	var worthwhile : float = floorf(minf(space, coins / maxf(value, Market.DUST) - wanted)) #units he can pay as much for as they bring: all the same bid
+	if worthwhile > 1.0:
+		space -= worthwhile
+		wanted += worthwhile
+		bids.add(value, worthwhile, buy, agent)
 	while space > Market.DUST:
 		var units : float = minf(space, 1.0)
 		space -= units
 		wanted += units
-		bids.append(Market.Order.new(maxf(minf(deal.value[good], coins / wanted), 0.0), units, _buy.bind(agent, good, town.id)))
+		bids.add(maxf(minf(value, coins / wanted), 0.0), units, buy, agent)
 
 
 static func _buy(units : float, price : float, agent : Agent, good : int, origin : int) -> void:
@@ -124,8 +133,8 @@ static func _buy(units : float, price : float, agent : Agent, good : int, origin
 
 
 ##Decides on the next trip, with the latest prices. Everybody else goes home.
-static func plan(world : World) -> void:
-	var routes : Routes = Routes.new(world)
+static func plan(world : World, routes : Routes = Routes.new(world)) -> void:
+	var with_iron : Array[Town] = world.towns.filter(func(town : Town) -> bool: return town.offered[Goods.IRON] > Market.DUST)
 	for agent in world.agents:
 		if agent.is_travelling():
 			continue
@@ -135,7 +144,7 @@ static func plan(world : World) -> void:
 		var here : Town = world.towns[agent.place]
 		if not can_haul(agent):
 			if agent.cargo.is_empty(): #(there is no carrying it without a cart)
-				agent.destination = _best_place_for_a_cart(agent, here, routes, world)
+				agent.destination = _best_place_for_a_cart(agent, here, with_iron, routes, world)
 			continue
 		var start : Dictionary = routes.best_start(here, room(agent, world.settings), agent.cargo.is_empty())
 		if agent.cargo.is_empty():
@@ -147,15 +156,20 @@ static func plan(world : World) -> void:
 
 
 ##The town with the cheapest iron for sale that a merchant without a cart can pay for, the nearest if there are several, or where he is if there is none.
-static func _best_place_for_a_cart(agent : Agent, here : Town, routes : Routes, world : World) -> int:
+static func _best_place_for_a_cart(agent : Agent, here : Town, with_iron : Array[Town], routes : Routes, world : World) -> int:
 	var missing : float = maxf(Jobs.tool_units(Jobs.MERCHANT, world.settings) - agent.stock[Goods.IRON], Market.DUST)
+	var worth : float = -1.0 #what a unit of iron would earn them, once somebody has to know
 	var best : Town = here
 	var best_price : float = INF
-	for town in world.towns:
+	for town in with_iron:
 		var price : float = town.price[Goods.IRON]
-		if town.offered[Goods.IRON] < missing or price > Trade.tool_limit(agent, town, missing, routes, world):
+		if price * missing > agent.coins + agent.borrowed() or town.offered[Goods.IRON] < missing or price > best_price or price * missing > Trade.equipment_money(agent, town, world.settings):
 			continue
-		if price < best_price or price == best_price and world.distance_between(here, town) < world.distance_between(here, best):
+		if worth < 0.0:
+			worth = Trade.equipment_gain(agent, routes, world) / Jobs.tool_units(Jobs.MERCHANT, world.settings)
+		if price > worth:
+			continue
+		if price < best_price or world.distance_between(here, town) < world.distance_between(here, best):
 			best = town
 			best_price = price
 	return best.id

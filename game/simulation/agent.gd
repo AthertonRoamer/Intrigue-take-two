@@ -33,13 +33,10 @@ class Cargo:
 	var origin : Array[int] = [NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE] #the town where it was bought
 
 	func size() -> float:
-		var units : float = 0.0
-		for good in Goods.ALL:
-			units += amount[good]
-		return units
+		return amount[Goods.GRAIN] + amount[Goods.IRON] + amount[Goods.GEAR] + amount[Goods.PLOW] + amount[Goods.PICK]
 
 	func is_empty() -> bool:
-		return size() <= Market.DUST
+		return amount.max() <= Market.DUST
 
 	func holds(good : int) -> bool:
 		return amount[good] > Market.DUST

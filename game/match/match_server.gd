@@ -13,6 +13,7 @@ var land : PackedByteArray #the map the game started with
 var turn_log : Array[Dictionary] = [] #by season: the orders of every lord. With the seed, the names and the land, enough to replay the game
 var _lord_of_player : Dictionary = {}
 var _npc_lords : Array[int] = [] #lord ids
+var _view : Dictionary = {} #see view_for_everybody, or empty until somebody needs it
 var _turns : Dictionary = {} #lord id -> orders, of the players who have ended this season
 
 
@@ -44,6 +45,7 @@ func start_game(player : int, edited_land : PackedByteArray) -> bool:
 		return false
 	land = edited_land
 	WorldGenerator.settle(world, land)
+	_view = {}
 	started = true
 	return true
 
@@ -80,15 +82,23 @@ func advance_if_ready() -> bool:
 	if not started or _lord_of_player.is_empty() or not waiting_for().is_empty():
 		return false
 	for lord_id in _npc_lords:
-		_turns[lord_id] = _legal(NpcLord.plan(WorldView.for_lord(world, lord_id), world.settings))
+		_turns[lord_id] = _legal(NpcLord.plan(view_for_everybody().merged(WorldView.only_for(world, lord_id)), world.settings))
 	turn_log.append(_turns)
 	Simulation.advance(world, _turns)
 	_turns = {}
+	_view = {}
 	return true
 
 
-##What a player sees. map_editor is the lord whose player is editing the map, or World.NOBODY once the game has started.
-func view_for(player : int) -> Dictionary:
-	var view : Dictionary = WorldView.for_lord(world, _lord_of_player[player])
+##What all players see of the world as it is now.
+func view_for_everybody() -> Dictionary:
+	if _view.is_empty():
+		_view = WorldView.for_everybody(world)
+	return _view
+
+
+##What only one player sees. map_editor is the lord whose player is editing the map, or World.NOBODY once the game has started.
+func view_only_for(player : int) -> Dictionary:
+	var view : Dictionary = WorldView.only_for(world, _lord_of_player[player])
 	view.map_editor = World.NOBODY if started else _lord_of_player[map_editor()]
 	return view

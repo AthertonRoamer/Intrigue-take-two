@@ -95,13 +95,12 @@ func test_rich_land_gives_more_and_is_taken_first() -> void:
 func test_workers_move_to_rich_land_when_there_is_room() -> void:
 	var world : World = make_world(["Ada"])
 	var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER)[0]
-	var reach : Array[int] = world.points_in_reach(world.towns[agent.town])
-	world.move_worker(agent, world.free_point(reach, [Land.PASTURE]))
+	world.move_worker(agent, Places.new(world).point_to_make(agent.town, Jobs.FARMER))
 	world.points[agent.workplace].kind = Land.FIELD
-	var rich_point : int = world.free_point(reach, [Land.PASTURE])
+	var rich_point : int = Places.new(world).point_to_make(agent.town, Jobs.FARMER)
 	world.points[rich_point].kind = Land.RICH_FIELD
 	check(Work._is_better_place(rich_point, agent.workplace, world), "a rich field is better")
-	Work._take_best_job(agent, reach, Routes.new(world), world)
+	Work._take_best_job(agent, Places.new(world), Routes.new(world), world)
 	check_equal(agent.workplace, rich_point, "workplace")
 
 
@@ -175,17 +174,16 @@ func test_the_more_people_dig_the_less_iron_should_bring() -> void:
 
 func test_digging_a_mine_takes_more_work_than_a_field() -> void:
 	var world : World = make_world(["Ada"])
-	var reach : Array[int] = world.points_in_reach(world.towns[0])
 	var farmer : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER and someone.town == 0)[0]
 	var miner : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.MINER and someone.town == 0)[0]
 	for agent in world.agents:
 		agent.sentiment = 1.0
 		world.move_worker(agent, Agent.NOWHERE)
-	var pit : int = world.point_to_make(Land.MINE, reach)
+	var pit : int = Places.new(world).point_to_make(0, Jobs.MINER)
 	world.move_worker(miner, pit)
-	var clearing : int = world.point_to_make(Land.FIELD, reach)
+	var clearing : int = Places.new(world).point_to_make(0, Jobs.FARMER)
 	check(clearing != pit, "a farmer can't clear a field where somebody digs")
-	check_equal(world.point_to_make(Land.MINE, reach), pit, "others join the digging")
+	check_equal(Places.new(world).point_to_make(0, Jobs.MINER), pit, "others join the digging")
 	world.move_worker(farmer, clearing)
 	var seasons : Dictionary = {}
 	for season in range(1, 20):
@@ -201,7 +199,7 @@ func test_digging_a_mine_takes_more_work_than_a_field() -> void:
 func test_land_nobody_works_turns_back_into_pasture() -> void:
 	var world : World = make_world(["Ada"])
 	var farmer : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER)[0]
-	var points : Array[int] = [world.free_point(world.points_in_reach(world.towns[farmer.town]), [Land.PASTURE])]
+	var points : Array[int] = [Places.new(world).point_to_make(farmer.town, Jobs.FARMER)]
 	for i in range(1, 5):
 		points.append(points[0] + i * World.POINTS_PER_REGION)
 	for i in 5:

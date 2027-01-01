@@ -18,6 +18,8 @@ var consumed : Array[float] = Goods.none() #the same for what they ate, or made 
 var produced_in_all : Array[float] = Goods.none() #since the game began
 var consumed_in_all : Array[float] = Goods.none()
 
+var smiths : int = 0 #living there
+var smith_output : float = 0.0 #what they could make this season
 var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate in other towns
 
 var _sold : Array[Array] = [[], [], [], [], []] #by good: units sold at each of the last markets

@@ -68,12 +68,16 @@ func submit_turn(season : int, orders : Array) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func receive_view_part(part : PackedByteArray, is_last : bool) -> void: #(they arrive in order)
+func receive_view_part(part : PackedByteArray) -> void: #(they arrive in order)
 	_received.append_array(part)
-	if is_last:
-		var packed_view : PackedByteArray = _received
-		_received = PackedByteArray()
-		view_received.emit(bytes_to_var(packed_view.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)))
+
+
+##The last part of a view: what only this player is told.
+@rpc("authority", "call_local", "reliable")
+func receive_own_view(own_view : Dictionary) -> void:
+	var packed_view : PackedByteArray = _received
+	_received = PackedByteArray()
+	view_received.emit(bytes_to_var(packed_view.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)).merged(own_view))
 
 
 @rpc("authority", "call_local", "reliable")
@@ -90,10 +94,11 @@ func _continue() -> void:
 
 
 func _send_views() -> void:
+	var packed_view : PackedByteArray = var_to_bytes(server.view_for_everybody()).compress(FileAccess.COMPRESSION_GZIP) #(a view is large, and mostly repeats)
 	for player : int in server.players():
-		var packed_view : PackedByteArray = var_to_bytes(server.view_for(player)).compress(FileAccess.COMPRESSION_GZIP) #(a view is large, and mostly repeats)
 		for start in range(0, packed_view.size(), PART_SIZE):
-			receive_view_part.rpc_id(player, packed_view.slice(start, start + PART_SIZE), start + PART_SIZE >= packed_view.size())
+			receive_view_part.rpc_id(player, packed_view.slice(start, start + PART_SIZE))
+		receive_own_view.rpc_id(player, server.view_only_for(player))
 
 
 func _on_member_left(member : LobbyMember) -> void:

@@ -14,7 +14,7 @@ func test_first_player_edits_the_map_and_starts() -> void:
 	var server : MatchServer = MatchServer.new(7, {ADA: "Ada", BO: "Bo"})
 	var land : PackedByteArray = server.world.land_kinds()
 	check_equal(server.world.agents.size(), 0, "people before the start")
-	check_equal([server.view_for(ADA).map_editor, server.view_for(BO).map_editor], [0, 0], "Ada edits")
+	check_equal([server.view_only_for(ADA).map_editor, server.view_only_for(BO).map_editor], [0, 0], "Ada edits")
 	check(not server.end_turn(ADA, 1, []), "no turns before the start")
 	check(not server.start_game(BO, land), "Bo can't start")
 	for point in land.size():
@@ -24,7 +24,7 @@ func test_first_player_edits_the_map_and_starts() -> void:
 	check_equal(server.world.land_kinds(), land, "map")
 	check_equal(server.world.agents.size(), 2 * people_of_a_lord(), "people")
 	check(server.world.agents.all(func(agent : Agent) -> bool: return agent.job != Jobs.MINER), "nobody mines without mines")
-	check_equal(server.view_for(ADA).map_editor, World.NOBODY, "editing is over")
+	check_equal(server.view_only_for(ADA).map_editor, World.NOBODY, "editing is over")
 	check(not server.start_game(ADA, land), "a second start")
 
 
@@ -44,7 +44,7 @@ func test_maps_that_break_the_rules() -> void:
 func test_next_player_edits_when_the_first_leaves() -> void:
 	var server : MatchServer = MatchServer.new(7, {ADA: "Ada", BO: "Bo"})
 	server.remove_player(ADA)
-	check_equal(server.view_for(BO).map_editor, 1, "Bo edits")
+	check_equal(server.view_only_for(BO).map_editor, 1, "Bo edits")
 	check(server.start_game(BO, server.world.land_kinds()), "Bo starts")
 
 

@@ -4,23 +4,49 @@ class_name Smiths
 ##long way. They make what earns most, but no more of each than they expect to sell.
 
 
+##Has to be called whenever somebody in a town becomes a smith or stops being one, and at the start of a season, when they have learned more.
+static func count(town : Town, world : World) -> void:
+	town.smiths = 0
+	town.smith_output = 0.0
+	for agent in world.residents(town):
+		if agent.job == Jobs.SMITH:
+			town.smiths += 1
+			town.smith_output += Work.output(agent, world)
+
+
 ##What a smith could sell of each good, at the next market if seasons is 0, or else in each of that many seasons: his part of what buyers in his town
 ##want. Others only count on what the smiths there can't make, so no more of them take it up than there is work for.
 static func _market_shares(someone : Agent, seasons : int, world : World) -> Array[float]:
-	var smiths : Array[Agent] = world.residents(world.towns[someone.town]).filter(func(agent : Agent) -> bool: return agent.job == Jobs.SMITH)
-	var part : float = 1.0 / maxi(smiths.size(), 1)
-	if someone.job != Jobs.SMITH:
-		var wanted : float = Goods.FORGED.reduce(func(sum : float, good : int) -> float: return sum + _demand(good, someone, seasons, world), 0.0)
-		var made : float = smiths.reduce(func(sum : float, smith : Agent) -> float: return sum + Work.output(smith, world), 0.0)
-		part = maxf(1.0 - made / maxf(wanted, Market.DUST), 0.0)
+	var town : Town = world.towns[someone.town]
 	var shares : Array[float] = Goods.none()
+	var wanted : float = 0.0
 	for good in Goods.FORGED:
-		shares[good] = _demand(good, someone, seasons, world) * part
+		shares[good] = town.demand(good, seasons, world.settings.market_rounds)
+		wanted += shares[good]
+	var part : float = 1.0 / maxi(town.smiths, 1)
+	if someone.job != Jobs.SMITH:
+		part = maxf(1.0 - town.smith_output / maxf(wanted, Market.DUST), 0.0)
+	for good in Goods.FORGED:
+		shares[good] *= part
 	return shares
 
 
-static func _demand(good : int, someone : Agent, seasons : int, world : World) -> float:
-	return world.towns[someone.town].demand(good, seasons, world.settings.market_rounds)
+##Goods that are worth making at certain prices, best first.
+class Wares:
+	var goods : Array = []
+	var costs : Array[float] = Goods.none() #by good: coins for the iron in one
+	var margins : Array[float] = Goods.none() #by good: coins one brings in beyond that
+
+	func _init(price : Array[float], settings : GameSettings) -> void:
+		for good : int in Goods.FORGED:
+			var cost : float = (settings.gear_iron if good == Goods.GEAR else settings.tool_iron) * price[Goods.IRON]
+			costs[good] = cost
+			margins[good] = price[good] - cost
+			if price[good] - cost > Market.DUST:
+				var place : int = 0
+				while place < goods.size() and margins[goods[place]] >= margins[good]:
+					place += 1
+				goods.insert(place, good)
 
 
 ##Coins for the iron in one.
@@ -28,27 +54,15 @@ static func iron_cost(good : int, price : Array[float], settings : GameSettings)
 	return Goods.iron_in(good, settings) * price[Goods.IRON]
 
 
-##Coins one brings in beyond that.
-static func _margin(good : int, price : Array[float], settings : GameSettings) -> float:
-	return price[good] - iron_cost(good, price, settings)
-
-
-##Goods that are worth making at these prices, best first.
-static func _worth_making(price : Array[float], settings : GameSettings) -> Array:
-	var goods : Array = Goods.FORGED.filter(func(good : int) -> bool: return _margin(good, price, settings) > Market.DUST)
-	goods.sort_custom(func(a : int, b : int) -> bool: return _margin(a, price, settings) > _margin(b, price, settings))
-	return goods
-
-
 ##Coins a season brings in, for somebody who can make this many things, and sell and pay the iron for only so much.
-static func _earnings(output : float, shares : Array[float], money : float, price : Array[float], settings : GameSettings) -> float:
+static func _earnings(output : float, shares : Array[float], money : float, wares : Wares) -> float:
 	var earned : float = 0.0
-	for good : int in _worth_making(price, settings):
-		var cost : float = maxf(iron_cost(good, price, settings), Market.DUST)
+	for good : int in wares.goods:
+		var cost : float = maxf(wares.costs[good], Market.DUST)
 		var made : float = minf(minf(output, shares[good]), money / cost)
 		output -= made
 		money -= made * cost
-		earned += made * _margin(good, price, settings)
+		earned += made * wares.margins[good]
 	return earned
 
 
@@ -56,17 +70,21 @@ static func _earnings(output : float, shares : Array[float], money : float, pric
 static func prospects(agent : Agent, world : World) -> float:
 	var shares : Array[float] = _market_shares(agent, world.settings.planning_seasons, world)
 	var tool_cost : float = Work.missing_life(agent, Jobs.SMITH, world.settings) * Work.new_tool_cost(Jobs.SMITH, world.towns[agent.town], world.settings)
-	return maxf(_prospects_with(agent, 1.0, shares, world), _prospects_with(agent, world.settings.tool_boost, shares, world) - tool_cost)
+	var wares : Wares = Wares.new(world.towns[agent.town].usual_price, world.settings)
+	if not wares.goods.any(func(good : int) -> bool: return shares[good] > 0.0):
+		return 0.0
+	return maxf(_prospects_with(agent, 1.0, shares, wares, world), _prospects_with(agent, world.settings.tool_boost, shares, wares, world) - tool_cost)
 
 
-static func _prospects_with(agent : Agent, boost : float, shares : Array[float], world : World) -> float:
+static func _prospects_with(agent : Agent, boost : float, shares : Array[float], wares : Wares, world : World) -> float:
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
 	var skill : float = agent.skill[Jobs.SMITH]
 	var money : float = _iron_money(agent, town, settings) + agent.stock[Goods.IRON] * town.usual_price[Goods.IRON]
 	var earned : float = 0.0
+	var turnovers : float = _turnovers(settings)
 	for season in settings.planning_seasons:
-		earned += _earnings(Work.bare_output(Jobs.SMITH, skill, settings) * boost, shares, (money + earned) * _turnovers(settings), town.usual_price, settings)
+		earned += _earnings(Work.bare_output(Jobs.SMITH, skill, settings) * boost, shares, (money + earned) * turnovers, wares)
 		skill += (1.0 - skill) * settings.skill_gain
 	return earned
 
@@ -79,8 +97,13 @@ static func _turnovers(settings : GameSettings) -> float:
 ##Whether somebody has iron to work, or can buy some, and there is anybody to sell to.
 static func has_work(agent : Agent, world : World) -> bool:
 	var town : Town = world.towns[agent.town]
-	return _worth_making(town.usual_price, world.settings).any(func(good : int) -> bool: return _demand(good, agent, world.settings.planning_seasons, world) > Market.DUST) \
-			and (agent.stock[Goods.IRON] > Market.DUST or _iron_money(agent, town, world.settings) > Market.DUST)
+	if agent.stock[Goods.IRON] <= Market.DUST and _iron_money(agent, town, world.settings) <= Market.DUST:
+		return false
+	for good in Goods.FORGED:
+		if town.usual_price[good] - iron_cost(good, town.usual_price, world.settings) > Market.DUST \
+				and town.demand(good, world.settings.planning_seasons, world.settings.market_rounds) > Market.DUST:
+			return true
+	return false
 
 
 static func _iron_money(agent : Agent, town : Town, settings : GameSettings) -> float:
@@ -90,16 +113,14 @@ static func _iron_money(agent : Agent, town : Town, settings : GameSettings) -> 
 ##What a hammer should add to its owner's earnings over its whole life.
 static func tool_gain(agent : Agent, world : World) -> float:
 	var bare : float = Work.output_without_tool(agent, world)
-	return (_season_earnings(agent, bare * world.settings.tool_boost, world) - _season_earnings(agent, bare, world)) * world.settings.tool_seasons
+	var shares : Array[float] = _market_shares(agent, world.settings.planning_seasons, world)
+	var wares : Wares = Wares.new(world.towns[agent.town].usual_price, world.settings)
+	return (_earnings(bare * world.settings.tool_boost, shares, INF, wares) - _earnings(bare, shares, INF, wares)) * world.settings.tool_seasons
 
 
 ##Coins a smith should earn this season.
 static func season_earnings(agent : Agent, world : World) -> float:
-	return _season_earnings(agent, Work.output(agent, world), world)
-
-
-static func _season_earnings(agent : Agent, output : float, world : World) -> float:
-	return _earnings(output, _market_shares(agent, world.settings.planning_seasons, world), INF, world.towns[agent.town].usual_price, world.settings)
+	return _earnings(Work.output(agent, world), _market_shares(agent, world.settings.planning_seasons, world), INF, Wares.new(world.towns[agent.town].usual_price, world.settings))
 
 
 ##What to make until the next market, as far as what isn't sold yet leaves room for more: a list of [good, amount], best first.
@@ -107,7 +128,7 @@ static func _plan(agent : Agent, world : World) -> Array[Array]:
 	var output : float = Work.output(agent, world) / world.settings.market_rounds
 	var shares : Array[float] = _market_shares(agent, 0, world)
 	var plan : Array[Array] = []
-	for good : int in _worth_making(world.towns[agent.town].price, world.settings):
+	for good : int in Wares.new(world.towns[agent.town].price, world.settings).goods:
 		var amount : float = clampf(shares[good] - agent.stock[good], 0.0, output)
 		output -= amount
 		plan.append([good, amount])
@@ -116,7 +137,7 @@ static func _plan(agent : Agent, world : World) -> Array[Array]:
 
 ##Bids for the iron to work until the next market, for no more than the products should fetch, and what he can afford after his next meal. spare is iron he
 ##has already. Returns the units he still needs, or below 0 what is left over.
-static func bid_for_iron(agent : Agent, town : Town, spare : float, bids : Array[Market.Order], world : World) -> float:
+static func bid_for_iron(agent : Agent, town : Town, spare : float, bids : Market.Book, world : World) -> float:
 	var money : float = _iron_money(agent, town, world.settings)
 	var needed : float = -spare
 	for item : Array in _plan(agent, world):
@@ -124,7 +145,7 @@ static func bid_for_iron(agent : Agent, town : Town, spare : float, bids : Array
 		var units : float = minf(item[1] * iron, needed + item[1] * iron) #without what he has
 		needed += item[1] * iron
 		if units > Market.DUST:
-			bids.append(Market.Order.new(minf(town.price[item[0]] * world.settings.patience / iron, money / needed), units, Trade._buy.bind(agent, Goods.IRON)))
+			bids.add(minf(town.price[item[0]] * world.settings.patience / iron, money / needed), units, Trade._buy.bind(Goods.IRON), agent)
 	return needed
 
 

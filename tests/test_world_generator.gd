@@ -20,7 +20,7 @@ func test_every_lord_starts_as_the_brief_says() -> void:
 func test_everybody_starts_with_work_within_the_limits() -> void:
 	var world : World = make_world()
 	for agent in world.agents:
-		var has_free_field : bool = world.free_point(world.points_in_reach(world.towns[agent.town]), Jobs.LAND[Jobs.FARMER]) != Agent.NOWHERE
+		var has_free_field : bool = Places.new(world).free_point(agent.town, Jobs.FARMER) != Agent.NOWHERE
 		check(agent.job in [Jobs.SOLDIER, Jobs.SMITH] or agent.workplace != Agent.NOWHERE or not has_free_field, "agent %d has no work" % agent.id)
 	_check_workers(world)
 	play(world, 30, 0.3)

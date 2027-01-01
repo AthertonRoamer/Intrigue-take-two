@@ -103,7 +103,7 @@ static func _place(kind : int, count : int, free : Array, town : Town, world : W
 
 static func _populate(town : Town, world : World) -> void:
 	var settings : GameSettings = world.settings
-	var reach : Array[int] = world.points_in_reach(town)
+	var places : Places = Places.new(world)
 	var people : int = settings.city_people if town.is_city else settings.village_people
 	var soldiers : int = settings.city_soldiers if town.is_city else settings.village_soldiers
 	for i in people:
@@ -121,16 +121,18 @@ static func _populate(town : Town, world : World) -> void:
 			agent.job = Jobs.MINER if i < people * settings.starting_miners else Jobs.FARMER
 			if i >= people - soldiers - roundi(people * settings.starting_smiths):
 				agent.job = Jobs.SMITH
-			var place : int = world.free_point(reach, Jobs.LAND[agent.job])
+			var place : int = Agent.NOWHERE if agent.job == Jobs.SMITH else places.free_point(town.id, agent.job)
 			if place == Agent.NOWHERE and agent.job != Jobs.SMITH:
 				agent.job = Jobs.FARMER
-				place = world.free_point(reach, Jobs.LAND[Jobs.FARMER])
+				place = places.free_point(town.id, Jobs.FARMER)
 			world.move_worker(agent, place) #(NOWHERE without a field: they look for work in the first season, and make one)
+			places.update(place)
 		agent.skill[agent.job] = world.random.randf_range(settings.starting_skill.x, settings.starting_skill.y)
 		agent.tool_life[agent.job] = world.random.randi_range(1, Jobs.tool_life(agent.job, settings)) #so equipment doesn't all wear out at once
 		agent.sentiment = 1.0 - settings.starting_tax * settings.tax_grief
 		world.agents.append(agent)
 	world.forget_residents()
+	Smiths.count(town, world)
 	town.usual_price = town.price.duplicate()
 	for job in Jobs.CIVIL:
 		if Work.is_sold_ready(job): #as many as wear out in a season

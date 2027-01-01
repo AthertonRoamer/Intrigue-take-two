@@ -22,12 +22,13 @@ static func advance(world : World, orders : Dictionary) -> void:
 	for agent in world.agents:
 		agent.income = 0.0
 	for round in world.settings.market_rounds:
+		var routes : Routes = Routes.new(world)
 		if round > 0:
-			Merchants.plan(world)
+			Merchants.plan(world, routes)
 		world.markets_left = world.settings.market_rounds - round
 		Merchants.travel(world)
 		Equipment.sell(world)
-		Trade.run(world)
+		Trade.run(world, routes)
 		_take_up_tools(world)
 		Work.forge(world)
 	for town in world.towns:
@@ -53,7 +54,8 @@ static func advance(world : World, orders : Dictionary) -> void:
 
 static func _take_up_tools(world : World) -> void:
 	for agent in world.agents:
-		Work.take_up_tool(agent, world.markets_left == 1, world)
+		if agent.tool_life[agent.job] == 0 and agent.stock[Jobs.TOOL_GOOD[agent.job]] > Market.DUST:
+			Work.take_up_tool(agent, world.markets_left == 1, world)
 
 
 static func _eat(world : World) -> void:

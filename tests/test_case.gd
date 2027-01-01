@@ -38,14 +38,15 @@ func make_world_with_loans(names : Array[String] = ["Ada"]) -> World:
 
 ##Maps start without any, and some tests need farmers at work.
 func give_fields(world : World) -> void:
+	var places : Places = Places.new(world)
 	for agent in world.agents:
 		if agent.job == Jobs.FARMER and agent.workplace == Agent.NOWHERE:
-			var reach : Array[int] = world.points_in_reach(world.towns[agent.town])
-			var point : int = world.free_point(reach, [Land.FIELD])
+			var point : int = places.free_point(agent.town, Jobs.FARMER)
 			if point == Agent.NOWHERE:
-				point = world.point_to_make(Land.FIELD, reach)
+				point = places.point_to_make(agent.town, Jobs.FARMER)
 				world.points[point].kind = Land.FIELD
 			world.move_worker(agent, point)
+			places.update(point)
 
 
 ##Plays seasons with every lord at the same tax.

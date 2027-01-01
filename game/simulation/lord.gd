@@ -5,6 +5,7 @@ var name : String
 var city : int #the town the lord is in. Whoever deals with him has to be there
 var tax_rate : float
 var miners : int #his people in the mines, while everybody chooses their work
+var soldiers : int #the same for his soldiers
 var diggers : int #those digging new ones
 var last_tax_rate : float #what people paid last, and what they go by before they hear of a new one
 var tariff : Array[float] = Goods.none() #by good: share of the sale that merchants pay on goods from another lord's land

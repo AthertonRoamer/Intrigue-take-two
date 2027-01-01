@@ -11,11 +11,19 @@ const WAGE_STEP : float = 0.5 #coins
 #keeping an army
 
 static func soldiers_of(lord : Lord, world : World) -> Array[Agent]:
-	return world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.SOLDIER and world.lord_of(world.towns[agent.town]) == lord)
+	var found : Array[Agent] = []
+	for agent in world.agents:
+		if agent.job == Jobs.SOLDIER and world.lord_of(world.towns[agent.town]) == lord:
+			found.append(agent)
+	return found
 
 
 static func garrison(region : int, world : World) -> Array[Agent]:
-	return world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.SOLDIER and agent.post == region)
+	var found : Array[Agent] = []
+	for agent in world.agents:
+		if agent.job == Jobs.SOLDIER and agent.post == region:
+			found.append(agent)
+	return found
 
 
 static func strength(agent : Agent, settings : GameSettings) -> float:
@@ -27,10 +35,10 @@ static func total_strength(soldiers : Array[Agent], settings : GameSettings) -> 
 	return soldiers.reduce(func(sum : float, agent : Agent) -> float: return sum + strength(agent, settings), 0.0)
 
 
-##Whether somebody is a soldier already, or their lord wants one more. Whoever owes him a loan pays that back first.
+##Whether somebody is a soldier already, or their lord wants one more, while everybody chooses their work. Whoever owes him a loan pays that back first.
 static func has_place_for(agent : Agent, world : World) -> bool:
 	var lord : Lord = world.lord_of(world.towns[agent.town])
-	return agent.job == Jobs.SOLDIER or agent.loan == null and soldiers_of(lord, world).size() < lord.soldiers_wanted
+	return agent.job == Jobs.SOLDIER or agent.loan == null and lord.soldiers < lord.soldiers_wanted
 
 
 ##Coins the wage should bring in over the coming seasons.
@@ -216,8 +224,7 @@ static func _side(lord_id : int, soldiers : Array[Agent], settings : GameSetting
 ##What he had goes to the others in his town in equal parts, and to his lord if there is nobody left. His gear is lost.
 static func _kill(agent : Agent, world : World) -> void:
 	Work.put_tool_away(agent, world)
-	world.agents.erase(agent)
-	world.forget_residents()
+	world.remove(agent)
 	var home : Town = world.towns[agent.town]
 	var heirs : Array[Agent] = world.residents(home)
 	for heir in heirs:

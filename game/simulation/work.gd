@@ -6,14 +6,14 @@ class_name Work
 ##Everybody without work (merchants without a trip to make too), and a few others by chance, takes the job that should pay best.
 static func choose(world : World) -> void:
 	var routes : Routes = Routes.new(world)
-	var reach : Array = world.towns.map(func(town : Town) -> Array[int]: return world.points_in_reach(town))
-	_count_miners(world)
+	var places : Places = Places.new(world)
+	_count_workers(world)
 	for agent in world.agents:
 		if agent.loan != null and agent.loan.state == Loan.LOOKING:
 			continue #(first the equipment they borrowed for)
 		var reconsiders : bool = world.random.randf() < world.settings.reconsider_chance
 		if reconsiders and agent.cargo.is_empty() or not has_work(agent, world): #(nobody abandons a cargo on the road)
-			_take_best_job(agent, reach[agent.town], routes, world)
+			_take_best_job(agent, places, routes, world)
 
 
 static func produce(world : World) -> void:
@@ -76,9 +76,11 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 	var made_equipped : float = 0.0
 	var skill : float = agent.skill[job]
 	var quality : float = Land.quality(world.points[point].kind, settings)
+	var most : float = Jobs.base_yield(job, settings)
 	for season in range(_seasons_until_made(point, agent, job, world), settings.planning_seasons):
-		made_bare += bare_output(job, skill, settings) * quality
-		made_equipped += bare_output(job, skill, settings) * quality * settings.tool_boost
+		var made : float = most * lerpf(settings.untrained_output, 1.0, skill) * quality
+		made_bare += made
+		made_equipped += made * settings.tool_boost
 		skill += (1.0 - skill) * settings.skill_gain
 	var tool_cost : float = missing_life(agent, job, settings) * new_tool_cost(job, town, settings)
 	var digs : bool = job == Jobs.MINER and world.points[point].kind in Land.CLEARABLE
@@ -103,18 +105,20 @@ static func is_sold_ready(job : int) -> bool:
 	return Jobs.TOOL_GOOD[job] in [Goods.PLOW, Goods.PICK]
 
 
-static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, world : World) -> void:
+static func _take_best_job(agent : Agent, places : Places, routes : Routes, world : World) -> void:
 	var best_job : int = agent.job
 	var best_point : int = Agent.NOWHERE
 	var best_prospects : float = -INF
 	for job in Jobs.ALL:
 		if job == Jobs.SOLDIER and not Armies.has_place_for(agent, world):
 			continue
-		var point : int = _find_place(agent, job, reach, world)
+		var point : int = _find_place(agent, job, places, world)
 		if job == agent.job and has_work(agent, world) and not _is_better_place(point, agent.workplace, world):
 			point = agent.workplace
 		if point == Agent.NOWHERE and not Jobs.LAND[job].is_empty():
 			continue
+		if job == Jobs.MERCHANT and routes.most_season_profit(world.towns[agent.town]) * world.settings.planning_seasons <= best_prospects:
+			continue #(no need to work it out)
 		var job_prospects : float = prospects(agent, job, point, routes, world)
 		if job_prospects > best_prospects:
 			best_job = job
@@ -123,12 +127,19 @@ static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, w
 	routes.count_merchant(world.towns[agent.town], int(best_job == Jobs.MERCHANT) - int(agent.job == Jobs.MERCHANT))
 	var lord : Lord = world.lord_of(world.towns[agent.town])
 	lord.diggers -= int(_is_digging(agent, world))
+	lord.soldiers += int(best_job == Jobs.SOLDIER) - int(agent.job == Jobs.SOLDIER)
+	var left : int = agent.workplace
 	change_job(agent, best_job, best_point, world)
+	places.update(left)
+	places.update(best_point)
 	lord.diggers += int(_is_digging(agent, world))
 
 
-static func _count_miners(world : World) -> void:
+static func _count_workers(world : World) -> void:
+	for town in world.towns:
+		Smiths.count(town, world)
 	for lord in world.lords:
+		lord.soldiers = Armies.soldiers_of(lord, world).size()
 		lord.miners = 0
 		lord.diggers = 0
 	for agent in world.agents:
@@ -153,6 +164,7 @@ static func _iron_price_ahead(agent : Agent, world : World) -> float:
 
 static func change_job(agent : Agent, job : int, point : int, world : World) -> void:
 	var is_new : bool = job != agent.job
+	var was_smith : bool = agent.job == Jobs.SMITH
 	if is_new:
 		put_tool_away(agent, world)
 		if agent.job == Jobs.MERCHANT:
@@ -165,6 +177,8 @@ static func change_job(agent : Agent, job : int, point : int, world : World) -> 
 	world.move_worker(agent, point)
 	if is_new:
 		take_up_tool(agent, true, world)
+		if was_smith or job == Jobs.SMITH:
+			Smiths.count(world.towns[agent.town], world)
 
 
 ##What somebody doesn't work with is for sale, unless it belongs to a loan.
@@ -197,15 +211,15 @@ static func take_up_tool(agent : Agent, takes_worn : bool, world : World) -> voi
 
 
 ##Rich land first. If there is no field left, farmers make one, and miners a mine. Whoever is making one already goes on with it.
-static func _find_place(agent : Agent, job : int, reach : Array[int], world : World) -> int:
+static func _find_place(agent : Agent, job : int, places : Places, world : World) -> int:
 	if Jobs.LAND[job].is_empty():
 		return Agent.NOWHERE
-	var point : int = world.free_point(reach, Jobs.LAND[job])
+	var point : int = places.free_point(agent.town, job)
 	if point != Agent.NOWHERE:
 		return point
 	if job == agent.job and agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind in Land.CLEARABLE:
 		return agent.workplace
-	return world.point_to_make(Jobs.LAND[job].back(), reach)
+	return places.point_to_make(agent.town, job)
 
 
 static func _is_better_place(point : int, current : int, world : World) -> bool:
@@ -283,8 +297,9 @@ static func forge(world : World) -> void:
 
 
 static func _practise(agent : Agent, worked : bool, settings : GameSettings) -> void:
-	for job in Jobs.ALL:
+	var skill : Array[float] = agent.skill
+	for job : int in Jobs.ALL:
 		if job == agent.job and worked:
-			agent.skill[job] += (1.0 - agent.skill[job]) * settings.skill_gain
-		else:
-			agent.skill[job] = maxf(agent.skill[job] - settings.skill_loss, 0.0)
+			skill[job] += (1.0 - skill[job]) * settings.skill_gain
+		elif skill[job] > 0.0:
+			skill[job] = maxf(skill[job] - settings.skill_loss, 0.0)
