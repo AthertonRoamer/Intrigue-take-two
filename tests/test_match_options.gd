@@ -10,8 +10,12 @@ func test_settings_page_saves_changes() -> void:
 	check_equal(page.get_node("%ComputerLords").value, 1.0, "computer lords until somebody changes it")
 	page.get_node("%MapEditing").button_pressed = false
 	page.get_node("%ComputerLords").value = 2.0
+	page.get_node("%ThreeLordMap").select(HomeLands.WEDGES)
+	page.get_node("%ThreeLordMap").item_selected.emit(HomeLands.WEDGES)
 	check(not MatchOptions.load_from(PATH).map_editing, "saved")
 	check_equal(MatchOptions.load_from(PATH).computer_lords, 2, "computer lords saved")
+	check_equal(MatchOptions.load_from(PATH).three_lord_map, HomeLands.WEDGES, "map saved")
+	check_equal(_open_page().get_node("%ThreeLordMap").selected, HomeLands.WEDGES, "map shown the next time")
 	check(not _open_page().get_node("%MapEditing").button_pressed, "shown the next time")
 	DirAccess.remove_absolute(PATH)
 
@@ -19,6 +23,7 @@ func test_settings_page_saves_changes() -> void:
 func test_nonsense_keeps_the_defaults() -> void:
 	check_equal(MatchOptions.from_dictionary({"computer_lords": 99}).computer_lords, NpcLord.NAMES.size(), "far too many")
 	check_equal(MatchOptions.from_dictionary({"computer_lords": "two"}).computer_lords, 1, "not a number")
+	check_equal(MatchOptions.from_dictionary({"three_lord_map": 99}).three_lord_map, HomeLands.NAMES.size() - 1, "no such map")
 	for nonsense : Dictionary in [{}, {"map_editing": "no"}, {"something": 1}]:
 		check(MatchOptions.from_dictionary(nonsense).map_editing, str(nonsense))
 

@@ -37,7 +37,9 @@ func start() -> void: #everybody has loaded the game
 	for member in lobby.members:
 		names[member.id] = member.name
 	var options : MatchOptions = MatchOptions.from_dictionary(lobby.match_settings)
-	server = MatchServer.new(randi(), names, options.computer_lords)
+	var settings : GameSettings = GameSettings.new()
+	settings.three_lord_map = options.three_lord_map
+	server = MatchServer.new(randi(), names, options.computer_lords, settings)
 	if not options.map_editing:
 		server.start_game(server.map_editor(), server.world.land_kinds())
 	Main.output("Game seed: %d" % server.game_seed)

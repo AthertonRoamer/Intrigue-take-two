@@ -60,3 +60,17 @@ text = "Computer lords"
 [node name="ComputerLords" type="SpinBox" parent="Page/ComputerLords"]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="ThreeLordMap" type="HBoxContainer" parent="Page"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Page/ThreeLordMap"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 0
+tooltip_text = "Where the home lands are when three lords play, computer lords included. On both maps everybody borders both others for the same length. T shape: one lord along the top, two below. Wedges: three slices that meet in the middle."
+text = "Map for three lords"
+
+[node name="ThreeLordMap" type="OptionButton" parent="Page/ThreeLordMap"]
+unique_name_in_owner = true
+layout_mode = 2

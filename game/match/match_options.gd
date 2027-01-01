@@ -8,6 +8,7 @@ const SECTION : String = "options"
 
 var map_editing : bool = true #whether the host can edit the map before the game starts
 var computer_lords : int = 1 #how many play along
+var three_lord_map : int = HomeLands.T_SHAPE #which map a game of three gets
 
 
 static func load_from(path : String = PATH) -> MatchOptions:
@@ -30,7 +31,7 @@ func save_to(path : String = PATH) -> void:
 
 
 func to_dictionary() -> Dictionary:
-	return {"map_editing": map_editing, "computer_lords": computer_lords}
+	return {"map_editing": map_editing, "computer_lords": computer_lords, "three_lord_map": three_lord_map}
 
 
 ##Anything missing, or of the wrong type, keeps its default: this comes from a file or another player.
@@ -40,4 +41,6 @@ static func from_dictionary(dictionary : Dictionary) -> MatchOptions:
 		options.map_editing = dictionary.map_editing
 	if dictionary.get("computer_lords") is int:
 		options.computer_lords = clampi(dictionary.computer_lords, 0, NpcLord.NAMES.size())
+	if dictionary.get("three_lord_map") is int:
+		options.three_lord_map = clampi(dictionary.three_lord_map, 0, HomeLands.NAMES.size() - 1)
 	return options

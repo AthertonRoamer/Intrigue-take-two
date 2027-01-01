@@ -4,7 +4,8 @@ extends Resource
 ##Every number the simulation can be tuned with. All of them are first guesses.
 
 @export_group("Map")
-@export var home_size : int = 5 #each lord's home land is a square of this many regions a side
+@export var home_size : int = 5 #each lord's home land is a square of this many regions a side, unless there are three
+@export_enum("T shape", "Wedges") var three_lord_map : int = HomeLands.T_SHAPE
 @export var city_people : int = 500
 @export var village_people : int = 125
 @export var city_points : int = 4 #location points the buildings of a city cover

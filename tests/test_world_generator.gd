@@ -13,7 +13,33 @@ func test_every_lord_starts_as_the_brief_says() -> void:
 			var villages : Array = towns.slice(1).map(func(_town : Town) -> int: return world.settings.village_people)
 			check_equal(sizes, [world.settings.city_people] + villages, "people in the towns of %s of %d" % [lord.name, lord_count])
 			check_equal(villages.size(), 4, "villages")
-			check_equal(world.region_lord.count(lord.id), world.settings.home_size ** 2, "regions of %s of %d" % [lord.name, lord_count])
+			if lord_count != 3:
+				check_equal(world.region_lord.count(lord.id), world.settings.home_size ** 2, "regions of %s of %d" % [lord.name, lord_count])
+
+
+func test_three_lords_get_as_much_land_and_the_same_borders() -> void:
+	for map in HomeLands.NAMES.size():
+		var settings : GameSettings = GameSettings.new()
+		settings.three_lord_map = map
+		var world : World = WorldGenerator.lay_out(7, ["Ada", "Bo", "Cy"] as Array[String], settings)
+		var borders : Dictionary = {} #[lord, lord] -> sides they share
+		for a in world.region_lord.size():
+			for b in a:
+				if world.are_neighbours(a, b) and world.region_lord[a] != world.region_lord[b]:
+					var pair : Array = [world.region_lord[a], world.region_lord[b]]
+					pair.sort()
+					borders[pair] = borders.get(pair, 0) + 1
+		check_equal(borders, {[0, 1]: 6, [0, 2]: 6, [1, 2]: 6}, "borders with the map %s" % HomeLands.NAMES[map])
+		var in_reach : Dictionary = {} #as a set
+		for lord in world.lords:
+			check(world.region_lord.count(lord.id) in [26, 27], "%s has %d regions" % [lord.name, world.region_lord.count(lord.id)])
+			var towns : Array[Town] = world.towns.filter(func(town : Town) -> bool: return world.lord_of(town) == lord)
+			check_equal(towns.map(func(town : Town) -> bool: return town.is_city), [true, false, false, false, false], "towns of %s" % lord.name)
+			check_equal(lord.city, towns[0].id, "city of %s" % lord.name)
+			for town in towns:
+				for point in world.points_in_reach(town):
+					in_reach[point] = true
+		check_equal(in_reach.size(), world.points.size(), "points somebody can work")
 
 
 ##Where there are more people than fields and mines, the rest clear land from the first season on.
