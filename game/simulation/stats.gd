@@ -3,6 +3,9 @@ class_name Stats
 ##Sums the world up by town and by lord, for the screen, the season report and the history.
 
 
+const HUNGRY_FROM : float = 0.01 #share of a meal missed
+
+
 ##{towns, lords}, each a list of stats by id.
 static func collect(world : World) -> Dictionary:
 	var towns : Array[Dictionary] = []
@@ -50,7 +53,7 @@ static func _of_people(people : Array[Agent]) -> Dictionary:
 	for agent in people:
 		stats[Jobs.NAMES[agent.job] + "s"] += 1
 		stats.equipped += int(agent.tool_life[agent.job] > 0)
-		stats.hungry += int(agent.hunger > 0.01)
+		stats.hungry += int(agent.hunger > HUNGRY_FROM)
 		stats.sentiment += agent.sentiment / people.size()
 		stats.wealth += agent.coins
 		stats.grain += agent.stock[Goods.GRAIN]

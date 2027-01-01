@@ -63,6 +63,15 @@ const _TEXTS : Dictionary = {
 	"{good} consumed in all": "Units of {good} the town's people have used up since the game began: grain by eating it, iron by making it into something, plows and picks by working with them, and war gear by giving it to soldiers.",
 	"{good} left over in all": "Produced - consumed since the game began. What the town started with, and what was brought in or taken out, isn't in it.",
 
+	#how the towns are doing
+	"Health": "What stands out. Hungry: at least %d%% went hungry last season. Short of tools: fewer than %d%% of the farmers and miners have a plow or pick. Getting richer or poorer: people have at least %d%% more or fewer coins than %d seasons ago. Steady: none of these." % [
+			EconomyReport.HUNGRY_SHARE * 100, EconomyReport.FEW_TOOLS * 100, EconomyReport.MONEY_CHANGE * 100, WorldView.SEASONS_TO_COMPARE],
+	"Coins each": "Coins the people have, divided by the number of people. The lord's coffers aren't in it.",
+	"Coins change": "How much Coins each changed in the last %d seasons, or since the first season if the game is younger. The prices show the same in brackets." % WorldView.SEASONS_TO_COMPARE,
+	"Earned each": "Coins people made last season, before tax, divided by the number of people: what their own goods sold for, a merchant's profit, or a soldier's wage.",
+	"Best paid": "The job whose people earned the most last season, on average. More people should move into it over time, if there is room.",
+	"With tools": "The share of the farmers and miners who have a plow or pick. With one they produce {tool_boost} times as much.",
+
 	#the lord's equipment
 	"Plows": "Plows the lord owns. He takes equipment from people who don't pay their loan.",
 	"Picks": "Picks the lord owns. He takes equipment from people who don't pay their loan.",

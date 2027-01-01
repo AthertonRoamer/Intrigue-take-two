@@ -38,6 +38,8 @@ func _refresh() -> void:
 	elif shown == _loan_list.get_parent():
 		_fill_lenders()
 		_fill_loans()
+	elif shown is EconomyOverview:
+		shown.show_view(_view)
 	else:
 		_region_info.markup = _describe_region()
 

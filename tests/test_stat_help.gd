@@ -19,7 +19,7 @@ func _open_screen() -> World:
 
 func test_every_column_is_explained() -> void:
 	_open_screen()
-	for table_name : String in ["%Lords", "%Towns", "%Resources", "%People", "%Merchants", "%Trade", "%Battles", "%Lenders", "%LoanList", "%History"]:
+	for table_name : String in ["%Economies", "%Lords", "%Towns", "%Resources", "%People", "%Merchants", "%Trade", "%Battles", "%Lenders", "%LoanList", "%History"]:
 		var table : StatsTable = _screen.get_node(table_name)
 		var details : DebugDetails = _screen.get_node("%Details")
 		details.current_tab = details.get_tab_idx_from_control(table if table.get_parent() == details else table.get_parent())
@@ -32,6 +32,7 @@ func test_every_column_is_explained() -> void:
 func test_every_named_stat_in_a_label_is_explained() -> void:
 	var world : World = _open_screen()
 	var details : DebugDetails = _screen.get_node("%Details")
+	details.current_tab = details.get_tab_idx_from_control(_screen.get_node("%Economies").get_parent())
 	for region in world.region_lord.size():
 		details.show_region(region)
 		_check_labels()
@@ -40,7 +41,7 @@ func test_every_named_stat_in_a_label_is_explained() -> void:
 
 func _check_labels() -> void: #braces that are left mean a name without an explanation
 	var labels : Array[Node] = _screen.find_children("*", "RichTextLabel", true, false).filter(func(node : Node) -> bool: return node is StatLabel)
-	check_equal(labels.size(), 19, "labels")
+	check_equal(labels.size(), 20, "labels")
 	for label : StatLabel in labels:
 		var shown : String = label.get_parsed_text()
 		check(shown != "" and not shown.contains("{"), "%s shows '%s'" % [label.name, shown])

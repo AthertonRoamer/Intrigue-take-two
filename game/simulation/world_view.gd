@@ -4,6 +4,9 @@ class_name WorldView
 ##a lord may not know has to be left out here. For now every lord sees everything.
 
 
+const SEASONS_TO_COMPARE : int = 4 #how far back the towns' economies are compared
+
+
 static func for_lord(world : World, lord_id : int) -> Dictionary:
 	return {
 		"season": world.season,
@@ -31,8 +34,15 @@ static func for_lord(world : World, lord_id : int) -> Dictionary:
 		"trade_whole_game": world.trade_log.whole_game,
 		"stats": Stats.collect(world),
 		"report": world.reports[lord_id],
+		"towns_before": _towns_before(world),
 		"history": world.history.map(func(season_stats : Dictionary) -> Array: return season_stats.lords),
 	}
+
+
+##The stats of the towns some seasons ago, or as long ago as there are any.
+static func _towns_before(world : World) -> Dictionary:
+	var seasons_ago : int = clampi(world.history.size() - 1, 0, SEASONS_TO_COMPARE)
+	return {"seasons_ago": seasons_ago, "stats": world.history[-1 - seasons_ago].towns if seasons_ago > 0 else []}
 
 
 static func _region(world : World, region : int) -> Dictionary:
