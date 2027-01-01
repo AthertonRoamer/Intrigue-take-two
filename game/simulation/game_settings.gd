@@ -35,8 +35,8 @@ extends Resource
 @export var reconsider_chance : float = 0.15 #chance that a person thinks about changing jobs in a season
 
 @export_group("Production")
-@export var grain_yield : float = 2.53 #a master's output in a season, without equipment
-@export var iron_yield : float = 2.0
+@export var grain_yield : float = 1.265 #a master's output in a season, without equipment
+@export var iron_yield : float = 1.0
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
 @export var rich_boost : float = 1.5 #the same for high quality fields and mines
 @export var smith_yield : float = 2.0 #plows, picks and sets of war gear
