@@ -10,7 +10,7 @@ signal points_selected(points : Array[int]) #once the button is let go
 const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6b3d"), Color("5d5a66"), Color("a5573f"), Color("efe4c4"),
 		Color("ff9f1c"), Color("4b3fb5")] #by Land kind
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
-		Color("e86bb5"), Color("9aa6b8")]
+		Color("e86bb5"), Color("9aa6b8")] #the first is for whoever looks at the map
 const GAP : float = 3.0 #between regions, showing whose they are
 const SOLDIERS_SIZE : int = 12
 const ZOOM_STEP : float = 1.15
@@ -67,7 +67,7 @@ func _draw_region(region : int) -> void:
 	var data : Dictionary = _view.regions[region]
 	var rect : Rect2 = _region_rect(region)
 	if data.lord != World.NOBODY:
-		draw_rect(rect, LORD_COLORS[data.lord % LORD_COLORS.size()])
+		draw_rect(rect, color_of(data.lord))
 	var inner : Rect2 = rect.grow(-GAP)
 	var point_size : Vector2 = inner.size / World.POINTS_PER_SIDE
 	for point in data.points.size():
@@ -221,3 +221,9 @@ func _region_at(at_position : Vector2) -> int: #-1 outside the map
 		if _region_rect(region).has_point(at_position):
 			return region
 	return -1
+
+
+##Everybody sees their own land in the first color. The first lord gets the one they would have had, and the rest look the same to everybody.
+func color_of(lord : int) -> Color:
+	var place : int = 0 if lord == _view.you else _view.you if lord == 0 else lord
+	return LORD_COLORS[place % LORD_COLORS.size()]

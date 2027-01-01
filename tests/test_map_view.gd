@@ -98,3 +98,14 @@ func test_towns_are_not_painted_over() -> void:
 	check_equal(after.count(Land.BUILT), before.count(Land.BUILT), "towns")
 	check_equal(after.count(Land.FOREST), before.size() - before.count(Land.BUILT), "the rest")
 	editor.free()
+
+
+func test_everybody_sees_their_own_land_in_blue() -> void:
+	_open_map()
+	var world : World = make_world(["Ada", "Bo", "Cy"])
+	for you in 3:
+		_map.show_view(WorldView.for_lord(world, you))
+		var colors : Array = range(3).map(_map.color_of)
+		check_equal(colors[you], MapView.LORD_COLORS[0], "color of lord %d, as he sees it" % you)
+		for lord in 3:
+			check_equal(colors.count(colors[lord]), 1, "lords who look like lord %d to lord %d" % [lord, you])
