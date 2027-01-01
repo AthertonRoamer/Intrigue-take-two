@@ -339,6 +339,32 @@ layout_mode = 2
 script = ExtResource("6")
 markup = "{Possible}"
 
+[node name="RoadRow" type="HBoxContainer" parent="Margin/Columns/Menu/Tabs/Invest"]
+custom_minimum_size = Vector2(0, 31)
+layout_mode = 2
+
+[node name="RoadTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Invest/RoadRow"]
+unique_name_in_owner = true
+theme_override_font_sizes/normal_font_size = 13
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("6")
+
+[node name="RoadLeftRight" type="CheckBox" parent="Margin/Columns/Menu/Tabs/Invest/RoadRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Build a road from its left side to its right side"
+text = "left-right"
+
+[node name="RoadUpDown" type="CheckBox" parent="Margin/Columns/Menu/Tabs/Invest/RoadRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Build a road from its top to its bottom"
+text = "up-down"
+
 [node name="InvestmentsLabel" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Invest"]
 unique_name_in_owner = true
 theme_override_font_sizes/normal_font_size = 13

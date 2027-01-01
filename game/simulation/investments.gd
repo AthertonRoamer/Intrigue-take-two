@@ -1,6 +1,6 @@
 class_name Investments
 
-##What a lord pays for so his people earn more later: better land, and lessons. He pays at the end of each season, out of what his coffers hold beyond
+##What a lord pays for so his people earn more later: roads, better land, and lessons. He pays at the end of each season, out of what his coffers hold beyond
 ##the next wages, and every coin goes to his own people.
 
 
@@ -10,9 +10,10 @@ class Lesson:
 	var apprentice : Agent
 
 
-##Makes the investments of every lord, in the order the screen lists them, as far as his coins go.
+##Makes the investments of every lord, roads first, as far as his coins go.
 static func pay(world : World) -> void:
 	for lord in world.lords:
+		Roads.build(lord, world)
 		for job in Places.JOBS:
 			_improve_land(lord, job, world)
 		for job in Jobs.CIVIL:
@@ -53,7 +54,7 @@ static func _improve_land(lord : Lord, job : int, world : World) -> void:
 		pay[point] = cost / world.points[point].workers
 		world.points[point].kind = Jobs.LAND[job][0]
 		lord.improved[job] += 1
-		_spend(cost, lord)
+		spend(cost, lord)
 	for agent in world.agents:
 		agent.coins += pay.get(agent.workplace, 0.0)
 
@@ -93,7 +94,7 @@ static func _teach(lord : Lord, job : int, world : World) -> void:
 		lesson.apprentice.skill[job] = _taught(lesson.apprentice.skill[job], lesson.teacher.skill[job], world.settings)
 		lesson.teacher.coins += fee
 		lord.taught[job] += 1
-		_spend(fee, lord)
+		spend(fee, lord)
 
 
 static func _taught(skill : float, of_teacher : float, settings : GameSettings) -> float:
@@ -105,7 +106,11 @@ static func _affordable(lord : Lord, cost : float) -> int:
 	return maxi(floori((lord.coffers - lord.wages_due()) / cost + Market.DUST), 0)
 
 
-static func _spend(coins : float, lord : Lord) -> void:
+static func can_pay(lord : Lord, coins : float) -> bool:
+	return _affordable(lord, coins) >= 1
+
+
+static func spend(coins : float, lord : Lord) -> void:
 	lord.coffers -= coins
 	lord.invested += coins
 

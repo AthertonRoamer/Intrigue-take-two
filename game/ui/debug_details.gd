@@ -67,6 +67,8 @@ func _describe_region() -> String:
 		if cleared[Land.MINE] > 0.0:
 			line += ", %.1f seasons of {Digging|digging} done" % cleared[Land.MINE]
 		lines.append(line)
+	if region.road != Roads.NONE:
+		lines.append("{Roads}: %s" % " and ".join(Roads.WAYS.filter(func(way : int) -> bool: return region.road & way != 0).map(func(way : int) -> String: return Roads.NAMES[way])))
 	lines.append("{Guards}: %d, %d {Hungry soldiers|hungry}, {Strength|strength} %.1f" % [region.soldiers, region.hungry_soldiers, region.strength])
 	for market : Dictionary in _view.markets:
 		if market.is_camp and market.region == _region and region.soldiers > 0:

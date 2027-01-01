@@ -12,6 +12,7 @@ var season : int = 1
 var markets_left : int = 1 #this season, the one being held included
 var size : Vector2i #in regions
 var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
+var roads : Array[int] = [] #by region, see Roads
 var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []
@@ -19,6 +20,7 @@ var markets : Array[Town] = [] #the towns, and after them the camps there are or
 var agents : Array[Agent] = []
 var _residents : Array[Array] = [] #the same by town, or empty until somebody asks for them
 var _distances : PackedFloat64Array = PackedFloat64Array() #between any two markets, or empty until somebody asks for them
+var _wear : PackedFloat64Array = PackedFloat64Array() #the same for what a trip wears a cart, where there are roads
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
 var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
@@ -137,9 +139,22 @@ func _measure(a : Town, b : Town) -> float:
 	return maxi(way.x, way.y) - diagonal + diagonal * sqrt(2.0)
 
 
-##Regions of wear a trip costs a cart.
+##Regions of wear a trip costs a cart. One with a road counts for less.
 func cart_wear(a : Town, b : Town) -> int:
-	return roundi(distance_between(a, b))
+	if roads.max() == Roads.NONE:
+		return roundi(distance_between(a, b))
+	if _wear.size() != markets.size() * markets.size():
+		_wear.clear()
+		for from in markets:
+			var wear : PackedFloat64Array = Roads.wear_from(from.region, self)
+			for to in markets:
+				_wear.append(wear[to.region])
+	return roundi(_wear[a.id * markets.size() + b.id])
+
+
+##Has to be called whenever there is a new road.
+func forget_wear() -> void:
+	_wear.clear()
 
 
 ##How many markets later somebody who leaves now arrives.

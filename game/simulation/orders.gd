@@ -8,6 +8,7 @@ const SET_LAND_TAX : String = "set_land_tax"
 const SET_TARIFF : String = "set_tariff"
 const SET_BAN : String = "set_ban"
 const SET_TRADE : String = "set_trade"
+const BUILD_ROAD : String = "build_road"
 const SET_IMPROVEMENTS : String = "set_improvements"
 const SET_APPRENTICESHIPS : String = "set_apprenticeships"
 const SET_LOANS : String = "set_loans"
@@ -16,7 +17,7 @@ const SET_ARMY : String = "set_army"
 const SET_WAGE : String = "set_wage"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
-const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, MARCH] #what makes no difference until the end of the season
+const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, BUILD_ROAD, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, MARCH] #what makes no difference until the end of the season
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0
@@ -45,6 +46,11 @@ static func set_ban(lord_id : int, is_banned : bool) -> Dictionary:
 ##Buys this many units in the lord's city every season from now on, for at most limit each. Below zero, sells from the stockpile for at least limit.
 static func set_trade(good : int, amount : float, limit : float) -> Dictionary:
 	return {"type": SET_TRADE, "good": good, "amount": amount, "limit": limit}
+
+
+##Builds a road across one of the lord's regions at the end of this season: Roads.LEFT_RIGHT or UP_DOWN. For both it takes two orders.
+static func build_road(region : int, way : int) -> Dictionary:
+	return {"type": BUILD_ROAD, "region": region, "way": way}
 
 
 ##Pays to make this many fields or mines, whichever this job works in, high quality at the end of every season from now on.
@@ -83,7 +89,7 @@ static func send_home(region : int, soldiers : int) -> Dictionary:
 	return {"type": SEND_HOME, "region": region, "soldiers": soldiers}
 
 
-##Sends soldiers from one region to the one next to it this season. If it isn't the lord's own, they take it, or raid it and come back.
+##Sends soldiers from one region to another this season: one next to it, or further along roads. If it isn't the lord's own, they take it, or raid it and come back.
 static func march(from : int, to : int, soldiers : int, raids : bool) -> Dictionary:
 	return {"type": MARCH, "from": from, "to": to, "soldiers": soldiers, "raids": raids}
 
@@ -105,6 +111,8 @@ static func is_legal(order : Variant) -> bool:
 		SET_TRADE:
 			return _is_good(order.get("good")) and _is_number(order.get("amount"), -MOST_UNITS, MOST_UNITS) \
 					and _is_number(order.get("limit"), 0.0, HIGHEST_LIMIT)
+		BUILD_ROAD: #(whether it can be built is up to Roads)
+			return order.get("region") is int and order.get("way") is int and order.way in Roads.WAYS
 		SET_IMPROVEMENTS:
 			return order.get("job") is int and order.job in Places.JOBS and _is_count(order.get("squares"), 0)
 		SET_APPRENTICESHIPS:
@@ -139,6 +147,8 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 		SET_TRADE:
 			lord.trade_amount[order.good] = order.amount
 			lord.trade_limit[order.good] = order.limit
+		BUILD_ROAD:
+			lord.road_plans.append(Vector2i(order.region, order.way))
 		SET_IMPROVEMENTS:
 			lord.improvements[order.job] = order.squares
 		SET_APPRENTICESHIPS:

@@ -1,7 +1,7 @@
 class_name WarTab
 extends VBoxContainer
 
-##What the lord can do about war: how many soldiers to keep and what to pay them in each town, which ones to send home, and where to send the others, one region at a time. The map picks the region they go to, and
+##What the lord can do about war: how many soldiers to keep and what to pay them in each town, which ones to send home, and where to send the others: one region at a time, or further along roads. The map picks the region they go to, and
 ##shows the marches planned here.
 
 const MOST_PLANNED_HEIGHT : float = 48.0 #pixels, so a long list of marches leaves room for the season report
@@ -228,7 +228,7 @@ func _show_cost() -> void:
 func _show_target() -> void:
 	var sources : Array = []
 	if _region >= 0:
-		sources = range(_view.regions.size()).filter(func(region : int) -> bool: return _is_next_to_target(region) and _free_in(region) > 0)
+		sources = range(_view.regions.size()).filter(func(region : int) -> bool: return _free_in(region) > 0 and _can_reach_target(region))
 	_from.clear()
 	for region : int in sources:
 		_from.add_item("%d in %s" % [_free_in(region), _view.regions[region].name], region)
@@ -240,17 +240,21 @@ func _show_target() -> void:
 	var target : Dictionary = _view.regions[_region]
 	var is_own : bool = target.lord == _view.you
 	_target.markup = "%s, {Ruled by|ruled by} %s\n{Guards}: %d, %d {Hungry soldiers|hungry}, {Strength|strength} %.0f%s" % [target.name, "you" if is_own else _view.lords[target.lord].name,
-			target.soldiers, target.hungry_soldiers, target.strength, "\nYou have no soldiers to send in the regions next to it" if sources.is_empty() else ""]
+			target.soldiers, target.hungry_soldiers, target.strength, "\nYou have no soldiers to send who can get there in a season" if sources.is_empty() else ""]
 	_take.text = "Move" if is_own else "Take"
 	_take.tooltip_text = "Station them there" if is_own else "It becomes yours, if you win and at least %d soldiers are left" % _view.fewest_to_take
 	_raid.visible = _raid.visible and not is_own
 	_suggest_count()
 
 
-##Soldiers only get as far as the next region, and not around corners.
-func _is_next_to_target(region : int) -> bool:
-	var way : Vector2i = (Vector2i(region % _view.size.x, region / _view.size.x) - Vector2i(_region % _view.size.x, _region / _view.size.x)).abs()
-	return way.x + way.y == 1
+##Roads let soldiers get further than the next region, unless another lord's soldiers stand in the way.
+func _can_reach_target(region : int) -> bool:
+	var blocked : Dictionary = {}
+	for other : int in _view.regions.size():
+		if _view.regions[other].soldiers > 0 and _view.regions[other].lord != _view.you:
+			blocked[other] = true
+	var roads : Array = _view.regions.map(func(each : Dictionary) -> int: return each.road)
+	return not Roads.march_way(region, _region, _view.size, roads, blocked, GameSettings.new()).is_empty()
 
 
 ##Soldiers of the lord in a region who have no march planned.

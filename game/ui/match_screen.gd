@@ -33,6 +33,8 @@ func _ready() -> void:
 	current_match.waiting_changed.connect(_show_waiting)
 	_map.region_selected.connect(_details.show_region)
 	_map.region_selected.connect(_war.show_region)
+	_map.region_selected.connect(_invest.show_region)
+	_invest.roads_changed.connect(_map.show_planned_roads)
 	_war.marches_changed.connect(_map.show_marches)
 	_map.points_selected.connect(_on_points_selected)
 	%ShowTrips.toggled.connect(_show_trips)

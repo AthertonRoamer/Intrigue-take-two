@@ -1,7 +1,7 @@
 class_name Armies
 
 ##Soldiers: people their lord pays instead of the market. They volunteer when his wage beats what they would earn otherwise, he gives them war gear
-##from his store, and he sends them to the next region. All marches take one season, and all of them arrive together at its end.
+##from his store, and he sends them to the next region, or further along roads. All marches take one season, and all of them arrive together at its end.
 
 enum {HELD, TOOK, RAIDED, MOVED_OFF} #how a battle ended for the region: its lord kept it, or the winner took it, raided it, or was too weak to take it
 
@@ -151,14 +151,16 @@ class Arrival:
 static func march(world : World) -> void:
 	world.battles = []
 	var lord_of_soldier : Dictionary = {}
+	var guards : Dictionary = {} #region -> lord, before anybody marches
 	for lord in world.lords:
 		for agent in soldiers_of(lord, world):
 			lord_of_soldier[agent] = lord
+			guards[agent.post] = lord
 	var arrivals : Dictionary = {} #region -> lord id -> Arrival
 	var marching : Dictionary = {} #as a set
 	for lord in world.lords:
 		for order in lord.marches:
-			_set_out(order, lord, arrivals, marching, world)
+			_set_out(order, lord, guards, arrivals, marching, world)
 	var regions : Array = arrivals.keys()
 	regions.sort()
 	for region : int in regions:
@@ -168,19 +170,37 @@ static func march(world : World) -> void:
 		_settle(lord_of_soldier, world)
 
 
-static func _set_out(order : Lord.March, lord : Lord, arrivals : Dictionary, marching : Dictionary, world : World) -> void:
+static func _set_out(order : Lord.March, lord : Lord, guards : Dictionary, arrivals : Dictionary, marching : Dictionary, world : World) -> void:
 	var is_on_map : bool = mini(order.from, order.to) >= 0 and maxi(order.from, order.to) < world.region_lord.size()
-	if not is_on_map or not world.are_neighbours(order.from, order.to) or world.region_lord[order.from] != lord.id:
+	if not is_on_map or order.from == order.to or world.region_lord[order.from] != lord.id:
+		return
+	var to : int = _destination(order, lord, guards, world)
+	if to == Agent.NOWHERE:
 		return
 	var there : Array[Agent] = garrison(order.from, world).filter(func(agent : Agent) -> bool: return not marching.has(agent))
 	var chosen : Array[Agent] = _strongest_first(there, world.settings).slice(0, order.soldiers)
 	if chosen.is_empty():
 		return
-	var arrival : Arrival = arrivals.get_or_add(order.to, {}).get_or_add(lord.id, Arrival.new())
+	var arrival : Arrival = arrivals.get_or_add(to, {}).get_or_add(lord.id, Arrival.new())
 	arrival.soldiers.append_array(chosen)
 	arrival.raids = arrival.raids and order.raids
 	for agent in chosen:
 		marching[agent] = true
+
+
+##Where a march ends: where it was sent, or if it can't get around another lord's soldiers on the road, where the first of those stand. NOWHERE if it is too
+##far.
+static func _destination(order : Lord.March, lord : Lord, guards : Dictionary, world : World) -> int:
+	var blocked : Dictionary = {}
+	for region : int in guards:
+		if guards[region] != lord:
+			blocked[region] = true
+	if not Roads.march_way(order.from, order.to, world.size, world.roads, blocked, world.settings).is_empty():
+		return order.to
+	for region in Roads.march_way(order.from, order.to, world.size, world.roads, {}, world.settings):
+		if blocked.has(region):
+			return region
+	return Agent.NOWHERE
 
 
 ##Several attackers fight each other first, and the winner's survivors then fight the defenders.

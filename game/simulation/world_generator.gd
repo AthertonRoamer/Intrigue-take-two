@@ -50,6 +50,7 @@ static func is_legal_map(world : World, land : PackedByteArray) -> bool:
 static func _lay_out_country(world : World) -> void:
 	for region in world.size.x * world.size.y:
 		world.region_lord.append(World.NOBODY)
+		world.roads.append(Roads.NONE)
 		for point in World.POINTS_PER_REGION:
 			world.points.append(Land.new(Land.FOREST if world.random.randf() < world.settings.forest_share else Land.PASTURE))
 

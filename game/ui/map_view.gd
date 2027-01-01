@@ -11,6 +11,7 @@ const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6
 		Color("ff9f1c"), Color("4b3fb5")] #by Land kind
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
 		Color("e86bb5"), Color("9aa6b8")] #the first is for whoever looks at the map
+const ROAD_COLOR : Color = Color("f4ecd8")
 const GAP : float = 3.0 #between regions, showing whose they are
 const SOLDIERS_SIZE : int = 12
 const ZOOM_STEP : float = 1.15
@@ -29,6 +30,7 @@ var showing_trips : bool = false:
 		queue_redraw()
 var _view : Dictionary
 var _marches : Array[Dictionary] = [] #planned orders
+var _planned_roads : Array[Vector2i] = [] #region and way of each
 var _selected : int = -1
 var _dragging : bool = false
 var _drag_start : Vector2i #in points from the top left of the map, so the rectangle stays put when the map moves
@@ -52,11 +54,22 @@ func show_marches(marches : Array[Dictionary]) -> void:
 	queue_redraw()
 
 
+func show_planned_roads(plans : Array[Vector2i]) -> void:
+	_planned_roads = plans
+	queue_redraw()
+
+
 func _draw() -> void:
 	if _view.is_empty():
 		return
 	for region in _view.regions.size():
 		_draw_region(region)
+	for region in _view.regions.size():
+		for way in Roads.WAYS:
+			if _view.regions[region].road & way:
+				_draw_road(region, way, 1.0)
+	for plan in _planned_roads:
+		_draw_road(plan.x, plan.y, 0.5)
 	if showing_trips:
 		_draw_trips()
 	for town : Dictionary in _view.towns:
@@ -102,6 +115,14 @@ func _draw_soldiers(region : int) -> void:
 		var width : float = font.get_string_size(str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, SOLDIERS_SIZE).x
 		draw_rect(Rect2(corner, Vector2(width + 6.0, SOLDIERS_SIZE + 3.0)), Color(0.1, 0.1, 0.12, 0.9))
 		draw_string(font, corner + Vector2(3.0, SOLDIERS_SIZE), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, SOLDIERS_SIZE)
+
+
+func _draw_road(region : int, way : int, strength : float) -> void:
+	var rect : Rect2 = _region_rect(region)
+	var half : Vector2 = (Vector2.RIGHT if way == Roads.LEFT_RIGHT else Vector2.DOWN) * rect.size / 2.0
+	var width : float = rect.size.x / 10.0
+	draw_line(rect.get_center() - half, rect.get_center() + half, Color(0.2, 0.15, 0.1, strength), width + 2.0)
+	draw_line(rect.get_center() - half, rect.get_center() + half, Color(ROAD_COLOR, strength), width)
 
 
 ##A line for each way merchants went, in the color of their lord, the thicker the more often. Those who go and those who come back keep to their own

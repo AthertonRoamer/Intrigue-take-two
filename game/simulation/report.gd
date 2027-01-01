@@ -66,6 +66,8 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 
 static func _write_investments(now : Dictionary, lines : Array[String]) -> void:
 	var made : Array[String] = []
+	if now.roads_built > 0:
+		made.append("built %s" % _count(now.roads_built, "road"))
 	for job in Places.JOBS:
 		if now.improved[job] > 0:
 			made.append("made %s high quality" % _count(now.improved[job], "field" if job == Jobs.FARMER else "mine"))
@@ -74,6 +76,8 @@ static func _write_investments(now : Dictionary, lines : Array[String]) -> void:
 		made.append("had %s taught" % _count(taught, "apprentice"))
 	if not made.is_empty():
 		lines.append("You invested %d coins: you %s." % [roundi(now.invested), " and ".join(made)])
+	if now.roads_unpaid > 0:
+		lines.append("Your coffers couldn't pay for %s you ordered." % _count(now.roads_unpaid, "road"))
 
 
 static func _count(number : int, thing : String) -> String:

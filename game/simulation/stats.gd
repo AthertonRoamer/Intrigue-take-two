@@ -30,6 +30,8 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.land_lost = lord.land_lost
 	stats.bans = lord.bans.duplicate()
 	stats.invested = lord.invested
+	stats.roads_built = lord.roads_built
+	stats.roads_unpaid = lord.roads_unpaid
 	stats.improved = lord.improved.duplicate()
 	stats.taught = lord.taught.duplicate()
 	stats.tariff_income = lord.tariff_income
