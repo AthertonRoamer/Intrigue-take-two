@@ -57,7 +57,7 @@ func _describe_region() -> String:
 		if points.is_empty():
 			continue
 		var workers : int = 0
-		var cleared : Dictionary = {Land.FIELD: 0.0, Land.MINE: 0.0}
+		var cleared : Dictionary = {Land.FIELD: 0.0, Land.MINE: 0.0, Land.PADDOCK: 0.0}
 		for point : Dictionary in points:
 			workers += point.workers
 			cleared[point.becoming] += point.cleared
@@ -69,10 +69,15 @@ func _describe_region() -> String:
 			line += ", %.1f seasons of {Clearing|clearing} done" % cleared[Land.FIELD]
 		if cleared[Land.MINE] > 0.0:
 			line += ", %.1f seasons of {Digging|digging} done" % cleared[Land.MINE]
+		if cleared[Land.PADDOCK] > 0.0:
+			line += ", %.1f seasons of {Fencing|fencing} done" % cleared[Land.PADDOCK]
 		lines.append(line)
+	var wild : int = region.points.reduce(func(sum : int, point : Dictionary) -> int: return sum + point.herd, 0)
+	if wild > 0:
+		lines.append("{Wild horses}: %d" % wild)
 	if region.road != Roads.NONE:
 		lines.append("{Roads}: %s" % " and ".join(Roads.WAYS.filter(func(way : int) -> bool: return region.road & way != 0).map(func(way : int) -> String: return Roads.NAMES[way])))
-	lines.append("{Guards}: %d, %d {Hungry soldiers|hungry}, {Strength|strength} %.1f" % [region.soldiers, region.hungry_soldiers, region.strength])
+	lines.append("{Guards}: %d, %d {Hungry soldiers|hungry}, %d {Mounted|on horses}, {Strength|strength} %.1f" % [region.soldiers, region.hungry_soldiers, region.mounted, region.strength])
 	for market : Dictionary in _view.markets:
 		if market.is_camp and market.region == _region and region.soldiers > 0:
 			lines.append("{Camp market}: grain at %.1f coins, %.1f sold, %.1f still wanted" % [market.price[Goods.GRAIN], market.traded[Goods.GRAIN], market.wanted[Goods.GRAIN]])
@@ -110,12 +115,12 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Property tax", "Property tax income", "Lost their land", "Investments", "Apprentices", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "High quality fields", "Mines", "High quality mines", "Geared", "Strength", "Wages"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Property tax", "Property tax income", "Lost their land", "Investments", "Apprentices", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "High quality fields", "Mines", "High quality mines", "Geared", "Mounted", "Strength", "Wages"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
 	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, _percent(stats.land_tax), stats.land_tax_income, stats.land_lost, stats.invested, stats.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0), stats.tariff_income, stats.trade_income] + ([stats.loan_income] + GameSettings.new().loan_jobs.map(func(job : int) -> int: return stats.equipment[job]) if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
-			+ [stats.regions, stats.fields, stats.rich_fields, stats.mines, stats.rich_mines, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
+			+ [stats.regions, stats.fields, stats.rich_fields, stats.mines, stats.rich_mines, stats.geared, stats.mounted, stats.strength, stats.wages] + _people_cells(stats)
 
 
 func _fill_towns(table : StatsTable) -> void:
@@ -146,7 +151,7 @@ func _fill_resources(table : StatsTable) -> void:
 			for title : String in ["%s produced", "%s consumed", "%s left over"]:
 				headers.append(title % good_name.capitalize() + period)
 		if period == "":
-			headers.append_array(["Eaten at home", "Eaten away"])
+			headers.append_array(["Eaten at home", "Eaten away", "Eaten by horses"])
 	table.fill(headers, rows)
 
 
@@ -168,19 +173,21 @@ func _resource_cells(towns : Array) -> Array:
 func _meal_cells(towns : Array) -> Array:
 	var eaten : float = 0.0
 	var eaten_away : float = 0.0
+	var by_horses : float = 0.0
 	for town : Dictionary in towns:
 		eaten += town.consumed[Goods.GRAIN]
 		eaten_away += town.eaten_away
-	return [eaten - eaten_away, eaten_away]
+		by_horses += town.fed_to_horses
+	return [eaten - eaten_away - by_horses, eaten_away, by_horses]
 
 
 func _people_columns() -> Array:
-	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Builders", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron"]
+	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Builders", "Breeders", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron", "Horses"]
 
 
 func _people_cells(stats : Dictionary) -> Array:
-	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.builders, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
-			stats.grain, stats.iron]
+	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.builders, stats.breeders, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
+			stats.grain, stats.iron, stats.horses]
 
 
 ##Farmers last, because the few with other jobs would be lost among them.
@@ -194,10 +201,10 @@ func _fill_people(table : StatsTable) -> void:
 	for i : int in people:
 		var agent : Dictionary = _view.agents[i]
 		rows.append([agent.id, _view.towns[agent.town].name, Jobs.NAMES[agent.job], _workplace(agent), _cargo(agent), agent.coins, agent.income,
-				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], agent.stock[Goods.GEAR], agent.stock[Goods.PLOW], agent.stock[Goods.PICK]] + agent.skill.slice(0, Jobs.BUILDER).map(_percent) + agent.tool_life.slice(0, Jobs.BUILDER)
+				agent.stock[Goods.GRAIN], agent.stock[Goods.IRON], agent.stock[Goods.GEAR], agent.stock[Goods.PLOW], agent.stock[Goods.PICK], agent.stock[Goods.HORSE] + float(agent.is_mounted)] + (agent.skill.slice(0, Jobs.BUILDER) + [agent.skill[Jobs.BREEDER]]).map(_percent) + agent.tool_life.slice(0, Jobs.BUILDER)
 				+ [_percent(agent.sentiment), _percent(agent.hunger)])
-	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "War gear", "Spare plows", "Spare picks", "Farming", "Mining", "Trading",
-			"Smithing", "Soldiering", "Plow life", "Pick life", "Cart life", "Hammer life", "War gear life", "Sentiment", "Hunger"], rows)
+	table.fill(["Person", "Home", "Job", "Works at", "Cargo", "Coins", "Earned", "Grain", "Iron", "War gear", "Spare plows", "Spare picks", "Horses", "Farming", "Mining", "Trading",
+			"Smithing", "Soldiering", "Breeding", "Plow life", "Pick life", "Cart life", "Hammer life", "War gear life", "Sentiment", "Hunger"], rows)
 
 
 func _fill_merchants(table : StatsTable) -> void:

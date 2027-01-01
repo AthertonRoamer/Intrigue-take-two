@@ -3,15 +3,17 @@ class_name Land
 ##One location point of a region.
 
 ##Nothing can be done with desert. Desert and the rich kinds are only there if somebody puts them on the map.
-enum {FIELD, PASTURE, FOREST, MINE, BUILT, DESERT, RICH_FIELD, RICH_MINE}
+enum {FIELD, PASTURE, FOREST, MINE, BUILT, DESERT, RICH_FIELD, RICH_MINE, PADDOCK}
 
-const NAMES : Array[String] = ["field", "pasture", "forest", "mine", "built-up", "desert", "high quality field", "high quality mine"]
+const NAMES : Array[String] = ["field", "pasture", "forest", "mine", "built-up", "desert", "high quality field", "high quality mine", "horse pasture"]
 const CLEARABLE : Array[int] = [PASTURE, FOREST] #can become field or mine, easiest first
 const RICH : Array[int] = [RICH_FIELD, RICH_MINE]
 
 var kind : int
 var workers : int = 0
-var becoming : int = FIELD #what people are turning it into, or last were: field or mine
+var becoming : int = FIELD #what people are turning it into, or last were: field, mine or horse pasture
+var is_protected : bool = false #by the lord, so nobody makes or works a field or mine there
+var herd : int = 0 #wild horses living there
 var cleared : float = 0.0 #work already done on that
 var improved : float = 0.0 #seasons builders have worked on making it high quality
 var tended : bool = false #somebody farmed or mined it this season
@@ -29,12 +31,13 @@ func change_with_use(settings : GameSettings) -> void:
 	tended = false
 	if kind in CLEARABLE and cleared >= effort(kind, becoming, settings):
 		_become(becoming)
-	elif kind in [FIELD, MINE] and idle_seasons >= settings.fallow_seasons:
+	elif kind in [FIELD, MINE, PADDOCK] and idle_seasons >= settings.fallow_seasons:
 		_become(PASTURE)
 
 
 func _become(new_kind : int) -> void:
 	kind = new_kind
+	herd = 0
 	cleared = 0.0
 	improved = 0.0
 	idle_seasons = 0
@@ -50,13 +53,15 @@ func start_making(into : int) -> void:
 
 ##Seasons of one person's work to turn one kind of land into another.
 static func effort(from_kind : int, into : int, settings : GameSettings) -> float:
-	return (settings.forest_effort if from_kind == FOREST else settings.pasture_effort) * (settings.mine_effort if into == MINE else 1.0)
+	return (settings.forest_effort if from_kind == FOREST else settings.pasture_effort) * (settings.mine_effort if into == MINE else settings.paddock_effort if into == PADDOCK else 1.0)
 
 
-##Whether people who want to make this of it can start here, or join those who do. A field nobody works can
-##become a mine, and the other way round.
+##Whether people who want to make this of it can start here, or join those who do. A field, mine or horse
+##pasture nobody works can become one of the others. On protected land there can only be horse pasture, and not where a herd lives.
 func can_become(into : int) -> bool:
-	if kind in [FIELD, MINE]:
+	if is_protected and (into != PADDOCK or herd > 0):
+		return false
+	if kind in [FIELD, MINE, PADDOCK]:
 		return workers == 0 and kind != into
 	return kind in CLEARABLE and (workers == 0 or becoming == into)
 

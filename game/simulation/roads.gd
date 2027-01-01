@@ -17,33 +17,46 @@ static func way_of(step : Vector2i) -> int:
 
 ##The regions soldiers cross in one season to get from one to another, that one included, or none if it is too far. They get to the next one anyway, and
 ##through any region with roads the way they come in and the way they leave. Nobody passes a blocked one.
-##roads: by region. blocked: regions, as a set.
-static func march_way(from : int, to : int, size : Vector2i, roads : Array, blocked : Dictionary, settings : GameSettings) -> Array[int]:
+##On a horse they start again where they are after that, as often as legs says. roads: by region. blocked: regions, as a set.
+static func march_way(from : int, to : int, size : Vector2i, roads : Array, blocked : Dictionary, settings : GameSettings, legs : int = 1) -> Array[int]:
 	var ways : Array = [[from]]
+	while legs > 0 and not ways.is_empty():
+		var reached : Array = _ways_in_a_leg(ways, size, roads, blocked, settings)
+		for way : Array in reached:
+			if way[-1] == to:
+				var found : Array[int] = []
+				found.assign(way.slice(1))
+				return found
+		ways = reached.filter(func(way : Array) -> bool: return not blocked.has(way[-1]))
+		legs -= 1
+	return []
+
+
+##All the ways that go on from these, the shortest first.
+static func _ways_in_a_leg(starts : Array, size : Vector2i, roads : Array, blocked : Dictionary, settings : GameSettings) -> Array:
+	var reached : Array = []
 	var seen : Dictionary = {} #Vector2i(region, the road people came in by)
+	var ways : Array = starts.map(func(way : Array) -> Array: return [way, NONE]) #with the road they came in by
 	for length in settings.road_march:
 		var longer : Array = []
-		for way : Array in ways:
+		for entry : Array in ways:
+			var way : Array = entry[0]
 			var region : int = way[-1]
-			var came_by : int = NONE if way.size() == 1 else way_of(_cell(region, size) - _cell(way[-2], size))
 			for step in STEPS:
 				var cell : Vector2i = _cell(region, size) + step
 				if not Rect2i(Vector2i.ZERO, size).has_point(cell):
 					continue
 				var leaves_by : int = way_of(step)
-				var needed : int = NONE if way.size() == 1 else came_by | leaves_by
+				var needed : int = NONE if length == 0 else entry[1] | leaves_by
 				var next : int = cell.y * size.x + cell.x
-				if roads[region] & needed != needed or next == from or seen.has(Vector2i(next, leaves_by)):
+				if roads[region] & needed != needed or way.has(next) or seen.has(Vector2i(next, leaves_by)):
 					continue
-				if next == to:
-					var found : Array[int] = []
-					found.assign(way.slice(1) + [next])
-					return found
 				seen[Vector2i(next, leaves_by)] = true
+				reached.append(way + [next])
 				if not blocked.has(next):
-					longer.append(way + [next])
+					longer.append([way + [next], leaves_by])
 		ways = longer
-	return []
+	return reached
 
 
 static func _cell(region : int, size : Vector2i) -> Vector2i:

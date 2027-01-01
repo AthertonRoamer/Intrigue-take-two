@@ -71,6 +71,7 @@ static func _hold_markets(round : int, world : World) -> void:
 static func finish(world : World, orders : Dictionary) -> void:
 	for lord in world.lords:
 		_apply(orders.get(lord.id, []).filter(func(order : Dictionary) -> bool: return order.type in Orders.LATE), lord)
+	Horses.protect(world)
 	Builders.work(world)
 	_collect_taxes(world)
 	LandTax.collect(world)
@@ -109,6 +110,7 @@ static func _eat(world : World) -> void:
 		if agent.place != agent.town:
 			world.towns[agent.town].eaten_away += eaten
 		agent.hunger = 1.0 - eaten / world.settings.meal
+	Horses.live(world)
 	Armies.desert(world)
 
 

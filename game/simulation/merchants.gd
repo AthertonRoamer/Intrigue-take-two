@@ -18,7 +18,7 @@ static func travel(world : World) -> void:
 		agent.rounds_left -= 1
 		if not agent.is_travelling():
 			if agent.job == Jobs.MERCHANT:
-				agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - world.cart_wear(from, to), 0)
+				agent.tool_life[Jobs.MERCHANT] = maxi(agent.tool_life[Jobs.MERCHANT] - world.cart_wear(from, to) * carts(agent, world.settings), 0)
 			agent.place = agent.destination
 
 
@@ -38,7 +38,7 @@ static func prospects(agent : Agent, routes : Routes, world : World) -> float:
 	for season in world.settings.planning_seasons:
 		if coins + earned <= 0.0:
 			break #(no cargo without coins)
-		earned += maxf(routes.season_profit(world.towns[agent.town], load_size(skill, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0)
+		earned += maxf(routes.season_profit(world.towns[agent.town], load_size(skill, world.settings) * carts(agent, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0)
 		skill += (1.0 - skill) * world.settings.skill_gain
 	return earned
 
@@ -96,15 +96,28 @@ static func _origin_lord(agent : Agent, good : int, world : World) -> int:
 
 ##Takes what is missing of his next meal out of the grain he carries.
 static func unpack_meal(agent : Agent, settings : GameSettings) -> void:
-	var units : float = minf(settings.meal - agent.stock[Goods.GRAIN], agent.cargo.amount[Goods.GRAIN])
+	var units : float = minf(settings.meal + Horses.feed(agent, settings) - agent.stock[Goods.GRAIN], agent.cargo.amount[Goods.GRAIN])
 	if units > 0.0:
 		agent.cargo.amount[Goods.GRAIN] -= units
 		agent.stock[Goods.GRAIN] += units
 
 
-##How much more fits on his cart.
+##One, and another for each horse.
+static func carts(agent : Agent, settings : GameSettings) -> int:
+	return 1 + Horses.in_use(agent, Jobs.MERCHANT, settings)
+
+
+##What one more horse should earn him in a season, with what it pulls.
+static func horse_gain(agent : Agent, routes : Routes, world : World) -> float:
+	var haul : float = load_size(agent.skill[Jobs.MERCHANT], world.settings)
+	var carts_now : int = carts(agent, world.settings)
+	var home : Town = world.towns[agent.town]
+	return routes.season_profit(home, haul * (carts_now + 1), agent.coins, true) - routes.season_profit(home, haul * carts_now, agent.coins, true)
+
+
+##How much more fits on his carts.
 static func room(agent : Agent, settings : GameSettings) -> float:
-	return load_size(agent.skill[Jobs.MERCHANT], settings) - agent.cargo.size() if can_haul(agent) else 0.0
+	return load_size(agent.skill[Jobs.MERCHANT], settings) * carts(agent, settings) - agent.cargo.size() if can_haul(agent) else 0.0
 
 
 ##Whether a merchant is out to buy a good for the best trip from where he is. He doesn't add to what he still has of it from another town.

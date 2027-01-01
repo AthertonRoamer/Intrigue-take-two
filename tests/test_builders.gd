@@ -72,7 +72,7 @@ func test_work_goes_on_until_it_is_finished_unless_called_off() -> void:
 
 
 func test_better_land_takes_more_builders_for_a_mine() -> void:
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		var world : World = _make_world_with_builders(20)
 		var ada : Lord = world.lords[ADA]
 		ada.improvements[job] = 1

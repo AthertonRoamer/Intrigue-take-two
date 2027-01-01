@@ -124,6 +124,7 @@ layout_mode = 2
 [node name="Goods" type="GridContainer" parent="Margin/Columns/Menu/Tabs/Economy"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/v_separation = 0
 columns = 5
 
 [node name="GoodTitle" type="Label" parent="Margin/Columns/Menu/Tabs/Economy/Goods"]
@@ -304,6 +305,17 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
+
+[node name="ProtectedLabel" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Laws"]
+layout_mode = 2
+script = ExtResource("6")
+markup = "{Protected land}: nobody makes or works fields or mines there"
+
+[node name="MarkProtected" type="CheckButton" parent="Margin/Columns/Menu/Tabs/Laws"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "While this is on, click or drag on the map to protect your land. Do it again on protected land to open it"
+text = "Mark it on the map"
 
 [node name="Invest" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs"]
 unique_name_in_owner = true

@@ -33,7 +33,7 @@ func test_produced_and_consumed_explain_what_there_is() -> void:
 		check_near(after[good] - before[good], produced - consumed, Goods.NAMES[good], 0.1)
 	var eaten : float = 0.0
 	for town in world.towns:
-		eaten += town.consumed[Goods.GRAIN]
+		eaten += town.consumed[Goods.GRAIN] - town.fed_to_horses
 	var hunger : float = 0.0
 	for agent in world.agents:
 		hunger += agent.hunger

@@ -4,6 +4,7 @@ class_name Builders
 ##and go to wherever the work is. All who hire builders from the same town pay the same fee: when builders are short, the most that somebody offered who got
 ##none, and while some are left without any work, a bit less every season.
 
+const JOBS : Array[int] = [Jobs.FARMER, Jobs.MINER] #those whose land they can make better
 const FEE_STEP : float = 1.1 #how much the fee changes in a season when nobody's offer decides it
 
 
@@ -167,7 +168,7 @@ static func _sites(world : World) -> Array[Site]:
 			site.way = plan.y
 			site.left = world.settings.road_builders - world.road_work.get(plan, 0.0)
 			own.append(site)
-		for job in Places.JOBS:
+		for job in Builders.JOBS:
 			if lord.improvements[job] > 0:
 				for point in improvable(lord, job, world).slice(0, lord.improvements[job]):
 					own.append(_site_at(point, job, world))
@@ -192,17 +193,11 @@ static func _site_at(point : int, job : int, world : World) -> Site:
 static func _sites_of_people(taken : Dictionary, world : World) -> Array[Site]:
 	var by_point : Dictionary = {} #point -> Site
 	for agent in world.agents:
-		if agent.workplace == Agent.NOWHERE or taken.has(agent.workplace) or world.points[agent.workplace].kind != Jobs.LAND[agent.job].back():
-			continue
-		if not by_point.has(agent.workplace):
-			by_point[agent.workplace] = _site_at(agent.workplace, agent.job, world)
-		var site : Site = by_point[agent.workplace]
-		var gain : float = _gain_of(agent, world)
-		var share : float = minf(gain, _spare_coins(agent, world))
-		if share > 0.0:
-			site.payers.append(agent)
-			site.shares.append(share)
-			site.worth += gain / site.left
+		if agent.workplace == agent.second_field: #(better land pays twice there)
+			_offer_for(agent.workplace, 2, agent, by_point, taken, world)
+		else:
+			for point : int in [agent.workplace, agent.second_field]:
+				_offer_for(point, 1, agent, by_point, taken, world)
 	var lowest : float = world.towns.reduce(func(least : float, town : Town) -> float: return minf(least, _lowest_fee(town, world)), INF)
 	var sites : Array[Site] = []
 	for site : Site in by_point.values():
@@ -211,16 +206,31 @@ static func _sites_of_people(taken : Dictionary, world : World) -> Array[Site]:
 	return sites
 
 
+##Adds what somebody would pay to have a field or mine of theirs made better.
+static func _offer_for(point : int, places : int, agent : Agent, by_point : Dictionary, taken : Dictionary, world : World) -> void:
+	if point == Agent.NOWHERE or taken.has(point) or not agent.job in JOBS or world.points[point].kind != Jobs.LAND[agent.job].back():
+		return
+	if not by_point.has(point):
+		by_point[point] = _site_at(point, agent.job, world)
+	var site : Site = by_point[point]
+	var gain : float = _gain_of(agent, point, world) * places
+	var share : float = minf(gain, _spare_coins(agent, world))
+	if share > 0.0:
+		site.payers.append(agent)
+		site.shares.append(share)
+		site.worth += gain / site.left
+
+
 ##Coins somebody has beyond what some meals cost.
 static func _spare_coins(agent : Agent, world : World) -> float:
 	return maxf(agent.coins - world.settings.reserve_meals * world.settings.meal * world.towns[agent.town].price[Goods.GRAIN], 0.0)
 
 
-##What somebody should earn by having the land they work made better.
-static func _gain_of(agent : Agent, world : World) -> float:
+##What somebody should earn by having land they work made better, for each place they have there.
+static func _gain_of(agent : Agent, point : int, world : World) -> float:
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
-	var earns : float = Work.output(agent, world) * town.usual_price[Jobs.GOOD[agent.job]] - LandTax.share(agent.workplace, agent.job, world.lord_of(town), world)
+	var earns : float = Work.output(agent, world, point) * town.usual_price[Jobs.GOOD[agent.job]] - LandTax.share(point, agent.job, world.lord_of(town), world)
 	return maxf(earns * (settings.rich_boost - 1.0) * settings.planning_seasons, 0.0)
 
 

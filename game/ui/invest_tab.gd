@@ -30,7 +30,7 @@ var _costs : Dictionary = {} #the same
 func _ready() -> void:
 	_limit = _add_row("{Builder limit|Pay a builder up to}")
 	_limit.step = 0.5
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		_squares[job] = _add_row("{Better land|%s}" % ("Improve fields" if job == Jobs.FARMER else "Improve mines"))
 	for job in Jobs.CIVIL:
 		_people[job] = _add_row("{Apprenticeships|Teach %s}" % TRADES[job].to_lower())
@@ -68,7 +68,7 @@ func show_view(view : Dictionary) -> void:
 	_limit.value = _lord.builder_limit
 	_costs[_limit].text = "%.1f" % _fee
 	_possible[_limit].text = str(view.stats.lords[view.you].builders)
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		_costs[_squares[job]].text = str(roundi(Builders.needed(job, _settings) * _fee))
 		_squares[job].value = _lord.improvements[job]
 		_possible[_squares[job]].text = str(view.improvable[job])
@@ -115,7 +115,7 @@ func _show_roads() -> void:
 func _show_cost() -> void:
 	var builders : int = _roads.size() * _settings.road_builders
 	var lessons : float = 0.0
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		builders += int(_squares[job].value) * Builders.needed(job, _settings)
 	for job in Jobs.CIVIL:
 		lessons += _people[job].value * _settings.lesson_cost
@@ -130,7 +130,7 @@ func planned_orders() -> Array:
 			number.apply() #what was typed counts, also without Enter
 	if not is_equal_approx(_limit.value, _lord.builder_limit):
 		orders.append(Orders.set_builder_limit(_limit.value))
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		if int(_squares[job].value) != _lord.improvements[job]:
 			orders.append(Orders.set_improvements(job, int(_squares[job].value)))
 	for job in Jobs.CIVIL:

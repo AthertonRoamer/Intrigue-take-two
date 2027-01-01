@@ -164,16 +164,30 @@ func rounds_between(a : Town, b : Town) -> int:
 	return maxi(ceili(distance_between(a, b) / settings.regions_per_round), 1)
 
 
+##Whoever gets another workplace also leaves their second field.
 func move_worker(agent : Agent, to_point : int) -> void:
+	if to_point != agent.workplace:
+		move_to_second_field(agent, Agent.NOWHERE)
 	if agent.workplace != Agent.NOWHERE:
 		points[agent.workplace].workers -= 1
 	agent.workplace = to_point
 	if to_point != Agent.NOWHERE:
-		var land : Land = points[to_point]
-		var makes : int = Jobs.LAND[agent.job].back()
-		if land.can_become(makes) and (land.becoming != makes or not land.kind in Land.CLEARABLE):
-			land.start_making(makes)
-		land.workers += 1
+		_join(agent.job, points[to_point])
+
+
+func move_to_second_field(agent : Agent, to_point : int) -> void:
+	if agent.second_field != Agent.NOWHERE:
+		points[agent.second_field].workers -= 1
+	agent.second_field = to_point
+	if to_point != Agent.NOWHERE:
+		_join(Jobs.FARMER, points[to_point])
+
+
+func _join(job : int, land : Land) -> void:
+	var makes : int = Jobs.LAND[job].back()
+	if land.can_become(makes) and (land.becoming != makes or not land.kind in Land.CLEARABLE):
+		land.start_making(makes)
+	land.workers += 1
 
 
 static func _distance(a : Vector2i, b : Vector2i) -> int: #cutting corners is free

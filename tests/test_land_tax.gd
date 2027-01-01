@@ -56,7 +56,7 @@ func test_the_best_earner_without_work_chooses_first() -> void:
 		if agent.job == Jobs.FARMER and agents.size() < 3:
 			agents.append(agent)
 			world.move_worker(agent, Agent.NOWHERE)
-			agent.skill = [0.1 * agents.size(), 0.0, 0.0, 0.0, 0.0] as Array[float]
+			agent.skill = [0.1 * agents.size(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] as Array[float]
 			agent.tool_life[Jobs.FARMER] = 0
 			agent.stock = Goods.none()
 	world.towns[agents[0].town].usual_price[Goods.IRON] = 0.0 #(so only farming counts)
@@ -82,16 +82,20 @@ func test_an_empty_field_can_become_a_mine() -> void:
 	check_equal([world.points[point].kind, world.points[point].becoming], [Land.PASTURE, Land.MINE], "kind, and what it is becoming")
 
 
-func test_the_tax_moves_people_from_fields_to_mines() -> void:
-	var miners : Array[int] = [0, 0]
-	for case in 2:
-		for game_seed in 3:
-			var world : World = make_world(["Ada"], game_seed)
-			Simulation.advance(world, {0: [Orders.set_land_tax(0.15 * case)]})
-			play(world, 24, 0.05)
-			miners[case] += world.history[-1].lords[0].miners
-			check_equal(world.lords[0].land_tax_income > 100.0, case == 1, "the lord gets %.0f coins" % world.lords[0].land_tax_income)
-	check(miners[1] > miners[0] * 1.1, "%d miners with the tax, %d without" % [miners[1], miners[0]])
+##People count it in when they choose their work, and more of them share a mine than a field.
+func test_the_tax_weighs_more_on_a_field_than_on_a_mine() -> void:
+	var world : World = make_world(["Ada"])
+	var routes : Routes = Routes.new(world)
+	var agent : Agent = world.agents[0]
+	var lost : Dictionary = {}
+	for job in Builders.JOBS:
+		var point : int = Places.new(world).point_to_make(agent.town, job)
+		world.points[point].kind = Jobs.LAND[job].back()
+		world.lords[0].last_land_tax = 0.0
+		lost[job] = Work.prospects(agent, job, point, routes, world)
+		world.lords[0].last_land_tax = 0.15
+		lost[job] -= Work.prospects(agent, job, point, routes, world)
+	check(lost[Jobs.MINER] > 0.0 and lost[Jobs.FARMER] > lost[Jobs.MINER] * 1.5, "what it costs by job: %s" % lost)
 
 
 func test_the_tax_is_set_in_the_laws_tab() -> void:

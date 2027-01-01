@@ -3,18 +3,20 @@ class_name Places
 ##Where people can find land to work around each town. It remembers what every location point is good for, so finding one takes no search through all
 ##of them. update has to be called whenever the workers of a point change.
 
-enum {USELESS, RICH, PLAIN, PASTURE_STARTED, PASTURE, CONVERTIBLE, FOREST_STARTED, FOREST} #what a farmer or miner can do with a point, best first
+enum {USELESS, RICH, PLAIN, PASTURE_STARTED, PASTURE, CONVERTIBLE, FOREST_STARTED, FOREST} #what somebody with such a job can do with a point, best first
 
-const JOBS : Array[int] = [Jobs.FARMER, Jobs.MINER] #those that need land
+const JOBS : Array[int] = [Jobs.FARMER, Jobs.MINER, Jobs.BREEDER] #those that need land
 
 var _world : World
 var _reach : Array[Array] = [] #by town: the points its people can work, nearest first
-var _uses : Array[Array] = [[], []] #by job and town: what each of those points is good for
+var _uses : Dictionary = {} #by job, then by town: what each of those points is good for
 var _near : Array[Array] = [] #by region: [town, where its points start in the lists above] for each town that reaches it
 
 
 func _init(world : World) -> void:
 	_world = world
+	for job in JOBS:
+		_uses[job] = []
 	for region in world.region_lord.size():
 		_near.append([])
 	for town in world.towns:
@@ -40,7 +42,7 @@ func update(point : int) -> void:
 
 
 func _use_of(land : Land, job : int) -> int:
-	if land.workers >= Jobs.most_workers(job, _world.settings):
+	if land.is_protected and job != Jobs.BREEDER or land.workers >= Jobs.most_workers(job, _world.settings):
 		return USELESS
 	var best_kind : int = Jobs.LAND[job].find(land.kind)
 	if best_kind >= 0:
@@ -61,6 +63,11 @@ func free_point(town : int, job : int) -> int:
 ##Land to turn into a field or mine: pasture, then mines or fields nobody works, then forest, and first what somebody has started on.
 func point_to_make(town : int, job : int) -> int:
 	return _first(town, job, PASTURE_STARTED, FOREST)
+
+
+##Somewhere a farmer with a horse can work besides their own field: a free place on one, or land that is quickly made into one.
+func free_place_to_farm(town : int) -> int:
+	return _first(town, Jobs.FARMER, RICH, CONVERTIBLE)
 
 
 func _first(town : int, job : int, best_use : int, worst_use : int) -> int:

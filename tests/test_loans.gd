@@ -149,16 +149,16 @@ func test_merchants_bring_goods_to_the_lord() -> void:
 func _make_poor_merchant(world : World) -> Agent:
 	world.settings.loan_jobs = [Jobs.MERCHANT]
 	for town in world.towns:
-		town.price = [2.0, 5.0, 20.0, 30.0, 30.0]
-		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
-		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0]
+		town.price = [2.0, 5.0, 20.0, 30.0, 30.0, 40.0]
+		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0, 0.0]
 	world.towns[1].price[Goods.IRON] = 15.0
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
 	agent.job = Jobs.MERCHANT
 	agent.tool_life[Jobs.MERCHANT] = 0
 	agent.coins = 0.0
-	agent.stock = [5.0, 0.0, 0.0, 0.0, 0.0]
+	agent.stock = [5.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	world.lords[0].coffers = 1000.0
 	world.lords[0].loan_fund = 1000.0
 	return agent

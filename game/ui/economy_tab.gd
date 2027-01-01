@@ -14,10 +14,10 @@ var _lord : Dictionary = {} #as the server last sent it
 var _loan_requests : Array = [] #of the coming season
 var _wanted_elsewhere : int #loans
 var _loans_shown : float #where the server's view put the slider
-var _tariff : Array[SpinBox] = [] #by good, as the ones below
-var _amount : Array[SpinBox] = []
-var _limit : Array[SpinBox] = []
-var _stored : Array[Label] = []
+var _tariff : Dictionary = {} #by good, as the ones below
+var _amount : Dictionary = {}
+var _limit : Dictionary = {}
+var _stored : Dictionary = {}
 
 
 func _ready() -> void:
@@ -25,15 +25,15 @@ func _ready() -> void:
 		var good_name : Label = Label.new()
 		good_name.text = Goods.NAMES[good].capitalize()
 		_goods.add_child(good_name)
-		_tariff.append(_add_number(0.0, 100.0, "Share of the sale that merchants pay on %s from another lord's land" % Goods.NAMES[good]))
-		_amount.append(_add_number(-Orders.MOST_UNITS, Orders.MOST_UNITS,
-				"%s to buy in your city every season, until you change it. Below 0 sells from your store" % Goods.NAMES[good].capitalize()))
-		_limit.append(_add_number(0.0, Orders.HIGHEST_LIMIT, "The most to pay for one, or the least to take when selling"))
+		_tariff[good] = _add_number(0.0, 100.0, "Share of the sale that merchants pay on %s from another lord's land" % Goods.NAMES[good])
+		_amount[good] = _add_number(-Orders.MOST_UNITS, Orders.MOST_UNITS,
+				"%s to buy in your city every season, until you change it. Below 0 sells from your store" % Goods.NAMES[good].capitalize())
+		_limit[good] = _add_number(0.0, Orders.HIGHEST_LIMIT, "The most to pay for one, or the least to take when selling")
 		var stored : Label = Label.new()
 		stored.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		stored.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_goods.add_child(stored)
-		_stored.append(stored)
+		_stored[good] = stored
 
 
 func show_view(view : Dictionary) -> void:

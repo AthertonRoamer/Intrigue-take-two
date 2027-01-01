@@ -96,6 +96,21 @@ extends Resource
 @export var lesson_gain : float = 0.5 #how much of the way to their teacher's skill an apprentice gets in a season
 @export var smallest_lesson : float = 0.1 #how much more skill a teacher needs to have
 
+@export_group("Horses")
+@export var herds : int = 4 #wild ones in the land each lord starts with
+@export var herd_size : int = 6 #horses in each, at first and at most
+@export var herd_growth : float = 0.25 #chance that one with a pair gets a foal in a season
+@export var starting_horse_price : float = 40.0
+@export var horse_meal : float = 0.5 #grain a horse eats a season
+@export var horse_seasons : float = 16.0 #how long one lives, on average
+@export var horse_hunger : float = 0.25 #chance that one without any food dies in a season
+@export var paddock_horses : int = 4 #that a horse pasture has room for
+@export var paddock_effort : float = 0.5 #making one takes this share of the work for a field
+@export var foals : float = 0.3 #for each horse there in a season, with a master
+@export var merchant_horses : int = 2 #most a merchant uses, each with a cart
+@export var horse_boost : float = 1.5 #a soldier's strength is multiplied by this on a horse
+@export var horse_march : int = 2 #times as far a soldier gets on one
+
 @export_group("Loans")
 @export var loans_on : bool = true #whether lords can lend. Without it they get no equipment to sell either, so the screen shows neither
 @export var loan_jobs : Array[int] = [Jobs.FARMER] #whose equipment lords lend for

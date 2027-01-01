@@ -41,10 +41,11 @@ static func _go_to_markets(agent : Agent, traders : Array[Array], routes : Route
 	elif agent.tool_life[agent.job] == 0:
 		buys = Jobs.TOOL_GOOD[agent.job]
 	var hauls : bool = agent.job == Jobs.MERCHANT and (Merchants.can_haul(agent) or not agent.cargo.is_empty())
-	if buys == Jobs.NONE and not hauls and stock[Goods.IRON] + stock[Goods.GEAR] + stock[Goods.PLOW] + stock[Goods.PICK] <= Market.DUST:
+	var wants_horse : bool = Horses.wanted(agent, world) > Market.DUST
+	if buys == Jobs.NONE and not hauls and stock[Goods.IRON] + stock[Goods.GEAR] + stock[Goods.PLOW] + stock[Goods.PICK] + stock[Goods.HORSE] <= Market.DUST and not wants_horse:
 		return
 	for good in range(Goods.GRAIN + 1, Goods.ALL.size()):
-		if stock[good] > Market.DUST or good == buys \
+		if stock[good] > Market.DUST or good == buys or good == Goods.HORSE and wants_horse \
 				or hauls and (agent.cargo.holds(good) or Merchants.is_buying(agent, good, routes.for_people_of(world.towns[agent.town]).best_deal(world.markets[agent.place]), world.settings)):
 			traders[good][agent.place].append(agent)
 
@@ -89,9 +90,9 @@ static func _hold_market(town : Town, good : int, traders : Array, routes : Rout
 
 ##People buy the meals they lack and offer the ones they have, each for what it is worth to them. The meal they are about to eat is worth all their
 ##money. Every further one is worth a part of it, less the bigger their store is. So prices follow how much money and grain there is around.
-##reserve is how many meals they want to keep in store. Returns the units bid for.
+##The food of their horses is part of each meal. reserve is how many meals they want to keep in store. Returns the units bid for.
 static func _order_grain(agent : Agent, bids : Market.Book, asks : Market.Book, reserve : int, settings : GameSettings, buy : Callable, sell : Callable) -> float:
-	var size : float = settings.meal
+	var size : float = settings.meal + Horses.feed(agent, settings)
 	var held : float = agent.stock[Goods.GRAIN] / size
 	var coins : float = agent.coins
 	var wanted : float = 0.0
@@ -111,6 +112,8 @@ static func _order_grain(agent : Agent, bids : Market.Book, asks : Market.Book, 
 ##Workers without equipment want it, or the iron to make it, for at most what it should earn them, and smiths want iron to work with. Everybody else
 ##sells what they have. Returns the units bid for.
 static func _order_for_work(agent : Agent, town : Town, good : int, bids : Market.Book, asks : Market.Book, routes : Routes, world : World) -> float:
+	if good == Goods.HORSE:
+		return Horses.order(agent, town, bids, asks, routes, world)
 	var settings : GameSettings = world.settings
 	var for_tool : float = Work.tool_units(agent, world) if Jobs.TOOL_GOOD[agent.job] == good else 0.0
 	var missing : float = for_tool - agent.stock[good]
@@ -191,7 +194,7 @@ static func cost_of_new(agent : Agent, city : Town, world : World) -> float:
 ##What somebody keeps for the next meal when they buy equipment: its price. Only merchants don't save for one they couldn't have bought anyway,
 ##because a cart takes them to where there is food.
 static func meal_money(agent : Agent, town : Town, settings : GameSettings) -> float:
-	var meal_price : float = town.price[Goods.GRAIN] * settings.meal
+	var meal_price : float = town.price[Goods.GRAIN] * (settings.meal + Horses.feed(agent, settings))
 	var can_have_meal : bool = town.traded[Goods.GRAIN] > Market.DUST and meal_price <= agent.coins
 	return 0.0 if agent.job == Jobs.MERCHANT and not can_have_meal else meal_price
 

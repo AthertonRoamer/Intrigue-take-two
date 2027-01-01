@@ -33,12 +33,15 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		lines.append("%s got a loan, at %d%% interest a season." % [_people(now.loans_given), roundi(now.loan_rate * 100.0)])
 	if now.loans_defaulted > 0:
 		lines.append("%s couldn't pay back their loan and lost the equipment to you." % _people(now.loans_defaulted))
+	var used_up : Dictionary = {Goods.GRAIN: lord.fed_to_horses, Goods.IRON: 0.0, Goods.GEAR: 0.0, Goods.HORSE: lord.horses_died}
 	for good in Goods.FOR_LORDS:
 		var traded : float = lord.units_traded[good]
-		var handed_out : float = was.stockpile[good] + traded - now.stockpile[good] #(only war gear is)
+		var handed_out : float = was.stockpile[good] + traded - now.stockpile[good] - used_up[good] #(only war gear and horses are)
 		var changes : Array[String] = []
 		if absf(traded) >= SMALLEST_AMOUNT:
 			changes.append("You %s %.1f %s." % ["bought" if traded > 0.0 else "sold", absf(traded), Goods.NAMES[good]])
+		if used_up[good] >= SMALLEST_AMOUNT:
+			changes.append("Your horses ate %.1f grain." % used_up[good] if good == Goods.GRAIN else "%d of your horses died." % roundi(used_up[good]))
 		if handed_out >= SMALLEST_AMOUNT:
 			changes.append("Your soldiers got %.1f %s from your store." % [handed_out, Goods.NAMES[good]])
 		elif handed_out <= -SMALLEST_AMOUNT:
@@ -46,7 +49,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		if not changes.is_empty():
 			lines.append("%s You have %.1f in store." % [" ".join(changes), now.stockpile[good]])
 		if now.imports[good] >= 0.5:
-			lines.append("%d %s was sold to your people from abroad." % [roundi(now.imports[good]), Goods.NAMES[good]])
+			lines.append("%d %s %s sold to your people from abroad." % [roundi(now.imports[good]), Goods.NAMES[good], "were" if good == Goods.HORSE else "was"])
 	if now.hungry > 0:
 		lines.append("%s went hungry." % _people(now.hungry))
 	var mood : int = roundi((now.sentiment - was.sentiment) * 100.0)
@@ -68,7 +71,7 @@ static func _write_investments(now : Dictionary, lord : Lord, lines : Array[Stri
 	var made : Array[String] = []
 	if now.roads_built > 0:
 		made.append("built %s" % _count(now.roads_built, "road"))
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		if now.improved[job] > 0:
 			made.append("made %s high quality" % _count(now.improved[job], "field" if job == Jobs.FARMER else "mine"))
 	var taught : int = now.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0)
@@ -82,7 +85,7 @@ static func _write_investments(now : Dictionary, lord : Lord, lines : Array[Stri
 		lines.append("You needed %s more, but none were left for the %s coins you offer." % [_count(lord.builders_missing, "builder"), String.num(lord.builder_limit, 1)])
 	if lord.building_unpaid:
 		lines.append("Your coffers couldn't pay for all you want built.")
-	for job in Places.JOBS:
+	for job in Builders.JOBS:
 		if now.improved_by_people[job] > 0:
 			lines.append("Your people had %s made high quality." % _count(now.improved_by_people[job], "field" if job == Jobs.FARMER else "mine"))
 
@@ -140,7 +143,7 @@ static func _write_town(town : Town, was : Dictionary, now : Dictionary, lines :
 	for good in Goods.FOR_LORDS:
 		var change : float = now.price[good] - was.price[good]
 		if absf(change) >= SMALLEST_PRICE_CHANGE:
-			lines.append("%s: %s is %s %.1f coins, to %.1f." % [town.name, Goods.NAMES[good], "up" if change > 0.0 else "down", absf(change), now.price[good]])
+			lines.append("%s: %s %s %s %.1f coins, to %.1f." % [town.name, Goods.NAMES[good], "are" if good == Goods.HORSE else "is", "up" if change > 0.0 else "down", absf(change), now.price[good]])
 
 
 static func _people(count : int) -> String:

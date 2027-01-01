@@ -60,8 +60,8 @@ func show_view(view : Dictionary) -> void:
 	_balancing = false
 	_spread()
 	var stats : Dictionary = view.stats.lords[view.you]
-	_army.markup = "{Soldiers|You have} %d, %d with {Geared|war gear}, {Strength|strength} %.0f\n{War Gear stored|War gear in store}: %.1f. Buy it in the Economy tab" % [
-			stats.soldiers, stats.geared, stats.strength, stats.stockpile[Goods.GEAR]]
+	_army.markup = "{Soldiers|You have} %d, %d with {Geared|war gear}, %d {Mounted|on horses}, {Strength|strength} %.0f\n{War Gear stored|War gear in store}: %.1f, {Horses stored|horses}: %.1f. Buy them in the Economy tab" % [
+			stats.soldiers, stats.geared, stats.mounted, stats.strength, stats.stockpile[Goods.GEAR], stats.stockpile[Goods.HORSE]]
 	_show_marches()
 
 
@@ -228,10 +228,10 @@ func _show_cost() -> void:
 func _show_target() -> void:
 	var sources : Array = []
 	if _region >= 0:
-		sources = range(_view.regions.size()).filter(func(region : int) -> bool: return _free_in(region) > 0 and _can_reach_target(region))
+		sources = range(_view.regions.size()).filter(func(region : int) -> bool: return _free_for_target(region) > 0)
 	_from.clear()
 	for region : int in sources:
-		_from.add_item("%d in %s" % [_free_in(region), _view.regions[region].name], region)
+		_from.add_item("%d%s in %s" % [_free_for_target(region), "" if _can_reach(region, _region) else " on horses", _view.regions[region].name], region)
 	for control : Control in [_from, _count, _take, _raid]:
 		control.visible = not sources.is_empty()
 	if _region < 0:
@@ -239,22 +239,33 @@ func _show_target() -> void:
 		return
 	var target : Dictionary = _view.regions[_region]
 	var is_own : bool = target.lord == _view.you
-	_target.markup = "%s, {Ruled by|ruled by} %s\n{Guards}: %d, %d {Hungry soldiers|hungry}, {Strength|strength} %.0f%s" % [target.name, "you" if is_own else _view.lords[target.lord].name,
-			target.soldiers, target.hungry_soldiers, target.strength, "\nYou have no soldiers to send who can get there in a season" if sources.is_empty() else ""]
+	_target.markup = "%s, {Ruled by|ruled by} %s\n{Guards}: %d, %d {Hungry soldiers|hungry}, %d {Mounted|on horses}, {Strength|strength} %.0f%s" % [target.name, "you" if is_own else _view.lords[target.lord].name,
+			target.soldiers, target.hungry_soldiers, target.mounted, target.strength, "\nYou have no soldiers to send who can get there in a season" if sources.is_empty() else ""]
 	_take.text = "Move" if is_own else "Take"
 	_take.tooltip_text = "Station them there" if is_own else "It becomes yours, if you win and at least %d soldiers are left" % _view.fewest_to_take
 	_raid.visible = _raid.visible and not is_own
 	_suggest_count()
 
 
-##Roads let soldiers get further than the next region, unless another lord's soldiers stand in the way.
-func _can_reach_target(region : int) -> bool:
+##Roads let soldiers get further than the next region, unless another lord's soldiers stand in the way, and horses take them further still.
+func _can_reach(from : int, to : int, legs : int = 1) -> bool:
 	var blocked : Dictionary = {}
 	for other : int in _view.regions.size():
 		if _view.regions[other].soldiers > 0 and _view.regions[other].lord != _view.you:
 			blocked[other] = true
 	var roads : Array = _view.regions.map(func(each : Dictionary) -> int: return each.road)
-	return not Roads.march_way(region, _region, _view.size, roads, blocked, GameSettings.new()).is_empty()
+	return not Roads.march_way(from, to, _view.size, roads, blocked, GameSettings.new(), legs).is_empty()
+
+
+##Soldiers in a region who could still be sent to the one picked on the map. Only those on horses get there if it is far.
+func _free_for_target(region : int) -> int:
+	if _free_in(region) <= 0 or _can_reach(region, _region):
+		return _free_in(region)
+	if not _can_reach(region, _region, GameSettings.new().horse_march):
+		return 0
+	var riding : int = _marches.reduce(func(sum : int, order : Dictionary) -> int:
+		return sum + order.soldiers if order.from == region and not _can_reach(region, order.to) else sum, 0)
+	return mini(_free_in(region), _view.regions[region].mounted - riding)
 
 
 ##Soldiers of the lord in a region who have no march planned.
@@ -270,7 +281,7 @@ func _marching_from(region : int) -> int:
 
 func _suggest_count() -> void:
 	if _from.item_count > 0:
-		_count.max_value = _free_in(_from.get_selected_id())
+		_count.max_value = _free_for_target(_from.get_selected_id())
 		_count.value = _count.max_value
 
 

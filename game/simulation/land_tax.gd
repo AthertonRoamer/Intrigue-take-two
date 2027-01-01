@@ -27,15 +27,24 @@ static func collect(world : World) -> void:
 	for agent in world.agents:
 		if agent.workplace == Agent.NOWHERE:
 			continue
-		var lord : Lord = world.lord_of(world.towns[agent.town])
-		if not due.has(agent.workplace):
-			var land : Land = world.points[agent.workplace]
-			due[agent.workplace] = _fee(land, lord.land_tax, lord, world) / land.workers
-		var paid : float = minf(due[agent.workplace], agent.coins)
-		agent.coins -= paid
-		lord.coffers += paid
-		lord.land_tax_income += paid
-		if paid < due[agent.workplace] - Market.DUST:
+		for point : int in [agent.second_field, agent.workplace]:
+			if point != Agent.NOWHERE:
+				_collect_from(agent, point, due, world)
+
+
+static func _collect_from(agent : Agent, point : int, due : Dictionary, world : World) -> void:
+	var lord : Lord = world.lord_of(world.towns[agent.town])
+	if not due.has(point):
+		var land : Land = world.points[point]
+		due[point] = _fee(land, lord.land_tax, lord, world) / land.workers
+	var paid : float = minf(due[point], agent.coins)
+	agent.coins -= paid
+	lord.coffers += paid
+	lord.land_tax_income += paid
+	if paid < due[point] - Market.DUST:
+		if point == agent.second_field:
+			world.move_to_second_field(agent, Agent.NOWHERE)
+		else:
 			lord.land_lost += 1
 			agent.has_lost_land = true
 			world.move_worker(agent, Agent.NOWHERE)

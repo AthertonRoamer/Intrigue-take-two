@@ -33,6 +33,7 @@ static func lay_out(game_seed : int, lord_names : Array[String], settings : Game
 static func settle(world : World, land : PackedByteArray) -> void:
 	for point in world.points.size():
 		world.points[point].kind = land[point]
+	Horses.settle_herds(world)
 	for town in world.towns:
 		_populate(town, world)
 
@@ -84,7 +85,7 @@ static func _found_town(cell : Vector2i, is_city : bool, world : World) -> void:
 		town.name += " %d" % (town.id / TOWN_NAMES.size() + 1)
 	town.region = world.region_at(cell)
 	town.is_city = is_city
-	town.price = [settings.starting_grain_price, settings.starting_iron_price, settings.starting_gear_price, settings.starting_tool_price, settings.starting_tool_price]
+	town.price = [settings.starting_grain_price, settings.starting_iron_price, settings.starting_gear_price, settings.starting_tool_price, settings.starting_tool_price, settings.starting_horse_price]
 	world.towns.append(town)
 	world.markets.append(town)
 

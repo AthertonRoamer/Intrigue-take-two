@@ -26,10 +26,10 @@ class Deal:
 	var rounds : int
 	var profit : float = 0.0 #of a full cart
 	var main : int = Agent.NOWHERE #the good that earns most of it
-	var value : PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]) #what it brings there
-	var margin : PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]) #what is earned on it
-	var price : PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]) #what it costs here
-	var most : PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]) #units there are to haul, for everybody together
+	var value : PackedFloat64Array = PackedFloat64Array(Goods.none()) #what it brings there
+	var margin : PackedFloat64Array = PackedFloat64Array(Goods.none()) #what is earned on it
+	var price : PackedFloat64Array = PackedFloat64Array(Goods.none()) #what it costs here
+	var most : PackedFloat64Array = PackedFloat64Array(Goods.none()) #units there are to haul, for everybody together
 	var by_space : Array = [] #the goods worth taking, those that earn most for their space first
 	var by_price : Array = [] #the same, those that earn most for their price first
 

@@ -28,7 +28,7 @@ static func garrison(region : int, world : World) -> Array[Agent]:
 
 static func strength(agent : Agent, settings : GameSettings) -> float:
 	var trained : float = lerpf(settings.untrained_output, 1.0, agent.skill[Jobs.SOLDIER])
-	return trained * settings.gear_boost if agent.tool_life[Jobs.SOLDIER] > 0 else trained
+	return trained * (settings.gear_boost if agent.tool_life[Jobs.SOLDIER] > 0 else 1.0) * (settings.horse_boost if agent.is_mounted else 1.0)
 
 
 static func total_strength(soldiers : Array[Agent], settings : GameSettings) -> float:
@@ -82,6 +82,8 @@ static func desert(world : World) -> void:
 			var left : float = float(agent.tool_life[Jobs.SOLDIER]) / world.settings.gear_seasons
 			agent.tool_life[Jobs.SOLDIER] = 0
 			agent.stock[Goods.GEAR] += left
+			if agent.is_mounted:
+				_give_back_horse(agent, agent.stock, world)
 			world.towns[agent.town].count_consumed(Goods.GEAR, -left)
 			agent.no_army_before = world.season + world.settings.desertion_ban
 			world.lord_of(world.towns[agent.town]).deserters += 1
@@ -94,11 +96,19 @@ static func discharge(agent : Agent, world : World) -> void:
 	world.lord_of(world.towns[agent.town]).stockpile[Goods.GEAR] += left
 	world.towns[agent.town].count_consumed(Goods.GEAR, -left)
 	agent.tool_life[Jobs.SOLDIER] = 0
+	if agent.is_mounted:
+		_give_back_horse(agent, world.lord_of(world.towns[agent.town]).stockpile, world)
 	agent.post = Agent.NOWHERE
 	_go_to(world.towns[agent.town], agent)
 
 
-##Gear wears every season, and the lord's store replaces what is worn out, the best trained first.
+static func _give_back_horse(agent : Agent, to : Array[float], world : World) -> void:
+	agent.is_mounted = false
+	to[Goods.HORSE] += 1.0
+	world.towns[agent.town].count_consumed(Goods.HORSE, -1.0)
+
+
+##Soldiers on foot get the horses in the store. Gear wears every season, and the lord's store replaces what is worn out, the best trained first.
 static func equip(world : World) -> void:
 	for lord in world.lords:
 		for agent in _strongest_first(soldiers_of(lord, world), world.settings):
@@ -107,6 +117,10 @@ static func equip(world : World) -> void:
 				lord.stockpile[Goods.GEAR] = maxf(lord.stockpile[Goods.GEAR] - 1.0, 0.0)
 				world.towns[agent.town].count_consumed(Goods.GEAR, 1.0)
 				agent.tool_life[Jobs.SOLDIER] = world.settings.gear_seasons
+			if not agent.is_mounted and lord.stockpile[Goods.HORSE] >= 1.0 - Market.DUST:
+				lord.stockpile[Goods.HORSE] = maxf(lord.stockpile[Goods.HORSE] - 1.0, 0.0)
+				world.towns[agent.town].count_consumed(Goods.HORSE, 1.0)
+				agent.is_mounted = true
 
 
 ##The highest wage that so many soldiers can get from so many coins. Orders and the screen use the same steps.
@@ -159,8 +173,9 @@ static func march(world : World) -> void:
 	var arrivals : Dictionary = {} #region -> lord id -> Arrival
 	var marching : Dictionary = {} #as a set
 	for lord in world.lords:
-		for order in lord.marches:
-			_set_out(order, lord, guards, arrivals, marching, world)
+		for needs_horses : bool in [true, false]: #(so the others don't take the horses)
+			for order in lord.marches:
+				_set_out(order, needs_horses, lord, guards, arrivals, marching, world)
 	var regions : Array = arrivals.keys()
 	regions.sort()
 	for region : int in regions:
@@ -170,14 +185,19 @@ static func march(world : World) -> void:
 		_settle(lord_of_soldier, world)
 
 
-static func _set_out(order : Lord.March, lord : Lord, guards : Dictionary, arrivals : Dictionary, marching : Dictionary, world : World) -> void:
+static func _set_out(order : Lord.March, needs_horses : bool, lord : Lord, guards : Dictionary, arrivals : Dictionary, marching : Dictionary, world : World) -> void:
 	var is_on_map : bool = mini(order.from, order.to) >= 0 and maxi(order.from, order.to) < world.region_lord.size()
 	if not is_on_map or order.from == order.to or world.region_lord[order.from] != lord.id:
 		return
-	var to : int = _destination(order, lord, guards, world)
+	var there : Array[Agent] = garrison(order.from, world).filter(func(agent : Agent) -> bool: return not marching.has(agent))
+	var to : int = _destination(order, lord, guards, 1, world)
+	if needs_horses != (to == Agent.NOWHERE):
+		return
+	if needs_horses:
+		to = _destination(order, lord, guards, world.settings.horse_march, world)
+		there = there.filter(func(agent : Agent) -> bool: return agent.is_mounted)
 	if to == Agent.NOWHERE:
 		return
-	var there : Array[Agent] = garrison(order.from, world).filter(func(agent : Agent) -> bool: return not marching.has(agent))
 	var chosen : Array[Agent] = _strongest_first(there, world.settings).slice(0, order.soldiers)
 	if chosen.is_empty():
 		return
@@ -190,14 +210,14 @@ static func _set_out(order : Lord.March, lord : Lord, guards : Dictionary, arriv
 
 ##Where a march ends: where it was sent, or if it can't get around another lord's soldiers on the road, where the first of those stand. NOWHERE if it is too
 ##far.
-static func _destination(order : Lord.March, lord : Lord, guards : Dictionary, world : World) -> int:
+static func _destination(order : Lord.March, lord : Lord, guards : Dictionary, legs : int, world : World) -> int:
 	var blocked : Dictionary = {}
 	for region : int in guards:
 		if guards[region] != lord:
 			blocked[region] = true
-	if not Roads.march_way(order.from, order.to, world.size, world.roads, blocked, world.settings).is_empty():
+	if not Roads.march_way(order.from, order.to, world.size, world.roads, blocked, world.settings, legs).is_empty():
 		return order.to
-	for region in Roads.march_way(order.from, order.to, world.size, world.roads, {}, world.settings):
+	for region in Roads.march_way(order.from, order.to, world.size, world.roads, {}, world.settings, legs):
 		if blocked.has(region):
 			return region
 	return Agent.NOWHERE
@@ -261,6 +281,9 @@ static func _fight(region : int, armies : Dictionary, defender : int, world : Wo
 		side.lost = mini(roundi((total - strengths[lord_id]) * world.settings.deadliness), side.soldiers)
 		for i in side.lost:
 			_kill(armies[lord_id].pop_at(world.random.randi_range(0, armies[lord_id].size() - 1)), world)
+		for agent : Agent in armies[lord_id]: #horses fall like men
+			if agent.is_mounted and world.random.randf() < float(side.lost) / side.soldiers:
+				agent.is_mounted = false
 		sides.append(side)
 	if winner != World.NOBODY and armies[winner].is_empty():
 		winner = World.NOBODY
@@ -311,6 +334,8 @@ static func _wreck(region : int, raiders : int, world : World) -> int:
 			for agent in world.agents:
 				if agent.workplace == target:
 					world.move_worker(agent, Agent.NOWHERE)
+				if agent.second_field == target:
+					world.move_to_second_field(agent, Agent.NOWHERE)
 	return wrecked
 
 
@@ -341,3 +366,5 @@ static func _settle(lord_of_soldier : Dictionary, world : World) -> void:
 				station(agent, city.region, world)
 		if agent.workplace != Agent.NOWHERE and world.region_lord[agent.workplace / World.POINTS_PER_REGION] != world.region_lord[world.towns[agent.town].region]:
 			world.move_worker(agent, Agent.NOWHERE)
+		if agent.second_field != Agent.NOWHERE and world.region_lord[agent.second_field / World.POINTS_PER_REGION] != world.region_lord[world.towns[agent.town].region]:
+			world.move_to_second_field(agent, Agent.NOWHERE)

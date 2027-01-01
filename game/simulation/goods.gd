@@ -2,12 +2,12 @@ class_name Goods
 
 ##What is traded, and the jobs that make it. Plows and picks count by the life left in them: a half worn plow is half a plow.
 
-enum {GRAIN, IRON, GEAR, PLOW, PICK}
+enum {GRAIN, IRON, GEAR, PLOW, PICK, HORSE}
 
-const ALL : Array[int] = [GRAIN, IRON, GEAR, PLOW, PICK]
-const FOR_LORDS : Array[int] = [GRAIN, IRON, GEAR] #what lords buy, sell and put tariffs on
+const ALL : Array[int] = [GRAIN, IRON, GEAR, PLOW, PICK, HORSE]
+const FOR_LORDS : Array[int] = [GRAIN, IRON, GEAR, HORSE] #what lords buy, sell and put tariffs on
 const FORGED : Array[int] = [GEAR, PLOW, PICK] #what smiths make
-const NAMES : Array[String] = ["grain", "iron", "war gear", "plows", "picks"]
+const NAMES : Array[String] = ["grain", "iron", "war gear", "plows", "picks", "horses"]
 
 
 ##An amount of 0 for every good.

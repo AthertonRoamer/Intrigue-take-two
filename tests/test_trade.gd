@@ -6,9 +6,9 @@ const FAR_TOWN : int = 5 #Bo's city, in a world of two lords
 ##A merchant with a cart in Ada's city, who buys first in a world with the given iron prices at home and in Bo's city.
 func _make_merchant(world : World, iron_here : float, iron_there : float) -> Agent:
 	for town in world.towns:
-		town.price = [5.0, iron_here, 20.0, 30.0, 30.0]
-		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
-		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0]
+		town.price = [5.0, iron_here, 20.0, 30.0, 30.0, 40.0]
+		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0, 0.0]
+		town.offered = [50.0, 50.0, 0.0, 0.0, 0.0, 0.0]
 	world.towns[FAR_TOWN].price[Goods.IRON] = iron_there
 	var agent : Agent = world.agents[0]
 	world.move_worker(agent, Agent.NOWHERE)
@@ -161,9 +161,9 @@ func test_a_cart_is_filled_with_several_goods() -> void:
 	var routes : Routes = Routes.new(world)
 	var deal : Routes.Deal = routes.best_deal(world.towns[0])
 	check_equal(deal.to, FAR_TOWN, "destination")
-	check_equal(routes.best_load(deal, 20.0, 500.0, 1), [18.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "a full cart")
-	check_equal(routes.best_load(deal, 20.0, 500.0, 2), [12.5, 1.0, 0.0, 0.0, 0.0] as Array[float], "half of the iron, and of the 25 grain the far town takes, when there are two merchants")
-	check_equal(routes.best_load(deal, 20.0, 30.0, 1), [2.0, 2.0, 0.0, 0.0, 0.0] as Array[float], "what 30 coins pay for")
+	check_equal(routes.best_load(deal, 20.0, 500.0, 1), [18.0, 2.0, 0.0, 0.0, 0.0, 0.0] as Array[float], "a full cart")
+	check_equal(routes.best_load(deal, 20.0, 500.0, 2), [12.5, 1.0, 0.0, 0.0, 0.0, 0.0] as Array[float], "half of the iron, and of the 25 grain the far town takes, when there are two merchants")
+	check_equal(routes.best_load(deal, 20.0, 30.0, 1), [2.0, 2.0, 0.0, 0.0, 0.0, 0.0] as Array[float], "what 30 coins pay for")
 
 
 func test_a_mixed_cart_is_bought_hauled_and_sold() -> void:
@@ -203,7 +203,7 @@ func test_mixed_carts_are_common_and_listed() -> void:
 			check(agent.cargo.size() <= world.settings.cart_load + 0.01, "%.1f units on a cart" % agent.cargo.size())
 	check(mixed > 10, "only %d mixed carts in 20 seasons" % mixed)
 	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
-	var cargo : Array[float] = [3.0, 0.0, 0.0, 1.5, 0.0]
+	var cargo : Array[float] = [3.0, 0.0, 0.0, 1.5, 0.0, 0.0]
 	check_equal(details._cargo({"cargo": cargo}), "3.0 grain, 1.5 plows", "cargo in the tables")
 	details.owner.free()
 
@@ -406,7 +406,7 @@ func test_tariff_goes_to_the_lord_on_foreign_goods_only() -> void:
 func test_full_tariff_shuts_foreign_goods_out() -> void:
 	var world : World = make_world()
 	for i in 30:
-		Simulation.advance(world, {0: [Orders.set_tariff(Goods.GRAIN, 1.0), Orders.set_tariff(Goods.IRON, 1.0)]})
+		Simulation.advance(world, {0: Goods.FOR_LORDS.map(func(good : int) -> Dictionary: return Orders.set_tariff(good, 1.0))})
 		for good in Goods.FOR_LORDS:
 			check_equal(world.lords[0].imports[good], 0.0, "%s imports in season %d" % [Goods.NAMES[good], i + 1])
 

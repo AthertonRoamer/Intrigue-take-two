@@ -387,6 +387,8 @@ func test_people_and_coins_add_up_through_a_war() -> void:
 			check_equal(world.region_lord[agent.post], world.lord_of(world.towns[agent.town]).id, "a soldier stands on his lord's land")
 		elif agent.workplace != Agent.NOWHERE:
 			workers[agent.workplace] = workers.get(agent.workplace, 0) + 1
+			if agent.second_field != Agent.NOWHERE:
+				workers[agent.second_field] = workers.get(agent.second_field, 0) + 1
 	for point in world.points.size():
 		check(world.points[point].workers == workers.get(point, 0), "workers at point %d" % point)
 

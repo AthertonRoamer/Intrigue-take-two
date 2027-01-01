@@ -11,12 +11,14 @@ var destination : int #the market they are going to
 var rounds_left : int = 0 #markets until they arrive, or 0 if they aren't on the road
 var job : int = Jobs.FARMER
 var workplace : int = NOWHERE #a location point of the world
+var second_field : int = NOWHERE #the second place a farmer works with a horse, maybe on the same field
+var is_mounted : bool = false #whether a soldier has one of his lord's horses
 var has_lost_land : bool = false #last season, because they couldn't pay the property tax
 var post : int = NOWHERE #the region a soldier guards
 var coins : float
 var stock : Array[float] = Goods.none() #by good
-var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
-var tool_life : Array[int] = [0, 0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
+var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
+var tool_life : Array[int] = [0, 0, 0, 0, 0, 0, 0] #by job: what is left in the equipment, see Jobs.tool_life
 var is_hired : bool = false #whether a builder had work last season
 var has_forged : bool = false #whether a smith had any iron to work since the season began
 var cargo : Cargo = Cargo.new()
@@ -33,10 +35,10 @@ var hunger : float = 0.0 #share of the last meal that was missing
 class Cargo:
 	var amount : Array[float] = Goods.none()
 	var unit_cost : Array[float] = Goods.none() #what was paid for it
-	var origin : Array[int] = [NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE] #the market where it was bought
+	var origin : Array[int] = [NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE] #the market where it was bought
 
 	func size() -> float:
-		return amount[Goods.GRAIN] + amount[Goods.IRON] + amount[Goods.GEAR] + amount[Goods.PLOW] + amount[Goods.PICK]
+		return amount[Goods.GRAIN] + amount[Goods.IRON] + amount[Goods.GEAR] + amount[Goods.PLOW] + amount[Goods.PICK] + amount[Goods.HORSE]
 
 	func is_empty() -> bool:
 		return amount.max() <= Market.DUST

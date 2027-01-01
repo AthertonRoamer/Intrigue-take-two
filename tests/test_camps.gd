@@ -45,7 +45,7 @@ func test_soldiers_shop_in_the_town_they_guard() -> void:
 
 
 func test_merchants_feed_a_camp() -> void:
-	var games : int = 3 #how soon the first merchant comes is chance
+	var games : int = 6 #how soon the first merchant comes is chance
 	var sold : float = 0.0
 	var eaten : float = 0.0
 	for game_seed in games:

@@ -37,6 +37,7 @@ func _ready() -> void:
 	_invest.roads_changed.connect(_map.show_planned_roads)
 	_war.marches_changed.connect(_map.show_marches)
 	_map.points_selected.connect(_on_points_selected)
+	_laws.marking_changed.connect(func(on : bool) -> void: _map.selecting = on)
 	%ShowTrips.toggled.connect(_show_trips)
 	_end_season.disabled = true #until the first view
 
@@ -68,7 +69,7 @@ func _show_setup(editor : int) -> void:
 	_trips.visible = editor == World.NOBODY
 	_tabs.visible = editor == World.NOBODY
 	_map_editor.visible = editing
-	_map.selecting = editing
+	_map.selecting = editing or _laws.is_marking()
 	_end_season.text = "End season" if editor == World.NOBODY else "Start game"
 	if editor != World.NOBODY:
 		_summary.markup = _view.lords[_view.you].name
@@ -88,7 +89,10 @@ func _show_waiting(names : Array) -> void:
 
 
 func _on_points_selected(points : Array[int]) -> void:
-	_map_editor.paint(_view, points)
+	if _view.map_editor == World.NOBODY:
+		_laws.mark(_view, points)
+	else:
+		_map_editor.paint(_view, points)
 	_map.show_view(_view)
 	_details.show_view(_view)
 

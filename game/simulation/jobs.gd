@@ -1,16 +1,16 @@
 class_name Jobs
 
-enum {FARMER, MINER, MERCHANT, SMITH, SOLDIER, BUILDER}
+enum {FARMER, MINER, MERCHANT, SMITH, SOLDIER, BUILDER, BREEDER}
 
 const NONE : int = -1
 
-const ALL : Array[int] = [FARMER, MINER, MERCHANT, SMITH, SOLDIER, BUILDER]
+const ALL : Array[int] = [FARMER, MINER, MERCHANT, SMITH, SOLDIER, BUILDER, BREEDER]
 const CIVIL : Array[int] = [FARMER, MINER, MERCHANT, SMITH] #those people work in for themselves, with their own equipment
-const NAMES : Array[String] = ["farmer", "miner", "merchant", "smith", "soldier", "builder"]
-const TOOLS : Array[String] = ["plow", "pick", "cart", "hammer", "war gear", ""] #builders need none
-const GOOD : Array[int] = [Goods.GRAIN, Goods.IRON, NONE, NONE, NONE, NONE] #what each job produces (smiths make several, see Goods.FORGED)
-const TOOL_GOOD : Array[int] = [Goods.PLOW, Goods.PICK, Goods.IRON, Goods.IRON, Goods.GEAR, NONE] #what their equipment is bought as
-const LAND : Array[Array] = [[Land.RICH_FIELD, Land.FIELD], [Land.RICH_MINE, Land.MINE], [], [], [], []] #the kinds it is done on, best first
+const NAMES : Array[String] = ["farmer", "miner", "merchant", "smith", "soldier", "builder", "breeder"]
+const TOOLS : Array[String] = ["plow", "pick", "cart", "hammer", "war gear", "", ""] #builders and breeders need none
+const GOOD : Array[int] = [Goods.GRAIN, Goods.IRON, NONE, NONE, NONE, NONE, Goods.HORSE] #what each job produces (smiths make several, see Goods.FORGED)
+const TOOL_GOOD : Array[int] = [Goods.PLOW, Goods.PICK, Goods.IRON, Goods.IRON, Goods.GEAR, NONE, NONE] #what their equipment is bought as
+const LAND : Array[Array] = [[Land.RICH_FIELD, Land.FIELD], [Land.RICH_MINE, Land.MINE], [], [], [], [], [Land.PADDOCK]] #the kinds it is done on, best first
 
 
 static func base_yield(job : int, settings : GameSettings) -> float:
@@ -19,12 +19,14 @@ static func base_yield(job : int, settings : GameSettings) -> float:
 			return settings.grain_yield
 		MINER:
 			return settings.iron_yield
+		BREEDER:
+			return settings.paddock_horses * settings.foals
 	return settings.smith_yield
 
 
 ##How many can work at the same location point.
 static func most_workers(job : int, settings : GameSettings) -> int:
-	return settings.mine_workers if job == MINER else settings.field_workers
+	return settings.mine_workers if job == MINER else 1 if job == BREEDER else settings.field_workers
 
 
 ##How long new equipment lasts: seasons of work, for a merchant's cart regions crossed, and for war gear seasons as a soldier.

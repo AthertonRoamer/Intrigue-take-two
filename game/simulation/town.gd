@@ -24,11 +24,14 @@ var smiths : int = 0 #living there
 var builders : int = 0 #living there, while everybody chooses their work
 var builder_fee : float #coins each of them asks for a season
 var builders_wanted : float = 0.0 #seasons of work for them that somebody can pay for, in all regions they may work in
+var wild_horses : int = 0 #that its people could catch
+var has_free_land : bool = false #whether a farmer with a horse would find a second place to work
+var fed_to_horses : float = 0.0 #the part of the grain consumed last season that horses ate
 var best_skill : Array[float] = [0.0, 0.0, 0.0, 0.0] #by civil job: of those living there, where the lord pays for lessons in it
 var smith_output : float = 0.0 #what they could make this season
 var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate elsewhere
 
-var _sold : Array[Array] = [[], [], [], [], []] #by good: units sold at each of the last markets
+var _sold : Array[Array] = [[], [], [], [], [], []] #by good: units sold at each of the last markets
 
 
 func count_sold(good : int, units : float, rounds : int) -> void:
@@ -42,7 +45,7 @@ func count_sold(good : int, units : float, rounds : int) -> void:
 func close() -> void:
 	for list : Array[float] in [price, traded, usual_price, usual_traded, offered, wanted]:
 		list.fill(0.0)
-	_sold = [[], [], [], [], []]
+	_sold = [[], [], [], [], [], []]
 
 
 ##Units that could be sold there: at the next market if seasons is 0, or else in each of that many seasons. What people went without at the last market
@@ -63,6 +66,7 @@ func remember_season(memory : float) -> void:
 
 func start_season() -> void:
 	eaten_away = 0.0
+	fed_to_horses = 0.0
 	produced.fill(0.0)
 	consumed.fill(0.0)
 

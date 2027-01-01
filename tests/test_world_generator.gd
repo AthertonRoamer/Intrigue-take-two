@@ -61,7 +61,8 @@ func test_seed_decides_the_world() -> void:
 func _check_workers(world : World) -> void:
 	var counted : Dictionary = {}
 	for agent in world.agents:
-		counted[agent.workplace] = counted.get(agent.workplace, 0) + 1
+		for point : int in [agent.workplace, agent.second_field]:
+			counted[point] = counted.get(point, 0) + 1
 	for point in world.points.size():
 		var workers : int = world.points[point].workers
 		if workers != counted.get(point, 0) or workers > world.settings.mine_workers:

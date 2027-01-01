@@ -8,10 +8,11 @@ signal region_selected(region : int)
 signal points_selected(points : Array[int]) #once the button is let go
 
 const LAND_COLORS : Array[Color] = [Color("d9b650"), Color("8fb35f"), Color("3f6b3d"), Color("5d5a66"), Color("a5573f"), Color("efe4c4"),
-		Color("ff9f1c"), Color("4b3fb5")] #by Land kind
+		Color("ff9f1c"), Color("4b3fb5"), Color("d98cb3")] #by Land kind
 const LORD_COLORS : Array[Color] = [Color("4f8fe8"), Color("e05252"), Color("b06be0"), Color("f08c2e"), Color("35c2b0"), Color("f2e14c"),
 		Color("e86bb5"), Color("9aa6b8")] #the first is for whoever looks at the map
 const ROAD_COLOR : Color = Color("f4ecd8")
+const PROTECTED_COLOR : Color = Color("1d4a2f")
 const GAP : float = 3.0 #between regions, showing whose they are
 const SOLDIERS_SIZE : int = 12
 const ZOOM_STEP : float = 1.15
@@ -94,6 +95,10 @@ func _draw_region(region : int) -> void:
 	for point in data.points.size():
 		var spot : Vector2 = inner.position + Vector2(point % World.POINTS_PER_SIDE, point / World.POINTS_PER_SIDE) * point_size
 		draw_rect(Rect2(spot, point_size).grow(-0.5), LAND_COLORS[data.points[point].kind])
+		if data.points[point].is_protected:
+			draw_rect(Rect2(spot, point_size).grow(-1.5), PROTECTED_COLOR, false, 2.0)
+		if data.points[point].herd > 0:
+			draw_circle(spot + point_size / 2.0, point_size.x / 4.0, Color.WHITE)
 
 
 func _draw_town_name(town : Dictionary) -> void:
@@ -270,8 +275,9 @@ func _get_tooltip(at_position : Vector2) -> String:
 	var point : Dictionary = _view.regions[region].points[index % World.POINTS_PER_REGION]
 	var making : String = ", making a %s" % Land.NAMES[point.becoming] if point.kind in Land.CLEARABLE and point.workers > 0 else ""
 	var town : Array = _view.towns.filter(func(each : Dictionary) -> bool: return each.region == region)
-	return "Region %d-%d%s\n%s, %d workers%s" % [region % _view.size.x + 1, region / _view.size.x + 1, "" if town.is_empty() else ", " + town[0].name,
-			Land.NAMES[point.kind].capitalize(), point.workers, making]
+	var notes : String = (", protected" if point.is_protected else "") + (", %d wild horses" % point.herd if point.herd > 0 else "")
+	return "Region %d-%d%s\n%s, %d workers%s%s" % [region % _view.size.x + 1, region / _view.size.x + 1, "" if town.is_empty() else ", " + town[0].name,
+			Land.NAMES[point.kind].capitalize(), point.workers, making, notes]
 
 
 func _point_at(at_position : Vector2) -> int: #-1 outside the map

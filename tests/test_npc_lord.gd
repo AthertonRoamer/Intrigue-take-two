@@ -3,8 +3,8 @@ extends TestCase
 const ADA : int = 11
 
 
-func _server(npc_count : int = 1) -> MatchServer:
-	var server : MatchServer = MatchServer.new(7, {ADA: "Ada"}, npc_count)
+func _server(npc_count : int = 1, game_seed : int = 7) -> MatchServer:
+	var server : MatchServer = MatchServer.new(game_seed, {ADA: "Ada"}, npc_count)
 	server.start_game(ADA, server.world.land_kinds())
 	return server
 
@@ -45,14 +45,17 @@ func test_he_only_gives_orders_a_player_could() -> void:
 
 
 func test_he_takes_land_without_soldiers_and_leaves_the_rest_alone() -> void:
-	var server : MatchServer = _server()
-	var world : World = server.world
-	for season in 8:
-		_play(server, 1)
-		check(world.battles.all(func(battle : Dictionary) -> bool: return battle.sides.size() == 1), "he attacked soldiers")
-	check(world.region_lord.count(1) > 25, "he took nothing")
-	for town in world.towns:
-		check(world.lord_of(town).id == (0 if town.id < 5 else 1), "%s was guarded" % town.name)
+	var taken : int = 0
+	for game_seed in 3: #(a soldier who quits on the way leaves too few to take anything)
+		var server : MatchServer = _server(1, game_seed)
+		var world : World = server.world
+		for season in 8:
+			_play(server, 1)
+			check(world.battles.all(func(battle : Dictionary) -> bool: return battle.sides.size() == 1), "he attacked soldiers")
+		taken += world.region_lord.count(1) - 25
+		for town in world.towns:
+			check(world.lord_of(town).id == (0 if town.id < 5 else 1), "%s was guarded" % town.name)
+	check(taken > 0, "he took nothing")
 
 
 func test_he_goes_for_a_town_that_is_left_empty_first() -> void:

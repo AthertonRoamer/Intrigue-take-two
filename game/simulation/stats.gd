@@ -45,9 +45,11 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.imports = lord.imports.duplicate()
 	stats.wages = lord.wages_paid
 	stats.geared = 0
+	stats.mounted = 0
 	stats.strength = 0.0
 	for agent in people:
 		if agent.job == Jobs.SOLDIER:
+			stats.mounted += int(agent.is_mounted)
 			stats.geared += int(agent.tool_life[Jobs.SOLDIER] > 0)
 			stats.strength += Armies.strength(agent, world.settings)
 	var kinds : PackedInt32Array = PackedInt32Array() #how many points of each
@@ -73,6 +75,7 @@ static func _of_people(people : Array[Agent]) -> Dictionary:
 	var wealth : float = 0.0
 	var grain : float = 0.0
 	var iron : float = 0.0
+	var horses : float = 0.0
 	for agent in people:
 		jobs[agent.job] += 1
 		equipped += int(agent.tool_life[agent.job] > 0)
@@ -81,6 +84,7 @@ static func _of_people(people : Array[Agent]) -> Dictionary:
 		wealth += agent.coins
 		grain += agent.stock[Goods.GRAIN]
 		iron += agent.stock[Goods.IRON]
-	return {"people": people.size(), "farmers": jobs[Jobs.FARMER], "miners": jobs[Jobs.MINER], "merchants": jobs[Jobs.MERCHANT], "smiths": jobs[Jobs.SMITH], "builders": jobs[Jobs.BUILDER],
+		horses += agent.stock[Goods.HORSE] + float(agent.is_mounted)
+	return {"people": people.size(), "farmers": jobs[Jobs.FARMER], "miners": jobs[Jobs.MINER], "merchants": jobs[Jobs.MERCHANT], "smiths": jobs[Jobs.SMITH], "builders": jobs[Jobs.BUILDER], "breeders": jobs[Jobs.BREEDER], "horses": horses,
 			"soldiers": jobs[Jobs.SOLDIER], "equipped": equipped, "hungry": hungry, "sentiment": sentiment / maxi(people.size(), 1), "wealth": wealth,
 			"grain": grain, "iron": iron}
