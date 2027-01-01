@@ -4,6 +4,7 @@ class_name Orders
 ##Messages come from other machines, so nothing about them is taken for granted.
 
 const SET_TAX : String = "set_tax"
+const SET_LAND_TAX : String = "set_land_tax"
 const SET_TARIFF : String = "set_tariff"
 const SET_BAN : String = "set_ban"
 const SET_TRADE : String = "set_trade"
@@ -12,7 +13,7 @@ const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
 const SET_ARMY : String = "set_army"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
-const LATE : Array[String] = [SET_TAX, MARCH] #what makes no difference until the end of the season
+const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, MARCH] #what makes no difference until the end of the season
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0
@@ -21,6 +22,11 @@ const MOST_SOLDIERS : int = 10000
 
 static func set_tax(rate : float) -> Dictionary:
 	return {"type": SET_TAX, "rate": rate}
+
+
+##Those who work a square pay this share of what it is worth every season.
+static func set_land_tax(rate : float) -> Dictionary:
+	return {"type": SET_LAND_TAX, "rate": rate}
 
 
 ##Goods from another lord's land pay this share of their sale.
@@ -72,7 +78,7 @@ static func is_legal(order : Variant) -> bool:
 	if not type is String:
 		return false
 	match type:
-		SET_TAX:
+		SET_TAX, SET_LAND_TAX:
 			return _is_number(order.get("rate"), 0.0, 1.0)
 		SET_TARIFF:
 			return _is_good(order.get("good")) and _is_number(order.get("rate"), 0.0, 1.0)
@@ -98,6 +104,8 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 	match order.type:
 		SET_TAX:
 			lord.tax_rate = order.rate
+		SET_LAND_TAX:
+			lord.land_tax = order.rate
 		SET_TARIFF:
 			lord.tariff[order.good] = order.rate
 		SET_BAN:

@@ -72,6 +72,7 @@ static func finish(world : World, orders : Dictionary) -> void:
 	for lord in world.lords:
 		_apply(orders.get(lord.id, []).filter(func(order : Dictionary) -> bool: return order.type in Orders.LATE), lord)
 	_collect_taxes(world)
+	LandTax.collect(world)
 	Loans.collect(world)
 	Merchants.plan(world)
 	Loans.plan_visits(world)
@@ -124,6 +125,7 @@ static func _collect_taxes(world : World) -> void:
 static func _update_sentiment(world : World) -> void:
 	var settings : GameSettings = world.settings
 	for agent in world.agents:
-		var tax_rate : float = world.lord_of(world.towns[agent.town]).tax_rate
+		var lord : Lord = world.lord_of(world.towns[agent.town])
+		var tax_rate : float = lord.tax_rate + (lord.land_tax if agent.workplace != Agent.NOWHERE else 0.0)
 		var mood : float = clampf(1.0 - tax_rate * settings.tax_grief - agent.hunger * settings.hunger_grief, 0.0, 1.0)
 		agent.sentiment = lerpf(agent.sentiment, mood, settings.mood_speed)

@@ -38,13 +38,24 @@ func _become(new_kind : int) -> void:
 	idle_seasons = 0
 
 
+##The first to work on it clears away what was there.
+func start_making(into : int) -> void:
+	if not kind in CLEARABLE:
+		kind = PASTURE
+	becoming = into
+	cleared = 0.0
+
+
 ##Seasons of one person's work to turn one kind of land into another.
 static func effort(from_kind : int, into : int, settings : GameSettings) -> float:
-	return (settings.pasture_effort if from_kind == PASTURE else settings.forest_effort) * (settings.mine_effort if into == MINE else 1.0)
+	return (settings.forest_effort if from_kind == FOREST else settings.pasture_effort) * (settings.mine_effort if into == MINE else 1.0)
 
 
-##Whether people who want to make this of it can start here, or join those who do.
+##Whether people who want to make this of it can start here, or join those who do. A field nobody works can
+##become a mine, and the other way round.
 func can_become(into : int) -> bool:
+	if kind in [FIELD, MINE]:
+		return workers == 0 and kind != into
 	return kind in CLEARABLE and (workers == 0 or becoming == into)
 
 

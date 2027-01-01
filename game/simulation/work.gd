@@ -8,12 +8,42 @@ static func choose(world : World) -> void:
 	var routes : Routes = Routes.new(world, true)
 	var places : Places = Places.new(world)
 	_count_workers(world)
-	for agent in world.agents:
+	for agent in _in_order(world):
 		if agent.loan != null and agent.loan.state == Loan.LOOKING:
 			continue #(first the equipment they borrowed for)
 		var reconsiders : bool = world.random.randf() < world.settings.reconsider_chance
 		if reconsiders and agent.cargo.is_empty() or not has_work(agent, world): #(nobody abandons a cargo on the road)
 			_take_best_job(agent, places, routes, world)
+
+
+##Everybody in the order they choose. When people have lost land, those without work come first, led by whoever would get the most out of it, and those
+##who lost it come last.
+static func _in_order(world : World) -> Array[Agent]:
+	if not world.agents.any(func(agent : Agent) -> bool: return agent.has_lost_land):
+		return world.agents
+	var seekers : Array[Agent] = []
+	var others : Array[Agent] = []
+	var losers : Array[Agent] = []
+	var worth : Dictionary = {}
+	for agent in world.agents:
+		if agent.has_lost_land:
+			agent.has_lost_land = false
+			losers.append(agent)
+		elif has_work(agent, world):
+			others.append(agent)
+		else:
+			seekers.append(agent)
+			worth[agent] = maxf(_land_earnings(agent, Jobs.FARMER, world), _land_earnings(agent, Jobs.MINER, world))
+	seekers.sort_custom(func(a : Agent, b : Agent) -> bool: return worth[a] > worth[b] if worth[a] != worth[b] else a.id < b.id)
+	return seekers + others + losers
+
+
+##Coins somebody would usually make in a season on ordinary land.
+static func _land_earnings(agent : Agent, job : int, world : World) -> float:
+	var made : float = bare_output(job, agent.skill[job], world.settings)
+	if missing_life(agent, job, world.settings) < 1.0:
+		made *= world.settings.tool_boost
+	return made * world.towns[agent.town].usual_price[Jobs.GOOD[job]]
 
 
 static func produce(world : World) -> void:
@@ -61,7 +91,7 @@ static func output_without_tool(agent : Agent, world : World) -> float:
 	return bare_output(agent.job, agent.skill[agent.job], settings) * quality * agent.willingness(settings.unhappy_work)
 
 
-##Coins a job should bring in over the coming seasons, training and equipment included.
+##Coins a job should bring in over the coming seasons, training, equipment and property tax included.
 static func prospects(agent : Agent, job : int, point : int, routes : Routes, world : World) -> float:
 	match job:
 		Jobs.MERCHANT:
@@ -83,9 +113,9 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 		made_equipped += made * settings.tool_boost
 		skill += (1.0 - skill) * settings.skill_gain
 	var tool_cost : float = missing_life(agent, job, settings) * new_tool_cost(job, town, settings)
-	var digs : bool = job == Jobs.MINER and world.points[point].kind in Land.CLEARABLE
+	var digs : bool = job == Jobs.MINER and not world.points[point].kind in Jobs.LAND[job]
 	var price : float = _iron_price_ahead(agent, world) if digs else town.price[Jobs.GOOD[job]]
-	return maxf(made_bare * price, made_equipped * price - tool_cost)
+	return maxf(made_bare * price, made_equipped * price - tool_cost) - LandTax.share(point, job, world.lord_of(town), world) * settings.planning_seasons
 
 
 ##The share of the coming seasons that somebody's equipment for a job won't last.
@@ -275,7 +305,7 @@ static func bare_output(job : int, skill : float, settings : GameSettings) -> fl
 ##under way they go by who is there.
 static func _seasons_until_made(point : int, agent : Agent, job : int, world : World) -> int:
 	var land : Land = world.points[point]
-	if not land.kind in Land.CLEARABLE:
+	if land.kind in Jobs.LAND[job]:
 		return 0
 	var into : int = Jobs.LAND[job].back()
 	var is_under_way : bool = land.becoming == into and land.cleared > 0.0

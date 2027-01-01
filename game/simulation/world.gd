@@ -148,9 +148,8 @@ func move_worker(agent : Agent, to_point : int) -> void:
 	if to_point != Agent.NOWHERE:
 		var land : Land = points[to_point]
 		var makes : int = Jobs.LAND[agent.job].back()
-		if land.becoming != makes and land.can_become(makes):
-			land.becoming = makes
-			land.cleared = 0.0
+		if land.can_become(makes) and (land.becoming != makes or not land.kind in Land.CLEARABLE):
+			land.start_making(makes)
 		land.workers += 1
 
 

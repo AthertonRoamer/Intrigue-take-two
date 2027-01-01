@@ -3,7 +3,7 @@ class_name Places
 ##Where people can find land to work around each town. It remembers what every location point is good for, so finding one takes no search through all
 ##of them. update has to be called whenever the workers of a point change.
 
-enum {USELESS, RICH, PLAIN, PASTURE_STARTED, PASTURE, FOREST_STARTED, FOREST} #what a farmer or miner can do with a point, best first
+enum {USELESS, RICH, PLAIN, PASTURE_STARTED, PASTURE, CONVERTIBLE, FOREST_STARTED, FOREST} #what a farmer or miner can do with a point, best first
 
 const JOBS : Array[int] = [Jobs.FARMER, Jobs.MINER] #those that need land
 
@@ -48,6 +48,8 @@ func _use_of(land : Land, job : int) -> int:
 	var into : int = Jobs.LAND[job].back()
 	if not land.can_become(into):
 		return USELESS
+	if not land.kind in Land.CLEARABLE:
+		return CONVERTIBLE
 	return (PASTURE if land.kind == Land.PASTURE else FOREST) - int(land.is_started(into))
 
 
@@ -56,7 +58,7 @@ func free_point(town : int, job : int) -> int:
 	return _first(town, job, RICH, PLAIN)
 
 
-##Land to turn into a field or mine: pasture before forest, and first what somebody has started on.
+##Land to turn into a field or mine: pasture, then mines or fields nobody works, then forest, and first what somebody has started on.
 func point_to_make(town : int, job : int) -> int:
 	return _first(town, job, PASTURE_STARTED, FOREST)
 

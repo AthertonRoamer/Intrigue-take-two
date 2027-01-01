@@ -8,6 +8,7 @@ const LAND_GAMES : int = 3
 
 ##A lord's people fill all the land he starts with, and a little more of it means fewer of them go hungry.
 func test_a_lord_needs_slightly_more_land_than_he_starts_with() -> void:
+	var unused : float = 0.0 #share of the land he starts with, on average. Some always lies idle for a season before somebody else takes it
 	var hungry : Array[float] = [0.0, 0.0] #share of his people on average, without and with more land
 	for game_seed in LAND_GAMES:
 		for case in 2:
@@ -20,10 +21,10 @@ func test_a_lord_needs_slightly_more_land_than_he_starts_with() -> void:
 					var stats : Dictionary = world.history[-1].lords[0]
 					hungry[case] += float(stats.hungry) / stats.people / 15 / LAND_GAMES
 			if case == 0:
-				var unused : int = 0
 				for point in world.points.size():
-					unused += int(world.region_lord[point / World.POINTS_PER_REGION] == 0 and world.points[point].kind in Land.CLEARABLE and world.points[point].workers == 0)
-				check(unused < 10, "%d points are left over with seed %d" % [unused, game_seed])
+					unused += float(world.region_lord[point / World.POINTS_PER_REGION] == 0 and world.points[point].kind in Land.CLEARABLE and world.points[point].workers == 0) \
+							/ (world.region_lord.count(0) * World.POINTS_PER_REGION) / LAND_GAMES
+	check(unused < 0.07, "%.3f of the land is left over" % unused)
 	check(hungry[0] < 0.15, "%.3f go hungry on the land they start with" % hungry[0])
 	check(hungry[1] < hungry[0] * 0.8, "%.3f go hungry with two more regions, %.3f without" % [hungry[1], hungry[0]])
 

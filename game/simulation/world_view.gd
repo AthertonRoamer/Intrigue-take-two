@@ -31,7 +31,7 @@ static func for_everybody(world : World) -> Dictionary:
 		"season": world.season,
 		"size": world.size,
 		"lords": world.lords.map(func(lord : Lord) -> Dictionary: return {"name": lord.name, "tax_rate": lord.tax_rate, "city": lord.city,
-				"tariff": lord.tariff, "bans": lord.bans, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
+				"land_tax": lord.land_tax, "land_value": LandTax.value(lord, world), "tariff": lord.tariff, "bans": lord.bans, "trade_amount": lord.trade_amount, "trade_limit": lord.trade_limit,
 				"loan_fund": lord.loan_fund, "loans_asked": lord.loans_asked, "lent_in_all": lord.lent_in_all, "repaid_in_all": lord.repaid_in_all,
 				"interest_in_all": lord.interest_in_all, "lost_in_all": lord.lost_in_all, "defaults_in_all": lord.defaults_in_all, "seized_in_all": lord.seized_in_all,
 				"equipment": lord.equipment, "equipment_price": lord.equipment_price,

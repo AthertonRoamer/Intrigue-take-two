@@ -14,6 +14,10 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		_write_battle(battle, lord.id, world, lines)
 	_write_bans(world, lord, before, after, lines)
 	lines.append("%d coins of tax came in." % roundi(now.tax_income))
+	if now.land_tax_income >= 0.5:
+		lines.append("%d coins of property tax came in." % roundi(now.land_tax_income))
+	if now.land_lost > 0:
+		lines.append("%s couldn't pay the property tax and lost their land." % _people(now.land_lost))
 	if now.tariff_income >= 0.5:
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
 	if now.wages > 0.0:

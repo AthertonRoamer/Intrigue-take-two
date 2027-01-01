@@ -8,6 +8,8 @@ var miners : int #his people in the mines, while everybody chooses their work
 var soldiers : int #the same for his soldiers
 var diggers : int #those digging new ones
 var last_tax_rate : float #what people paid last, and what they go by before they hear of a new one
+var land_tax : float = 0.0 #the property tax: share of what a square is worth that those who work it pay each season
+var last_land_tax : float = 0.0 #the same as last_tax_rate
 var tariff : Array[float] = Goods.none() #by good: share of the sale that merchants pay on goods from another lord's land
 var bans : Array[int] = [] #lords whose land his own may not trade with
 var trade_amount : Array[float] = Goods.none() #by good: units to buy every season, or to sell from the stockpile if below zero
@@ -24,6 +26,8 @@ var stockpile : Array[float] = Goods.none() #by good
 
 #from the last season
 var tax_income : float = 0.0
+var land_tax_income : float = 0.0
+var land_lost : int = 0 #people who couldn't pay it
 var tariff_income : float = 0.0
 var units_traded : Array[float] = Goods.none() #by good: what he bought or sold of his order
 var trade_income : float = 0.0 #below zero when the lord bought more than he sold
@@ -48,6 +52,8 @@ var seized_in_all : int = 0 #pieces of equipment taken from those people
 
 func start_season() -> void:
 	tax_income = 0.0
+	land_tax_income = 0.0
+	land_lost = 0
 	tariff_income = 0.0
 	trade_income = 0.0
 	units_traded = Goods.none()
