@@ -6,12 +6,12 @@ const NOWHERE : int = -1
 
 var id : int
 var town : int #where they live
-var place : int #the town they are in: merchants travel, and others walk to their lord for a loan
-var destination : int #the town they are going to
+var place : int #the market they are at: merchants travel, soldiers stand guard, and others walk to their lord for a loan
+var destination : int #the market they are going to
 var rounds_left : int = 0 #markets until they arrive, or 0 if they aren't on the road
 var job : int = Jobs.FARMER
 var workplace : int = NOWHERE #a location point of the world
-var post : int = NOWHERE #the region a soldier guards. He still shops and eats at home
+var post : int = NOWHERE #the region a soldier guards
 var coins : float
 var stock : Array[float] = Goods.none() #by good
 var skill : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by job, 0 to 1
@@ -21,6 +21,7 @@ var cargo : Cargo = Cargo.new()
 var missed_good : int = NOWHERE #what a merchant wanted most at the last market, if he got nothing at all: he was too poor, or nobody sold
 var loan : Loan = null #the one they have to pay back
 var no_loan_before : int = 0 #the season from which a lord lends to them again
+var no_army_before : int = 0 #the season from which a lord takes them as a soldier again
 var sentiment : float = 1.0
 var income : float = 0.0 #coins earned at the last market, after costs
 var hunger : float = 0.0 #share of the last meal that was missing
@@ -30,7 +31,7 @@ var hunger : float = 0.0 #share of the last meal that was missing
 class Cargo:
 	var amount : Array[float] = Goods.none()
 	var unit_cost : Array[float] = Goods.none() #what was paid for it
-	var origin : Array[int] = [NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE] #the town where it was bought
+	var origin : Array[int] = [NOWHERE, NOWHERE, NOWHERE, NOWHERE, NOWHERE] #the market where it was bought
 
 	func size() -> float:
 		return amount[Goods.GRAIN] + amount[Goods.IRON] + amount[Goods.GEAR] + amount[Goods.PLOW] + amount[Goods.PICK]

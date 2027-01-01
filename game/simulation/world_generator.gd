@@ -88,6 +88,7 @@ static func _found_town(cell : Vector2i, is_city : bool, world : World) -> void:
 	town.is_city = is_city
 	town.price = [settings.starting_grain_price, settings.starting_iron_price, settings.starting_gear_price, settings.starting_tool_price, settings.starting_tool_price]
 	world.towns.append(town)
+	world.markets.append(town)
 
 	var free : Array = range(World.POINTS_PER_REGION)
 	var mines : Vector2i = settings.city_mines if is_city else settings.village_mines

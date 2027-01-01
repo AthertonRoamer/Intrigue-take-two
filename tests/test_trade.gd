@@ -40,14 +40,14 @@ func _arrive(world : World, agent : Agent) -> int: #returns how many markets lat
 
 func test_distance_counts_diagonal_steps_as_longer() -> void:
 	var world : World = make_world()
-	world.towns = [Town.new()]
+	world.markets = [Town.new()]
 	for case in [[3, 3.0, 2], [world.size.x * 2 + 2, 2.0 * sqrt(2.0), 2], [world.size.x + 3, 2.0 + sqrt(2.0), 2], [1, 1.0, 1]]:
 		var town : Town = Town.new()
-		town.id = world.towns.size()
+		town.id = world.markets.size()
 		town.region = case[0]
-		world.towns.append(town)
-		check_near(world.distance_between(world.towns[0], town), case[1], "regions to %d" % case[0])
-		check_equal(world.rounds_between(world.towns[0], town), case[2], "markets to %d" % case[0])
+		world.markets.append(town)
+		check_near(world.distance_between(world.markets[0], town), case[1], "regions to %d" % case[0])
+		check_equal(world.rounds_between(world.markets[0], town), case[2], "markets to %d" % case[0])
 
 
 func test_short_trips_can_be_made_several_times_a_season() -> void:
@@ -210,7 +210,7 @@ func test_mixed_carts_are_common_and_listed() -> void:
 
 func test_merchants_who_stay_say_why() -> void:
 	var details : DebugDetails = load("res://game/ui/match_screen.tscn").instantiate().get_node("%Details")
-	details._view = {"towns": [{"name": "Aldmoor", "price": [9.0, 9.0]}]}
+	details._view = {"markets": [{"name": "Aldmoor", "price": [9.0, 9.0]}]}
 	var agent : Dictionary = {"tool_life": [0, 0, 5], "place": 0, "destination": 0, "cargo": Goods.none(), "coins": 5.0, "missed_good": Goods.GRAIN}
 	check_equal(details._merchant_plan(agent), "stays, can't afford grain", "poor")
 	agent.coins = 50.0

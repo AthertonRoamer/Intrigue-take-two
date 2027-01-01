@@ -164,8 +164,8 @@ func _show_target() -> void:
 		return
 	var target : Dictionary = _view.regions[_region]
 	var is_own : bool = target.lord == _view.you
-	_target.markup = "%s, {Ruled by|ruled by} %s\n{Guards}: %d, {Strength|strength} %.0f%s" % [target.name, "you" if is_own else _view.lords[target.lord].name,
-			target.soldiers, target.strength, "\nYou have no soldiers to send" if sources.is_empty() else ""]
+	_target.markup = "%s, {Ruled by|ruled by} %s\n{Guards}: %d, %d {Hungry soldiers|hungry}, {Strength|strength} %.0f%s" % [target.name, "you" if is_own else _view.lords[target.lord].name,
+			target.soldiers, target.hungry_soldiers, target.strength, "\nYou have no soldiers to send" if sources.is_empty() else ""]
 	_take.text = "Move" if is_own else "Take"
 	_take.tooltip_text = "Station them there" if is_own else "It becomes yours, if you win and at least %d soldiers are left" % _view.fewest_to_take
 	_raid.visible = _raid.visible and not is_own

@@ -94,8 +94,8 @@ static func _take_up_tools(world : World) -> void:
 
 
 static func _eat(world : World) -> void:
-	for town in world.towns:
-		town.remember_season(world.settings.market_memory)
+	for market in world.markets:
+		market.remember_season(world.settings.market_memory)
 	Armies.equip(world)
 	for agent in world.agents:
 		Merchants.unpack_meal(agent, world.settings)
@@ -105,6 +105,7 @@ static func _eat(world : World) -> void:
 		if agent.place != agent.town:
 			world.towns[agent.town].eaten_away += eaten
 		agent.hunger = 1.0 - eaten / world.settings.meal
+	Armies.desert(world)
 
 
 ##A share of what people earned at the market after costs, or less if they are unhappy.

@@ -1,11 +1,12 @@
 class_name Town
 
-##A city or village, with its own market.
+##A city or village with its own market, or the camp of soldiers who stand where there is neither. Nobody lives in a camp, and only grain is traded there.
 
-var id : int
+var id : int #where it is among the world's markets
 var name : String
 var region : int
 var is_city : bool
+var is_camp : bool = false
 var price : Array[float] = Goods.none() #by good
 var traded : Array[float] = Goods.none() #by good: units sold at the markets of a whole season, up to the last one
 var usual_price : Array[float] = Goods.none() #by good: the average, where the last seasons count most. People go by it when they think of becoming a smith or a merchant
@@ -18,9 +19,10 @@ var consumed : Array[float] = Goods.none() #the same for what they ate, or made 
 var produced_in_all : Array[float] = Goods.none() #since the game began
 var consumed_in_all : Array[float] = Goods.none()
 
+var soldiers : int = 0 #standing there at the last market
 var smiths : int = 0 #living there
 var smith_output : float = 0.0 #what they could make this season
-var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate in other towns
+var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate elsewhere
 
 var _sold : Array[Array] = [[], [], [], [], []] #by good: units sold at each of the last markets
 
@@ -32,6 +34,13 @@ func count_sold(good : int, units : float, rounds : int) -> void:
 	traded[good] = _sold[good].reduce(func(sum : float, sold : float) -> float: return sum + sold, 0.0)
 
 
+##A camp everybody has left trades nothing until somebody comes back.
+func close() -> void:
+	for list : Array[float] in [price, traded, usual_price, usual_traded, offered, wanted]:
+		list.fill(0.0)
+	_sold = [[], [], [], [], []]
+
+
 ##Units that could be sold there: at the next market if seasons is 0, or else in each of that many seasons. What people went without at the last market
 ##they buy only once.
 func demand(good : int, seasons : int, rounds : int) -> float:
@@ -41,6 +50,8 @@ func demand(good : int, seasons : int, rounds : int) -> float:
 
 
 func remember_season(memory : float) -> void:
+	if is_camp and usual_price[Goods.GRAIN] == 0.0:
+		memory = 0.0 #(it has just opened)
 	for good in Goods.ALL:
 		usual_price[good] = lerpf(price[good], usual_price[good], memory)
 		usual_traded[good] = lerpf(traded[good], usual_traded[good], memory)

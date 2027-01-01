@@ -67,7 +67,10 @@ func _describe_region() -> String:
 		if cleared[Land.MINE] > 0.0:
 			line += ", %.1f seasons of {Digging|digging} done" % cleared[Land.MINE]
 		lines.append(line)
-	lines.append("{Guards}: %d, {Strength|strength} %.1f" % [region.soldiers, region.strength])
+	lines.append("{Guards}: %d, %d {Hungry soldiers|hungry}, {Strength|strength} %.1f" % [region.soldiers, region.hungry_soldiers, region.strength])
+	for market : Dictionary in _view.markets:
+		if market.is_camp and market.region == _region and region.soldiers > 0:
+			lines.append("{Camp market}: grain at %.1f coins, %.1f sold, %.1f still wanted" % [market.price[Goods.GRAIN], market.traded[Goods.GRAIN], market.wanted[Goods.GRAIN]])
 	return "\n".join(lines)
 
 
@@ -200,7 +203,7 @@ func _fill_merchants(table : StatsTable) -> void:
 			continue
 		var origins : Array = [] #each town once
 		for good : int in _carried(agent):
-			var town_name : String = _view.towns[agent.cargo_origin[good]].name
+			var town_name : String = _view.markets[agent.cargo_origin[good]].name
 			if not origins.has(town_name):
 				origins.append(town_name)
 		var costs : Array = _carried(agent).map(func(good : int) -> String: return "%.2f" % agent.cargo_cost[good])
@@ -219,18 +222,18 @@ func _cargo(agent : Dictionary) -> String:
 
 
 func _whereabouts(agent : Dictionary) -> String:
-	return ("on the road from %s" if agent.rounds_left > 0 else "%s") % _view.towns[agent.place].name
+	return ("on the road from %s" if agent.rounds_left > 0 else "%s") % _view.markets[agent.place].name
 
 
 func _merchant_plan(agent : Dictionary) -> String:
 	if agent.tool_life[Jobs.MERCHANT] == 0:
-		return "stays, has no cart" if agent.destination == agent.place else "walks to %s for a cart" % _view.towns[agent.destination].name
+		return "stays, has no cart" if agent.destination == agent.place else "walks to %s for a cart" % _view.markets[agent.destination].name
 	if agent.destination == agent.place:
 		if not _carried(agent).is_empty() or agent.missed_good == Agent.NOWHERE:
 			return "stays, no trip pays"
-		var is_poor : bool = agent.coins < _view.towns[agent.place].price[agent.missed_good]
+		var is_poor : bool = agent.coins < _view.markets[agent.place].price[agent.missed_good]
 		return ("stays, can't afford %s" if is_poor else "stays, nobody sells %s") % Goods.NAMES[agent.missed_good]
-	return "%s to %s" % ["goes empty" if _carried(agent).is_empty() else "hauls", _view.towns[agent.destination].name]
+	return "%s to %s" % ["goes empty" if _carried(agent).is_empty() else "hauls", _view.markets[agent.destination].name]
 
 
 ##One row for every army in last season's battles.
@@ -272,7 +275,7 @@ func _fill_trade(table : StatsTable) -> void:
 	for route : Vector3i in routes:
 		var last : Dictionary = _view.trade_last_season.get(route, nothing)
 		var total : Dictionary = _view.trade_whole_game.get(route, nothing)
-		rows.append([_view.towns[route.x].name, _view.towns[route.y].name, Goods.NAMES[route.z], last.units, last.coins, last.profit,
+		rows.append([_view.markets[route.x].name, _view.markets[route.y].name, Goods.NAMES[route.z], last.units, last.coins, last.profit,
 				on_the_way.get(route, 0.0), total.units, total.coins, total.profit])
 	table.fill(["From", "To", "Good", "Sold", "For coins", "Profit", "On the way", "Sold in all", "Coins in all", "Profit in all"], rows)
 
@@ -335,10 +338,10 @@ func _workplace(agent : Dictionary) -> String:
 	if agent.job == Jobs.SMITH and agent.place == agent.town:
 		return "smithy"
 	if agent.job == Jobs.MERCHANT:
-		var here : String = _view.towns[agent.place].name
-		return here if agent.destination == agent.place else "%s to %s" % [here, _view.towns[agent.destination].name]
+		var here : String = _view.markets[agent.place].name
+		return here if agent.destination == agent.place else "%s to %s" % [here, _view.markets[agent.destination].name]
 	if agent.place != agent.town:
-		return "away, in %s" % _view.towns[agent.place].name
+		return "away, in %s" % _view.markets[agent.place].name
 	if agent.workplace == Agent.NOWHERE:
 		return "nothing"
 	return Land.NAMES[_view.regions[agent.workplace / World.POINTS_PER_REGION].points[agent.workplace % World.POINTS_PER_REGION].kind]

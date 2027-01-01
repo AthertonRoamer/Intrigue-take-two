@@ -38,7 +38,7 @@ static func total_strength(soldiers : Array[Agent], settings : GameSettings) -> 
 ##Whether somebody is a soldier already, or their lord wants one more, while everybody chooses their work. Whoever owes him a loan pays that back first.
 static func has_place_for(agent : Agent, world : World) -> bool:
 	var lord : Lord = world.lord_of(world.towns[agent.town])
-	return agent.job == Jobs.SOLDIER or agent.loan == null and lord.soldiers < lord.soldiers_wanted
+	return agent.job == Jobs.SOLDIER or agent.loan == null and lord.soldiers < lord.soldiers_wanted and world.season >= agent.no_army_before
 
 
 ##Coins the wage should bring in over the coming seasons.
@@ -60,6 +60,30 @@ static func _send_home(soldiers : Array[Agent], world : World) -> void:
 		Work.change_job(agent, Jobs.FARMER, Agent.NOWHERE, world) #(they look for work right away)
 
 
+##Puts a soldier in a region. He shops there from now on.
+static func station(agent : Agent, region : int, world : World) -> void:
+	agent.post = region
+	_go_to(world.market_in(region), agent)
+
+
+static func _go_to(market : Town, agent : Agent) -> void:
+	agent.place = market.id
+	agent.destination = market.id
+
+
+##Some of the soldiers who went hungry go home. They keep their gear, to sell it.
+static func desert(world : World) -> void:
+	for agent in world.agents:
+		if agent.job == Jobs.SOLDIER and agent.hunger > 0.0 and world.random.randf() < agent.hunger * world.settings.desertion:
+			var left : float = float(agent.tool_life[Jobs.SOLDIER]) / world.settings.gear_seasons
+			agent.tool_life[Jobs.SOLDIER] = 0
+			agent.stock[Goods.GEAR] += left
+			world.towns[agent.town].count_consumed(Goods.GEAR, -left)
+			agent.no_army_before = world.season + world.settings.desertion_ban
+			world.lord_of(world.towns[agent.town]).deserters += 1
+			Work.change_job(agent, Jobs.FARMER, Agent.NOWHERE, world)
+
+
 ##A soldier who leaves gives his gear back, for as much as it is still worth.
 static func discharge(agent : Agent, world : World) -> void:
 	var left : float = float(agent.tool_life[Jobs.SOLDIER]) / world.settings.gear_seasons
@@ -67,6 +91,7 @@ static func discharge(agent : Agent, world : World) -> void:
 	world.towns[agent.town].count_consumed(Goods.GEAR, -left)
 	agent.tool_life[Jobs.SOLDIER] = 0
 	agent.post = Agent.NOWHERE
+	_go_to(world.towns[agent.town], agent)
 
 
 ##Gear wears every season, and the lord's store replaces what is worn out, the best trained first.
@@ -157,7 +182,7 @@ static func _decide(region : int, arrivals : Dictionary, defenders : Array[Agent
 	var owner : int = world.region_lord[region]
 	if arrivals.has(owner):
 		for agent in arrivals[owner].soldiers:
-			agent.post = region
+			station(agent, region, world)
 		defenders.append_array(arrivals[owner].soldiers)
 		arrivals.erase(owner)
 	if arrivals.is_empty():
@@ -185,7 +210,7 @@ static func _decide(region : int, arrivals : Dictionary, defenders : Array[Agent
 		battle.outcome = TOOK
 		world.region_lord[region] = winner
 		for agent in survivors:
-			agent.post = region
+			station(agent, region, world)
 
 
 ##The strongest army wins, and each loses men by the strength of all the others. Equals leave nobody the winner, unless one of them is the defender:
@@ -282,9 +307,7 @@ static func _settle(lord_of_soldier : Dictionary, world : World) -> void:
 			if world.lord_of(world.towns[agent.town]) != lord:
 				agent.town = city.id
 				world.forget_residents()
-				agent.place = city.id
-				agent.destination = city.id
 			if world.region_lord[agent.post] != lord.id:
-				agent.post = city.region
+				station(agent, city.region, world)
 		if agent.workplace != Agent.NOWHERE and world.region_lord[agent.workplace / World.POINTS_PER_REGION] != world.region_lord[world.towns[agent.town].region]:
 			world.move_worker(agent, Agent.NOWHERE)

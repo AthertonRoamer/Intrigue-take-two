@@ -21,6 +21,8 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		lines.append("Your coffers can't pay %d soldiers a wage of %s any more. It fell to %s." % [lord.soldiers_wanted, lord.wage + lord.wage_lost, lord.wage])
 	if now.soldiers != was.soldiers:
 		lines.append("You have %d soldiers, %d %s than before." % [now.soldiers, absi(now.soldiers - was.soldiers), "more" if now.soldiers > was.soldiers else "fewer"])
+	if lord.deserters > 0:
+		lines.append("%s deserted, because they went hungry." % _soldiers(lord.deserters).capitalize())
 	if now.loans_given > 0:
 		lines.append("%s got a loan, at %d%% interest a season." % [_people(now.loans_given), roundi(now.loan_rate * 100.0)])
 	if now.loans_defaulted > 0:

@@ -172,7 +172,7 @@ static func change_job(agent : Agent, job : int, point : int, world : World) -> 
 		elif agent.job == Jobs.SOLDIER:
 			Armies.discharge(agent, world)
 		if job == Jobs.SOLDIER:
-			agent.post = world.towns[agent.town].region
+			Armies.station(agent, world.towns[agent.town].region, world)
 	agent.job = job
 	world.move_worker(agent, point)
 	if is_new:

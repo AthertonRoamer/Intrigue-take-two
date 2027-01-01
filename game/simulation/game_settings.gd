@@ -72,6 +72,8 @@ extends Resource
 @export var gear_boost : float = 2.0 #a soldier's strength is multiplied by this with war gear
 @export var defender_boost : float = 1.2 #the same for all who defend their lord's region
 @export var deadliness : float = 0.25 #men killed for each point of the enemy's strength
+@export var desertion : float = 0.5 #chance that a soldier who missed a whole meal deserts, and in proportion for a part of one
+@export var desertion_ban : int = 8 #seasons no lord takes him back
 @export var fewest_to_take : int = 5 #soldiers it takes to take over a region
 
 @export_group("Computer lords")

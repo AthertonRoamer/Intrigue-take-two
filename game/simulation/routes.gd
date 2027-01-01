@@ -1,11 +1,12 @@
 class_name Routes
 
 ##What merchants can expect to earn between towns, going by the prices everywhere at the moment it is made: the latest ones for a trip, or the usual
-##ones for choosing a job, because a gap between two prices rarely lasts.
+##ones for choosing a job, because a gap between two prices rarely lasts. Camps count as towns here, except that nobody lives in one.
 
 var _world : World
 var _prices : Array[PackedFloat64Array] = [] #by town, then by good
 var _sold : Array[PackedFloat64Array] = [] #the same for the units sold
+var _takes : PackedFloat64Array = PackedFloat64Array() #by town: units it takes at most. Only few people eat in a camp
 var _kept : Array[Array] = [] #by lord and good: what goods from his land bring in each town after its tariff
 var _rounds : Array[PackedInt32Array] = [] #by town, then by destination: markets until somebody arrives
 var _wears : Array[PackedFloat64Array] = [] #the same for the coins of cart used up
@@ -41,15 +42,16 @@ func _init(world : World, by_usual_prices : bool = false) -> void:
 	for agent in world.agents:
 		if agent.job == Jobs.MERCHANT:
 			merchants[agent.town] += 1
-	for town in world.towns:
+	for town in world.markets:
 		_prices.append(PackedFloat64Array(town.usual_price if by_usual_prices else town.price))
 		_sold.append(PackedFloat64Array(town.traded))
-	for from in world.towns:
+		_takes.append(town.wanted[Goods.GRAIN] + town.traded[Goods.GRAIN] * world.settings.import_share if town.is_camp else INF)
+	for from in world.markets:
 		_add_ways(from)
 	for lord in world.lords:
 		_kept.append(Goods.ALL.map(func(good : int) -> PackedFloat64Array: return _kept_everywhere(good, lord.id)))
 	_local_deals.resize(world.towns.size())
-	_deals.resize(world.towns.size())
+	_deals.resize(world.markets.size())
 	for town in world.towns:
 		count_merchant(town, merchants[town.id])
 
@@ -59,7 +61,7 @@ func _add_ways(from : Town) -> void:
 	var wear : float = settings.cart_iron * _prices[from.id][Goods.IRON] / settings.cart_regions
 	var rounds : PackedInt32Array = PackedInt32Array()
 	var wears : PackedFloat64Array = PackedFloat64Array()
-	for to in _world.towns:
+	for to in _world.markets:
 		rounds.append(_world.rounds_between(from, to))
 		wears.append(_world.cart_wear(from, to) * wear)
 	_rounds.append(rounds)
@@ -68,7 +70,7 @@ func _add_ways(from : Town) -> void:
 
 func _kept_everywhere(good : int, origin : int) -> PackedFloat64Array:
 	var kept : PackedFloat64Array = PackedFloat64Array()
-	for town in _world.towns:
+	for town in _world.markets:
 		kept.append(_prices[town.id][good] * (1.0 - tariff(town, good, origin)))
 	return kept
 
@@ -78,7 +80,7 @@ func best_sale(from : Town, good : int, origin : int) -> float:
 	var key : Vector3i = Vector3i(from.id, good, origin)
 	if not _sales.has(key):
 		var best : float = 0.0
-		for to in _world.towns:
+		for to in _world.markets:
 			if to != from:
 				best = maxf(best, _value(from.id, to.id, good, origin))
 		_sales[key] = best
@@ -90,16 +92,16 @@ func best_sale(from : Town, good : int, origin : int) -> float:
 func best_way(from : Town, cargo : Agent.Cargo) -> Dictionary:
 	var cost : float = 0.0
 	var paid : PackedFloat64Array = PackedFloat64Array() #by town
-	paid.resize(_world.towns.size())
+	paid.resize(_world.markets.size())
 	var wears : PackedFloat64Array = _wears[from.id]
 	var cart_load : float = _world.settings.cart_load
 	for good in Goods.ALL:
 		if cargo.holds(good):
 			var amount : float = cargo.amount[good]
 			cost += cargo.unit_cost[good] * amount
-			var kept : PackedFloat64Array = _kept[_world.lord_of(_world.towns[cargo.origin[good]]).id][good]
+			var kept : PackedFloat64Array = _kept[_world.lord_of(_world.markets[cargo.origin[good]]).id][good]
 			for to in paid.size():
-				paid[to] += maxf(kept[to] - wears[to] / cart_load, 0.0) * amount
+				paid[to] += maxf(kept[to] - wears[to] / cart_load, 0.0) * minf(amount, _takes[to])
 	var best : int = from.id
 	var best_pace : float = 0.0
 	var best_paid : float = 0.0
@@ -123,7 +125,7 @@ func best_deal(from : Town) -> Deal:
 func _find_deal(from : Town) -> Deal:
 	var for_sale : Array = Goods.ALL.filter(func(good : int) -> bool: return from.offered[good] > Market.DUST)
 	var best : Deal = null
-	for to in _world.towns:
+	for to in _world.markets:
 		if to != from and (best == null or _could_beat(best, from, to, for_sale)):
 			var deal : Deal = _deal_between(from, to)
 			if best == null or deal.pace() > best.pace():
@@ -147,7 +149,7 @@ func _deal_between(from : Town, to : Town) -> Deal:
 	var origin : int = _world.region_lord[from.region]
 	for good in Goods.ALL:
 		deal.price[good] = maxf(_prices[from.id][good], Market.DUST)
-		deal.most[good] = minf(maxf(_sold[to.id][good] * _world.settings.import_share, _world.settings.cart_load), from.offered[good]) #(there is always room for one cart)
+		deal.most[good] = minf(maxf(_sold[to.id][good] * _world.settings.import_share, _world.settings.cart_load), minf(from.offered[good], _takes[to.id])) #(there is always room for one cart in a town)
 		deal.value[good] = maxf(_value(from.id, to.id, good, origin), 0.0)
 		if from.offered[good] > Market.DUST and (to.traded[good] > Market.DUST or to.wanted[good] > Market.DUST): #(otherwise nobody sells it, or nobody buys it)
 			deal.margin[good] = maxf(deal.value[good] - _prices[from.id][good], 0.0)
@@ -285,7 +287,7 @@ class Starts:
 func _starts_from(from : Town) -> Starts:
 	if not _starts.has(from.id):
 		var starts : Starts = Starts.new()
-		for town in _world.towns:
+		for town in _world.markets:
 			var deal : Deal = best_deal(town)
 			starts.profits.append(deal.profit)
 			starts.rounds.append(_rounds[from.id][town.id] + deal.rounds)

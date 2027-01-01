@@ -9,8 +9,8 @@ static func travel(world : World) -> void:
 	for agent in world.agents:
 		if agent.destination == agent.place:
 			continue
-		var from : Town = world.towns[agent.place]
-		var to : Town = world.towns[agent.destination]
+		var from : Town = world.markets[agent.place]
+		var to : Town = world.markets[agent.destination]
 		if not agent.is_travelling():
 			agent.rounds_left = world.rounds_between(from, to)
 		agent.rounds_left -= 1
@@ -89,7 +89,7 @@ static func _sell(units : float, price : float, agent : Agent, town : Town, good
 
 
 static func _origin_lord(agent : Agent, good : int, world : World) -> int:
-	return world.lord_of(world.towns[agent.cargo.origin[good]]).id
+	return world.lord_of(world.markets[agent.cargo.origin[good]]).id
 
 
 ##Takes what is missing of his next meal out of the grain he carries.
@@ -144,16 +144,17 @@ static func _buy(units : float, price : float, agent : Agent, good : int, origin
 	agent.cargo.origin[good] = origin
 
 
-##Decides on the next trip, with the latest prices. Everybody else goes home.
+##Decides on the next trip, with the latest prices. Everybody else goes home, except soldiers.
 static func plan(world : World, routes : Routes = Routes.new(world)) -> void:
 	var with_iron : Array[Town] = world.towns.filter(func(town : Town) -> bool: return town.offered[Goods.IRON] > Market.DUST)
 	for agent in world.agents:
 		if agent.is_travelling():
 			continue
 		if agent.job != Jobs.MERCHANT:
-			agent.destination = agent.town
+			if agent.job != Jobs.SOLDIER:
+				agent.destination = agent.town
 			continue
-		var here : Town = world.towns[agent.place]
+		var here : Town = world.markets[agent.place]
 		if not can_haul(agent):
 			if agent.cargo.is_empty(): #(there is no carrying it without a cart)
 				agent.destination = _best_place_for_a_cart(agent, here, with_iron, routes, world)

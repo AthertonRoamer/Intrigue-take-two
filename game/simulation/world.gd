@@ -15,9 +15,10 @@ var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
 var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []
+var markets : Array[Town] = [] #the towns, and after them the camps there are or have been
 var agents : Array[Agent] = []
 var _residents : Array[Array] = [] #the same by town, or empty until somebody asks for them
-var _distances : PackedFloat64Array = PackedFloat64Array() #between any two towns, or empty until somebody asks for them
+var _distances : PackedFloat64Array = PackedFloat64Array() #between any two markets, or empty until somebody asks for them
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
 var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
@@ -35,6 +36,20 @@ func agent_with(id : int) -> Agent:
 	while agents[i].id != id:
 		i -= 1
 	return agents[i]
+
+
+##Where people in a region trade. It starts a camp if there is no town.
+func market_in(region : int) -> Town:
+	for market in markets:
+		if market.region == region:
+			return market
+	var camp : Town = Town.new()
+	camp.id = markets.size()
+	camp.name = "Camp %d-%d" % [cell_of(region).x + 1, cell_of(region).y + 1]
+	camp.region = region
+	camp.is_camp = true
+	markets.append(camp)
+	return camp
 
 
 ##Its town's name, or where it is on the map.
@@ -97,12 +112,12 @@ func points_in_reach(town : Town) -> Array[int]:
 
 ##In regions, along the shortest way of straight and diagonal steps.
 func distance_between(a : Town, b : Town) -> float:
-	if _distances.size() != towns.size() * towns.size():
+	if _distances.size() != markets.size() * markets.size():
 		_distances.clear()
-		for from in towns:
-			for to in towns:
+		for from in markets:
+			for to in markets:
 				_distances.append(_measure(from, to))
-	return _distances[a.id * towns.size() + b.id]
+	return _distances[a.id * markets.size() + b.id]
 
 
 func _measure(a : Town, b : Town) -> float:

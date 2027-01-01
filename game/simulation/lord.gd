@@ -31,6 +31,7 @@ var loan_rate : float = 0.0 #interest for a season on the loans given
 var loans_asked : int = 0 #people who wanted one
 var loans_given : int = 0
 var loans_defaulted : int = 0
+var deserters : int = 0
 var wages_paid : float = 0.0 #coins
 var wage_lost : float = 0.0 #how far the wage fell at its end, because the coffers got too empty for it
 var imports : Array[float] = Goods.none() #by good: units foreign goods sold in his towns
@@ -51,6 +52,7 @@ func start_season() -> void:
 	units_traded = Goods.none()
 	loan_income = 0.0
 	wages_paid = 0.0
+	deserters = 0
 	marches = []
 	dismissals = {}
 	loans_defaulted = 0

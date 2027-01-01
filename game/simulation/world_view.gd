@@ -41,6 +41,8 @@ static func for_everybody(world : World) -> Dictionary:
 				"lord": world.region_lord[town.region], "price": town.price, "traded": town.traded,
 				"produced": town.produced, "consumed": town.consumed, "produced_in_all": town.produced_in_all, "consumed_in_all": town.consumed_in_all,
 				"eaten_away": town.eaten_away}),
+		"markets": world.markets.map(func(market : Town) -> Dictionary: return {"name": market.name, "region": market.region, "is_camp": market.is_camp,
+				"price": market.price, "traded": market.traded, "wanted": market.wanted}),
 		"agents": world.agents.map(_agent),
 		"battles": world.battles,
 		"fewest_to_take": world.settings.fewest_to_take,
@@ -63,6 +65,7 @@ static func _towns_before(world : World) -> Dictionary:
 static func _region(world : World, region : int, soldiers : Array[Agent]) -> Dictionary:
 	var points : Array = world.points.slice(region * World.POINTS_PER_REGION, (region + 1) * World.POINTS_PER_REGION)
 	return {"name": world.region_name(region), "lord": world.region_lord[region], "soldiers": soldiers.size(),
+			"hungry_soldiers": soldiers.filter(func(agent : Agent) -> bool: return agent.hunger > Stats.HUNGRY_FROM).size(),
 			"strength": Armies.total_strength(soldiers, world.settings), "points": points.map(func(land : Land) -> Dictionary:
 		return {"kind": land.kind, "workers": land.workers, "becoming": land.becoming, "cleared": land.cleared})}
 

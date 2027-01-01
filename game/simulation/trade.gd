@@ -1,30 +1,39 @@
 class_name Trade
 
-##What people, merchants and lords bid and ask at each town's market. Markets are held several times a season.
+##What people, merchants and lords bid and ask at each market, in a town or a camp. Markets are held several times a season.
 
 
 static func run(world : World, routes : Routes = Routes.new(world)) -> void:
 	var traders : Array[Array] = [] #by good and town
 	for good in Goods.ALL:
-		traders.append(world.towns.map(func(_town : Town) -> Array: return []))
+		traders.append(world.markets.map(func(_town : Town) -> Array: return []))
+	for market in world.markets:
+		market.soldiers = 0
 	for agent in world.agents:
+		world.markets[agent.place].soldiers += int(agent.job == Jobs.SOLDIER)
 		if not agent.is_travelling():
 			Merchants.unpack_meal(agent, world.settings)
 			_go_to_markets(agent, traders, routes, world)
 	for good in Goods.ALL: #grain first, so nobody spends their food money on equipment
 		var results : Array[Dictionary] = []
-		for town in world.towns:
+		var markets : Array[Town] = world.markets if good == Goods.GRAIN else world.towns
+		for town in markets:
 			results.append(_hold_market(town, good, traders[good][town.id], routes, world))
-		for town in world.towns: #only now, so nobody has heard today's prices from another town
+		for town in markets: #only now, so nobody has heard today's prices from elsewhere
 			town.price[good] = results[town.id].price
 			town.count_sold(good, results[town.id].traded, world.settings.market_rounds)
 			town.offered[good] = results[town.id].offered
 			town.wanted[good] = results[town.id].wanted
+	for market in world.markets:
+		if market.is_camp and market.soldiers == 0:
+			market.close()
 
 
-##Everybody is there for grain. In the other goods' markets only those who may buy or sell some, which saves most of the work.
+##Everybody is there for grain, and in a camp for nothing else. In the other goods' markets only those who may buy or sell some, which saves most of the work.
 static func _go_to_markets(agent : Agent, traders : Array[Array], routes : Routes, world : World) -> void:
 	traders[Goods.GRAIN][agent.place].append(agent)
+	if world.markets[agent.place].is_camp:
+		return
 	var stock : Array[float] = agent.stock
 	var buys : int = Jobs.NONE #the good for their own work
 	if agent.job == Jobs.SMITH:
@@ -36,7 +45,7 @@ static func _go_to_markets(agent : Agent, traders : Array[Array], routes : Route
 		return
 	for good in range(Goods.GRAIN + 1, Goods.ALL.size()):
 		if stock[good] > Market.DUST or good == buys \
-				or hauls and (agent.cargo.holds(good) or Merchants.is_buying(agent, good, routes.best_deal(world.towns[agent.place]), world.settings)):
+				or hauls and (agent.cargo.holds(good) or Merchants.is_buying(agent, good, routes.best_deal(world.markets[agent.place]), world.settings)):
 			traders[good][agent.place].append(agent)
 
 
