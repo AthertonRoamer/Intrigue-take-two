@@ -81,7 +81,8 @@ extends Resource
 @export var npc_foresight : float = 8.0 #seasons his coffers should help to pay the soldiers
 
 @export_group("Loans")
-@export var loans_on : bool = false #whether lords can lend. Without it they get no equipment to sell either, so the screen shows neither
+@export var loans_on : bool = true #whether lords can lend. Without it they get no equipment to sell either, so the screen shows neither
+@export var loan_jobs : Array[int] = [Jobs.FARMER] #whose equipment lords lend for
 @export var loan_seasons : int = 8 #how long people take to pay one back
 @export var loan_margin : float = 1.5 #people borrow this many times what the iron last cost, in case it gets dearer
 @export var smallest_loan : float = 5.0

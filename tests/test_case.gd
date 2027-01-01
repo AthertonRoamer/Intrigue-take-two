@@ -31,7 +31,6 @@ func make_world(names : Array[String] = ["Ada", "Bo"], game_seed : int = 7) -> W
 
 func make_world_with_loans(names : Array[String] = ["Ada"]) -> World:
 	var world : World = make_world(names)
-	world.settings.loans_on = true
 	give_fields(world)
 	return world
 

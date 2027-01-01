@@ -165,8 +165,11 @@ static func cost_of_new(agent : Agent, city : Town, world : World) -> float:
 	var good : int = Jobs.TOOL_GOOD[agent.job]
 	var missing : float = Jobs.tool_units(agent.job, world.settings) - agent.stock[good]
 	var cost : float = INF
-	for town in world.towns:
-		if (town == city or town.id == agent.town or agent.job == Jobs.MERCHANT) and town.offered[good] >= missing:
+	var towns : Array[Town] = [city, world.towns[agent.town]]
+	if agent.job == Jobs.MERCHANT:
+		towns = world.towns
+	for town in towns:
+		if town.offered[good] >= missing:
 			cost = minf(cost, missing * town.price[good])
 	return cost
 

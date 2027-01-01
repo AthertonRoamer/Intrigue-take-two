@@ -143,8 +143,9 @@ func test_merchants_bring_goods_to_the_lord() -> void:
 	check(hauled > 0.0, "nothing was hauled")
 
 
-##A merchant in the lord's city without a coin or a cart, with iron to haul from there.
+##A merchant in the lord's city without a coin or a cart, with iron to haul from there. Lords lend for carts there, which they usually don't.
 func _make_poor_merchant(world : World) -> Agent:
+	world.settings.loan_jobs = [Jobs.MERCHANT]
 	for town in world.towns:
 		town.price = [2.0, 5.0, 20.0, 30.0, 30.0]
 		town.traded = [50.0, 50.0, 0.0, 0.0, 0.0]
@@ -194,6 +195,16 @@ func test_nobody_borrows_at_a_loss() -> void:
 	check(not is_asking.call(), "asks although nothing is worth hauling")
 
 
+func test_lords_lend_for_plows_only() -> void:
+	var world : World = make_world_with_loans()
+	var given : int = 0
+	for season in 30:
+		Simulation.advance(world, {0: [Orders.set_loans(500.0)]})
+		given += world.lords[0].loans_given
+		check(world.loans.all(func(loan : Loan) -> bool: return loan.job == Jobs.FARMER), "a loan for something else")
+	check(given > 0, "nobody ever got a loan")
+
+
 func test_unspent_loans_go_back() -> void:
 	var world : World = make_world_with_loans()
 	var agent : Agent = _make_poor_farmer(world)
@@ -211,7 +222,6 @@ func test_the_slider_shows_what_will_happen() -> void:
 	var tried : int = 0
 	for game_seed in 4:
 		var world : World = make_world(["Ada"], game_seed)
-		world.settings.loans_on = true
 		play(world, 11, 0.3)
 		for season in 12:
 			var fund : float = 25.0 * (season % 4)
@@ -255,6 +265,7 @@ func test_economy_tab_orders_loans_only_when_moved() -> void:
 
 func test_nothing_of_loans_is_left_when_they_are_off() -> void:
 	var world : World = make_world(["Ada"])
+	world.settings.loans_on = false
 	for season in 25:
 		Simulation.advance(world, {0: [Orders.set_loans(100.0)]})
 	check_equal([world.loans.size(), world.lords[0].lent_in_all], [0, 0.0], "loans")
@@ -271,4 +282,4 @@ func test_nothing_of_loans_is_left_when_they_are_off() -> void:
 		check_equal(details.is_tab_hidden(details.get_tab_idx_from_control(screen.get_node("%LoanList").get_parent())), not is_on, "debug tab hidden")
 		check_equal(screen.get_node("%Loans").visible, is_on, "slider visible")
 	screen.current_match.free()
-	check(not StatHelp.explain("Coffers").contains("loan"), "the explanations still mention loans")
+	check(not StatHelp.explain("Coffers", world.settings).contains("loan"), "the explanations still mention loans")

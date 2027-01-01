@@ -93,6 +93,6 @@ func test_equipment_tab_shows_and_orders() -> void:
 	world.lords[0].trade_amount[Goods.IRON] = 5.0
 	economy.show_view(WorldView.for_lord(world, 0))
 	check_equal(economy.planned_orders(), [], "orders of the hidden tab")
-	tab._price[Jobs.MERCHANT].value = 12.0
-	check_equal(tab.planned_orders(), [Orders.set_equipment_price(Jobs.MERCHANT, 12.0)], "orders")
+	tab._price[Jobs.FARMER].value = 12.0
+	check_equal(tab.planned_orders(), [Orders.set_equipment_price(Jobs.FARMER, 12.0)], "orders")
 	screen.current_match.free()

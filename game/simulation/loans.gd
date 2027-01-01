@@ -24,12 +24,14 @@ static func requests(world : World, lord : Lord) -> Array[Dictionary]:
 
 ##How many want a loan, but won't be in the lord's city this season.
 static func count_elsewhere(world : World, lord : Lord) -> int:
-	return _everybody_wanting(world, lord).size() - requests(world, lord).size()
+	return _everybody_wanting(world, lord).filter(func(request : Dictionary) -> bool: return world.agent_with(request.person).destination != lord.city).size()
 
 
 ##Sends people to their lord's city if they would get a loan there, going by what he lends now.
 static func plan_visits(world : World) -> void:
 	for lord in world.lords:
+		if lord.loan_fund <= 0.0:
+			continue
 		var wanting : Array[Dictionary] = _everybody_wanting(world, lord)
 		for i : int in terms_for(wanting, clampf(lord.coffers - lord.wages_due(), 0.0, lord.loan_fund)).count:
 			var agent : Agent = world.agent_with(wanting[i].person)
@@ -41,9 +43,9 @@ static func _everybody_wanting(world : World, lord : Lord) -> Array[Dictionary]:
 	var found : Array[Dictionary] = []
 	if not world.settings.loans_on:
 		return found
-	var routes : Routes = Routes.new(world)
+	var routes : Routes = Routes.new(world) if Jobs.MERCHANT in world.settings.loan_jobs else null #(only they need it)
 	for agent in world.agents:
-		if world.lord_of(world.towns[agent.town]) == lord and agent.tool_life[agent.job] == 0 and agent.loan == null and world.season >= agent.no_loan_before:
+		if agent.tool_life[agent.job] == 0 and agent.loan == null and agent.job in world.settings.loan_jobs and world.lord_of(world.towns[agent.town]) == lord and world.season >= agent.no_loan_before:
 			var request : Dictionary = _request(agent, lord, routes, world)
 			if not request.is_empty():
 				found.append(request)

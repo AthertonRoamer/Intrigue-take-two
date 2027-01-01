@@ -102,11 +102,11 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans", "Plows", "Picks", "Carts", "Hammers"] if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Mines", "Geared", "Strength", "Wages"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Mines", "Geared", "Strength", "Wages"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
-	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + ([stats.loan_income] + stats.equipment if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
+	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + ([stats.loan_income] + GameSettings.new().loan_jobs.map(func(job : int) -> int: return stats.equipment[job]) if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
 			+ [stats.regions, stats.fields, stats.mines, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
 
 
