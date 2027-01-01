@@ -13,6 +13,7 @@ var coins : float = 0.0
 var coins_of_hungry : float = 0.0
 var earned : float = 0.0
 var workers : Array[int] = [0, 0, 0, 0, 0] #by job
+var hungry_by : Array[int] = [0, 0, 0, 0, 0] #by job
 var earned_by : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by job. For soldiers their wages, which nobody else's earnings include
 var equipped : int = 0 #farmers and miners with a plow or pick
 var clearing : int = 0
@@ -58,6 +59,7 @@ func _count_person(view : Dictionary, agent : Dictionary) -> void:
 	coins += agent.coins
 	if agent.hunger > Stats.HUNGRY_FROM:
 		hungry += 1
+		hungry_by[agent.job] += 1
 		coins_of_hungry += agent.coins
 	var income : float = view.lords[view.towns[agent.town].lord].wage if agent.job == Jobs.SOLDIER else agent.income
 	earned += income
@@ -127,6 +129,17 @@ func average_pay(job : int) -> float:
 	return earned_by[job] / maxi(workers[job], 1)
 
 
+##The jobs of those who went hungry, most people first.
+func who_is_hungry() -> String:
+	var jobs : Array = Jobs.ALL.filter(func(job : int) -> bool: return hungry_by[job] > 0)
+	jobs.sort_custom(func(a : int, b : int) -> bool: return hungry_by[a] > hungry_by[b] if hungry_by[a] != hungry_by[b] else a < b)
+	return "nobody" if jobs.is_empty() else ", ".join(jobs.map(func(job : int) -> String: return _count(hungry_by[job], job)))
+
+
+static func _count(number : int, job : int) -> String:
+	return "%d %s" % [number, Jobs.NAMES[job] + ("s" if number != 1 else "")]
+
+
 ##What stands out, in a few words.
 func health() -> String:
 	var signs : Array[String] = []
@@ -148,10 +161,10 @@ func health() -> String:
 ##The same at length, for a StatLabel.
 func describe(title : String) -> String:
 	var lines : Array[String] = ["%s: %s" % [title, health().to_lower()], "", _describe_food(), _describe_money(), _describe_tools()]
-	lines.append_array(["", "{Earned each|Earned} last season, on average:"])
+	lines.append_array(["", "{Earned each|Earned} last season on average, and how many went {Hungry|hungry}:"])
 	for job in Jobs.ALL:
 		if workers[job] > 0:
-			lines.append("    %d %s: %.1f coins" % [workers[job], Jobs.NAMES[job] + ("s" if workers[job] != 1 else ""), average_pay(job)])
+			lines.append("    %s: %.1f coins, %d hungry (%d%%)" % [_count(workers[job], job), average_pay(job), hungry_by[job], roundi(100.0 * hungry_by[job] / workers[job])])
 	if clearing + digging + without_land > 0:
 		lines.append("%d are making fields, %d are digging mines, %d have no land to work" % [clearing, digging, without_land])
 	lines.append_array(["", "Brought in from elsewhere: %s" % _list(brought), "Sold elsewhere: %s" % _list(taken)])
@@ -162,7 +175,7 @@ func _describe_food() -> String:
 	var text : String = "{Grain produced|Grew} %d grain and {Grain consumed|ate} %d. " % [roundi(produced[Goods.GRAIN]), roundi(consumed[Goods.GRAIN])]
 	if hungry == 0:
 		return text + "Nobody went {Hungry|hungry}."
-	return text + "%d of %d people went {Hungry|hungry}. They have %.1f coins each, and {Grain price|grain costs} %.1f." % [hungry, people, coins_of_hungry / hungry, price[Goods.GRAIN]]
+	return text + "%d of %d people went {Hungry|hungry}: %s. They have %.1f coins each, and {Grain price|grain costs} %.1f." % [hungry, people, who_is_hungry(), coins_of_hungry / hungry, price[Goods.GRAIN]]
 
 
 func _describe_money() -> String:

@@ -50,6 +50,21 @@ func test_the_best_paid_job() -> void:
 	check_equal(_report(world, [0]).best_paid(), Jobs.SMITH, "where smiths earn the most")
 
 
+func test_who_is_hungry() -> void:
+	var world : World = make_world(["Ada"])
+	for agent in world.agents:
+		agent.hunger = 0.0
+	check_equal(_report(world, [0]).who_is_hungry(), "nobody", "when all have eaten")
+	var people : Array[Agent] = world.residents(world.towns[0])
+	people.filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0].hunger = 1.0
+	for miner : Agent in people.filter(func(agent : Agent) -> bool: return agent.job == Jobs.MINER).slice(0, 3):
+		miner.hunger = 0.5
+	check_equal(_report(world, [0]).who_is_hungry(), "3 miners, 1 farmer", "in the city")
+	check(_report(world, [0]).describe("").contains("coins, 3 hungry ("), "the text leaves it out")
+	check(_report(world, [0]).describe("").contains("hungry}: 3 miners, 1 farmer."), "the top of the text leaves it out")
+	check_equal(_report(world, [1]).who_is_hungry(), "nobody", "in the next town")
+
+
 func test_the_tab_shows_every_town_and_the_one_clicked() -> void:
 	var world : World = make_world()
 	var screen : Node = load("res://game/ui/match_screen.tscn").instantiate()

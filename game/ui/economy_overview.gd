@@ -32,7 +32,7 @@ func show_view(view : Dictionary) -> void:
 		for town : int in towns:
 			rows.append(_add_row(view.towns[town].name, view.lords[lord].name, EconomyReport.new(view, people_of, [town])))
 	rows.append(_add_row("Whole world", "", EconomyReport.new(view, people_of, range(view.towns.size()))))
-	_table.fill(["Town", "Lord", "Health", "Hungry", "Coins each", "Coins change", "Earned each", "Best paid", "With tools", "Grain left over", "Iron left over",
+	_table.fill(["Town", "Lord", "Health", "Hungry", "Who is hungry", "Coins each", "Coins change", "Earned each", "Best paid", "With tools", "Grain left over", "Iron left over",
 			"Grain price", "Iron price"], rows)
 	_table.get_root().get_child(mini(_selected, rows.size() - 1)).select(0)
 
@@ -41,7 +41,7 @@ func _add_row(title : String, lord : String, report : EconomyReport) -> Array:
 	_titles.append(title if lord == "" else "%s (%s)" % [title, lord])
 	_reports.append(report)
 	var best : int = report.best_paid()
-	return [title, lord, report.health(), "%d of %d" % [report.hungry, report.people], report.coins_each(), _change(report.coins_each(), report.coins_before), report.earned_each(),
+	return [title, lord, report.health(), "%d of %d" % [report.hungry, report.people], report.who_is_hungry(), report.coins_each(), _change(report.coins_each(), report.coins_before), report.earned_each(),
 			"nobody" if best == Jobs.NONE else Jobs.NAMES[best], "%d%%" % roundi(report.equipped_share() * 100.0),
 			report.produced[Goods.GRAIN] - report.consumed[Goods.GRAIN], report.produced[Goods.IRON] - report.consumed[Goods.IRON],
 			_price(report, Goods.GRAIN), _price(report, Goods.IRON)]

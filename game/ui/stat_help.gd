@@ -64,6 +64,7 @@ const _TEXTS : Dictionary = {
 	"{good} left over in all": "Produced - consumed since the game began. What the town started with, and what was brought in or taken out, isn't in it.",
 
 	#how the towns are doing
+	"Who is hungry": "The jobs of the people who went hungry last season, the one with most hungry people first. Click the row to see what share of each job that is.",
 	"Health": "What stands out. Hungry: at least %d%% went hungry last season. Short of tools: fewer than %d%% of the farmers and miners have a plow or pick. Getting richer or poorer: people have at least %d%% more or fewer coins than %d seasons ago. Steady: none of these." % [
 			EconomyReport.HUNGRY_SHARE * 100, EconomyReport.FEW_TOOLS * 100, EconomyReport.MONEY_CHANGE * 100, WorldView.SEASONS_TO_COMPARE],
 	"Coins each": "Coins the people have, divided by the number of people. The lord's coffers aren't in it.",
