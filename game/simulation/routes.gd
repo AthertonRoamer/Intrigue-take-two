@@ -1,6 +1,7 @@
 class_name Routes
 
-##What merchants can expect to earn between towns, going by the prices everywhere at the moment it is made.
+##What merchants can expect to earn between towns, going by the prices everywhere at the moment it is made: the latest ones for a trip, or the usual
+##ones for choosing a job, because a gap between two prices rarely lasts.
 
 var _world : World
 var _prices : Array[PackedFloat64Array] = [] #by town, then by good
@@ -33,7 +34,7 @@ class Deal:
 		return profit / rounds
 
 
-func _init(world : World) -> void:
+func _init(world : World, by_usual_prices : bool = false) -> void:
 	_world = world
 	var merchants : PackedInt32Array = PackedInt32Array() #by home
 	merchants.resize(world.towns.size())
@@ -41,7 +42,7 @@ func _init(world : World) -> void:
 		if agent.job == Jobs.MERCHANT:
 			merchants[agent.town] += 1
 	for town in world.towns:
-		_prices.append(PackedFloat64Array(town.price))
+		_prices.append(PackedFloat64Array(town.usual_price if by_usual_prices else town.price))
 		_sold.append(PackedFloat64Array(town.traded))
 	for from in world.towns:
 		_add_ways(from)

@@ -5,7 +5,7 @@ class_name Work
 
 ##Everybody without work (merchants without a trip to make too), and a few others by chance, takes the job that should pay best.
 static func choose(world : World) -> void:
-	var routes : Routes = Routes.new(world)
+	var routes : Routes = Routes.new(world, true)
 	var places : Places = Places.new(world)
 	_count_workers(world)
 	for agent in world.agents:

@@ -248,6 +248,21 @@ func test_people_judge_hauling_by_what_they_can_buy() -> void:
 	check_near(Merchants.prospects(agent, Routes.new(world), world), 0.0, "with nothing for sale")
 
 
+##A gap between prices that has just opened may close again before it pays.
+func test_people_take_up_hauling_for_usual_prices_only() -> void:
+	var world : World = make_world()
+	var agent : Agent = _make_merchant(world, 5.0, 30.0)
+	agent.job = Jobs.FARMER
+	var latest : float = Merchants.prospects(agent, Routes.new(world), world)
+	for town in world.towns:
+		town.usual_price[Goods.IRON] = 10.0
+	check(latest > 0.0, "the gap would pay")
+	check_near(Merchants.prospects(agent, Routes.new(world, true), world), 0.0, "without a usual gap")
+	for town in world.towns:
+		town.usual_price = town.price.duplicate()
+	check_near(Merchants.prospects(agent, Routes.new(world, true), world), latest, "once the gap is usual")
+
+
 func test_merchants_make_their_own_cart() -> void:
 	var world : World = make_world()
 	var merchant : Agent = _make_merchant(world, 1.0, 5.0)
@@ -410,13 +425,21 @@ func test_lord_never_spends_more_than_the_coffers() -> void:
 
 func test_steady_buying_drives_up_the_price() -> void:
 	for game_seed in 3:
-		var with_orders : World = make_world(["Ada"], game_seed)
-		var without : World = make_world(["Ada"], game_seed)
-		Simulation.advance(with_orders, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
-		play(with_orders, 24, 0.2)
-		play(without, 25, 0.2)
-		var prices : Array = [with_orders, without].map(func(world : World) -> float: return world.towns[world.lords[0].city].price[Goods.IRON])
-		check(prices[0] > prices[1], "iron costs %.1f with orders, %.1f without" % prices)
+		var with_orders : float = _average_iron_price(game_seed, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
+		var without : float = _average_iron_price(game_seed, {})
+		check(with_orders > without, "iron costs %.1f with orders, %.1f without, with seed %d" % [with_orders, without, game_seed])
+
+
+##Over the last 15 of 25 seasons, because it goes up and down a lot.
+func _average_iron_price(game_seed : int, first_orders : Dictionary) -> float:
+	var world : World = make_world(["Ada"], game_seed)
+	Simulation.advance(world, first_orders)
+	play(world, 9, 0.2)
+	var sum : float = 0.0
+	for season in 15:
+		play(world, 1, 0.2)
+		sum += world.towns[world.lords[0].city].price[Goods.IRON]
+	return sum / 15
 
 
 func test_merchants_stay_a_minority() -> void:

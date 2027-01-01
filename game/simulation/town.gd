@@ -8,7 +8,7 @@ var region : int
 var is_city : bool
 var price : Array[float] = Goods.none() #by good
 var traded : Array[float] = Goods.none() #by good: units sold at the markets of a whole season, up to the last one
-var usual_price : Array[float] = Goods.none() #by good: the average, where the last seasons count most. Smiths go by it when they choose their job
+var usual_price : Array[float] = Goods.none() #by good: the average, where the last seasons count most. People go by it when they think of becoming a smith or a merchant
 var usual_traded : Array[float] = Goods.none() #the same for the units sold in a season
 var offered : Array[float] = Goods.none() #by good: units for sale there, sold or not
 var wanted : Array[float] = Goods.none() #by good: units people and the lord bid for but didn't get
