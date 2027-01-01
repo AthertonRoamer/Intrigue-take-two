@@ -80,9 +80,9 @@ static func finish(world : World, orders : Dictionary) -> void:
 	_update_sentiment(world)
 	Armies.march(world)
 	for lord in world.lords:
-		var wage : float = lord.wage
+		var wage : float = lord.top_wage()
 		Armies.limit_wage(lord)
-		lord.wage_lost = wage - lord.wage
+		lord.wage_lost = wage - lord.top_wage()
 	var after : Dictionary = Stats.collect(world)
 	world.reports = world.lords.map(func(lord : Lord) -> Array[String]: return Report.write(world, lord, world.stats_before, after))
 	world.history.append(after)

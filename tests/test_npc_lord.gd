@@ -46,10 +46,11 @@ func test_he_only_gives_orders_a_player_could() -> void:
 
 func test_he_takes_land_without_soldiers_and_leaves_the_rest_alone() -> void:
 	var server : MatchServer = _server()
-	_play(server, 1)
 	var world : World = server.world
+	for season in 8:
+		_play(server, 1)
+		check(world.battles.all(func(battle : Dictionary) -> bool: return battle.sides.size() == 1), "he attacked soldiers")
 	check(world.region_lord.count(1) > 25, "he took nothing")
-	check(world.battles.all(func(battle : Dictionary) -> bool: return battle.sides.size() == 1), "he attacked soldiers")
 	for town in world.towns:
 		check(world.lord_of(town).id == (0 if town.id < 5 else 1), "%s was guarded" % town.name)
 
@@ -60,7 +61,14 @@ func test_he_goes_for_a_town_that_is_left_empty_first() -> void:
 	Armies.dismiss(world.lords[0], world)
 	var marches : Array = _orders_of_type(_plan(world), Orders.MARCH)
 	check(not marches.is_empty(), "no marches")
-	check(world.towns.any(func(town : Town) -> bool: return town.region == marches[0].to and town.id < 5), "to a town")
+	for order : Dictionary in marches:
+		check(world.are_neighbours(order.from, order.to), "%d to %d is too far" % [order.from, order.to])
+	var empty_town : int = world.towns[3].region
+	var base : int = empty_town + 1 if world.cell_of(empty_town).x < world.size.x - 1 else empty_town - 1
+	world.region_lord[base] = 1
+	for agent in Armies.garrison(world.towns[5].region, world).slice(0, 5):
+		Armies.station(agent, base, world)
+	check(_orders_of_type(_plan(world), Orders.MARCH).has(Orders.march(base, empty_town, 5, false)), "he passes by the empty town")
 
 
 func test_he_sends_guards_to_his_own_empty_town() -> void:
@@ -68,8 +76,11 @@ func test_he_sends_guards_to_his_own_empty_town() -> void:
 	var village : int = world.towns[7].region
 	for agent in Armies.garrison(village, world):
 		Work.change_job(agent, Jobs.FARMER, Agent.NOWHERE, world)
-	var marches : Array = _orders_of_type(_plan(world), Orders.MARCH)
-	check(marches.any(func(order : Dictionary) -> bool: return order.to == village), "nobody goes to the village")
+	for season in 8:
+		Simulation.advance(world, {1: _orders_of_type(_plan(world), Orders.MARCH)})
+		if not Armies.garrison(village, world).is_empty():
+			break
+	check(not Armies.garrison(village, world).is_empty(), "nobody came to the village")
 
 
 func test_he_arms_when_another_army_grows() -> void:

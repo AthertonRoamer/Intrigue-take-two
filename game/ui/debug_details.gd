@@ -117,11 +117,11 @@ func _fill_towns(table : StatsTable) -> void:
 	var rows : Array = []
 	for i in _view.towns.size():
 		var town : Dictionary = _view.towns[i]
-		var row : Array = [town.name, _view.lords[town.lord].name]
+		var row : Array = [town.name, _view.lords[town.lord].name, town.wage]
 		for good in Goods.ALL:
 			row.append_array(["%.2f" % town.price[good], town.traded[good]])
 		rows.append(row + _people_cells(_view.stats.towns[i]))
-	var headers : Array = ["Town", "Lord"]
+	var headers : Array = ["Town", "Lord", "Wage"]
 	for good_name in Goods.NAMES:
 		headers.append_array([good_name.capitalize() + " price", good_name.capitalize() + " sold"])
 	table.fill(headers + _people_columns(), rows)

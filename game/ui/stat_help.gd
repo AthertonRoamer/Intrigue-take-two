@@ -151,14 +151,14 @@ const _TEXTS : Dictionary = {
 	"Profit in all": "What merchants have kept on this route since the game began: coins paid - tariffs - what the goods had cost them. Cart wear and tax aren't taken off.",
 
 	#war
-	"Soldiers wanted": "How many soldiers the lord keeps. People volunteer one by one while the wage beats what they would earn otherwise. If you want fewer than you have, choose in which regions you stop paying them. The weakest there go home at once and give their war gear back.",
-	"Wage": "Coins for each soldier every season, paid from the coffers at its start, before taxes come in. It can't be higher than the coffers ÷ soldiers wanted, rounded down to half a coin. If the coffers hold too little for it when a season ends, it falls to that, and stays there until you raise it.",
-	"Wages": "Coins the lord paid his soldiers last season: soldiers × wage.",
+	"Soldiers wanted": "How many soldiers the lord keeps. People volunteer one by one while the wage of their town beats what they would earn otherwise. While places are left, those in the best paid towns choose first. New ones start out in their own town. If you want fewer than you have, choose in which regions you stop paying them. The weakest there go home at once and give their war gear back.",
+	"Wage": "Coins for each soldier every season, paid from the coffers at its start, before taxes come in. Each town can have its own, which goes to the soldiers who come from there, wherever they stand. The one for everywhere sets them all to the same. It can't be higher than the coffers ÷ soldiers wanted, rounded down to half a coin. If the coffers hold too little for that when a season ends, higher wages fall to it, and stay there until you raise them.",
+	"Wages": "Coins the lord pays his soldiers every season, added up: each gets the wage of the town they come from.",
 	"Geared": "Soldiers with war gear. Each season the lord's store gives a set to those without, the best trained first. A set lasts {gear_seasons} seasons.",
 	"Strength": "What soldiers count for in battle, added up. Each: {untrained_output} without any skill at soldiering, up to 1 at 100%, × {gear_boost} with war gear. Whoever defends his lord's region gets × {defender_boost} on top, which isn't in this number.",
 	"Hungry soldiers": "Soldiers here who missed a meal last season, or a part of one. Somebody who missed a whole one has a chance of {desertion%} to desert that season, and in proportion for a part. Deserters go home to look for other work, keep their war gear to sell it, and no lord takes them back for {desertion_ban} seasons.",
 	"Camp market": "Where soldiers stand in a region without a town, they start a camp with a market of its own. Only grain is traded there. Merchants bring it when that pays, which is once the soldiers have coins: they live on the wage and what they saved. It closes when the last soldier leaves.",
-	"Guards": "Soldiers standing in this region. They defend it. Without any, an enemy with {fewest_to_take} soldiers can take it without a fight.",
+	"Guards": "Soldiers standing in this region. They defend it. In a season they can march to one of the four regions that share a side with it, but not around a corner. Without any, an enemy with {fewest_to_take} soldiers can take it without a fight.",
 	"Region": "Where the battle was. A region without a town goes by its column and row on the map.",
 	"Side": "The lord who rules the region defends it, and all others attack. If several attack, they fight each other first, and the winner's survivors then fight the defenders.",
 	"Soldiers sent": "Soldiers this lord had in the battle when it began.",

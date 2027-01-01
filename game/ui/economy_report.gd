@@ -61,7 +61,7 @@ func _count_person(view : Dictionary, agent : Dictionary) -> void:
 		hungry += 1
 		hungry_by[agent.job] += 1
 		coins_of_hungry += agent.coins
-	var income : float = view.lords[view.towns[agent.town].lord].wage if agent.job == Jobs.SOLDIER else agent.income
+	var income : float = view.towns[agent.town].wage if agent.job == Jobs.SOLDIER else agent.income
 	earned += income
 	workers[agent.job] += 1
 	earned_by[agent.job] += income

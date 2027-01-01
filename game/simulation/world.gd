@@ -89,6 +89,12 @@ func region_at(cell : Vector2i) -> int:
 	return cell.y * size.x + cell.x
 
 
+##Whether two regions share a side. Touching at a corner isn't enough.
+func are_neighbours(a : int, b : int) -> bool:
+	var way : Vector2i = (cell_of(a) - cell_of(b)).abs()
+	return way.x + way.y == 1
+
+
 func cell_of(region : int) -> Vector2i:
 	return Vector2i(region % size.x, region / size.x)
 

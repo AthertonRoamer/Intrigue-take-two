@@ -1,7 +1,7 @@
 class_name Armies
 
 ##Soldiers: people their lord pays instead of the market. They volunteer when his wage beats what they would earn otherwise, he gives them war gear
-##from his store, and he sends them to other regions. All marches take one season, and all of them arrive together at its end.
+##from his store, and he sends them to the next region. All marches take one season, and all of them arrive together at its end.
 
 enum {HELD, TOOK, RAIDED, MOVED_OFF} #how a battle ended for the region: its lord kept it, or the winner took it, raided it, or was too weak to take it
 
@@ -41,10 +41,14 @@ static func has_place_for(agent : Agent, world : World) -> bool:
 	return agent.job == Jobs.SOLDIER or agent.loan == null and lord.soldiers < lord.soldiers_wanted and world.season >= agent.no_army_before
 
 
+##By the town they come from, wherever they stand.
+static func wage_of(agent : Agent, world : World) -> float:
+	return world.lord_of(world.towns[agent.town]).wage_in(agent.town)
+
+
 ##Coins the wage should bring in over the coming seasons.
 static func prospects(agent : Agent, world : World) -> float:
-	var lord : Lord = world.lord_of(world.towns[agent.town])
-	return lord.wage * world.settings.planning_seasons
+	return wage_of(agent, world) * world.settings.planning_seasons
 
 
 ##Sends home the soldiers the lord stops paying: as many in each region as he said, and then whoever is still too many. The weakest go first.
@@ -110,18 +114,20 @@ static func highest_wage(coffers : float, soldiers : int) -> float:
 	return minf(floorf(coffers / soldiers / WAGE_STEP + Market.DUST) * WAGE_STEP, Orders.HIGHEST_LIMIT) if soldiers > 0 else Orders.HIGHEST_LIMIT
 
 
-##Lowers a wage the coffers can't pay to all the soldiers the lord wants.
+##Lowers wages the coffers couldn't pay to all the soldiers the lord wants.
 static func limit_wage(lord : Lord) -> void:
-	lord.wage = minf(lord.wage, highest_wage(lord.coffers, lord.soldiers_wanted))
+	var highest : float = highest_wage(lord.coffers, lord.soldiers_wanted)
+	lord.wage = minf(lord.wage, highest)
+	for town : int in lord.town_wages:
+		lord.town_wages[town] = minf(lord.town_wages[town], highest)
 
 
 ##Pays the wages. It happens before anything else is bought, so the coffers still hold enough.
 static func pay(world : World) -> void:
 	for lord in world.lords:
-		var soldiers : Array[Agent] = soldiers_of(lord, world)
-		for agent in soldiers:
-			agent.coins += lord.wage
-		lord.wages_paid = soldiers.size() * lord.wage
+		for agent in soldiers_of(lord, world):
+			agent.coins += lord.wage_in(agent.town)
+			lord.wages_paid += lord.wage_in(agent.town)
 		lord.coffers = maxf(lord.coffers - lord.wages_paid, 0.0)
 
 
@@ -164,7 +170,7 @@ static func march(world : World) -> void:
 
 static func _set_out(order : Lord.March, lord : Lord, arrivals : Dictionary, marching : Dictionary, world : World) -> void:
 	var is_on_map : bool = mini(order.from, order.to) >= 0 and maxi(order.from, order.to) < world.region_lord.size()
-	if not is_on_map or order.from == order.to or world.region_lord[order.from] != lord.id:
+	if not is_on_map or not world.are_neighbours(order.from, order.to) or world.region_lord[order.from] != lord.id:
 		return
 	var there : Array[Agent] = garrison(order.from, world).filter(func(agent : Agent) -> bool: return not marching.has(agent))
 	var chosen : Array[Agent] = _strongest_first(there, world.settings).slice(0, order.soldiers)
@@ -297,6 +303,9 @@ static func _settle(lord_of_soldier : Dictionary, world : World) -> void:
 				if world.lord_of(town) == lord and world.residents(town).size() > most_people:
 					lord.city = town.id
 					most_people = world.residents(town).size()
+		for town : int in lord.town_wages.keys():
+			if world.lord_of(world.towns[town]) != lord:
+				lord.town_wages.erase(town)
 	for agent in world.agents:
 		if agent.job == Jobs.SOLDIER:
 			var lord : Lord = lord_of_soldier[agent]

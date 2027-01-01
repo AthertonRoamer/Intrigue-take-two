@@ -186,7 +186,7 @@ layout_mode = 2
 script = ExtResource("6")
 size_flags_horizontal = 3
 size_flags_vertical = 4
-markup = "{Wage}"
+markup = "{Wage|Wage everywhere}"
 
 [node name="Wage" type="SpinBox" parent="Margin/Columns/Menu/Tabs/War/ArmyRow"]
 unique_name_in_owner = true
@@ -199,18 +199,26 @@ theme_override_font_sizes/normal_font_size = 13
 layout_mode = 2
 script = ExtResource("6")
 
-[node name="KeepScroll" type="ScrollContainer" parent="Margin/Columns/Menu/Tabs/War"]
+[node name="TownScroll" type="ScrollContainer" parent="Margin/Columns/Menu/Tabs/War"]
 unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(0, 110)
+custom_minimum_size = Vector2(0, 74)
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Keep" type="GridContainer" parent="Margin/Columns/Menu/Tabs/War/KeepScroll"]
-unique_name_in_owner = true
+[node name="Lists" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs/War/TownScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="Keep" type="GridContainer" parent="Margin/Columns/Menu/Tabs/War/TownScroll/Lists"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 columns = 2
+
+[node name="TownWages" type="GridContainer" parent="Margin/Columns/Menu/Tabs/War/TownScroll/Lists"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 4
 
 [node name="Army" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/War"]
 unique_name_in_owner = true
@@ -255,9 +263,15 @@ layout_mode = 2
 tooltip_text = "Each soldier left destroys a field, or somebody's equipment and stores. They come back afterwards"
 text = "Raid"
 
-[node name="Planned" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs/War"]
+[node name="PlannedScroll" type="ScrollContainer" parent="Margin/Columns/Menu/Tabs/War"]
 unique_name_in_owner = true
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Planned" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs/War/PlannedScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Laws" type="VBoxContainer" parent="Margin/Columns/Menu/Tabs"]
 unique_name_in_owner = true

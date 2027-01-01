@@ -52,10 +52,16 @@ func test_two_players_play_over_the_network() -> void:
 	ada.end_season(1, [Orders.set_tax(0.55)])
 	check(await _until(func() -> bool: return ada.get_node("MatchScreen/%Status").text == "Waiting for Bo"), "Ada sees who is late")
 	check_equal(_views[bo].season, 1, "season before Bo is done")
-	bo.end_season(1, [Orders.march(_views[bo].towns[5].region, 0, 6, false)])
+	var world : World = _matches[0].server.world
+	var home : int = world.towns[5].region
+	var next_door : int = range(world.region_lord.size()).filter(func(region : int) -> bool:
+		return world.are_neighbours(region, home) and world.towns.all(func(town : Town) -> bool: return town.region != region))[0]
+	check_equal(_views[ada].regions[next_door].soldiers, 0, "soldiers next to Bo's city")
+	bo.end_season(1, [Orders.march(home, next_door, 6, false)])
 	check(await _until(func() -> bool: return _views[ada].season == 2 and _views[bo].season == 2), "both see the next season")
 	check_equal(_views[bo].lords[0].tax_rate, 0.55, "Ada's tax, as Bo sees it")
-	check_equal(_views[ada].regions[0].lord, 1, "Bo took a region, as Ada sees it")
+	check_equal(_views[ada].regions[next_door].lord, 1, "whose region it is, as Ada sees it")
+	check(_views[ada].regions[next_door].soldiers > 0, "Ada doesn't see Bo's march")
 
 	ada.end_season(2, [])
 	_lobbies[0].member_left.emit(members[1])

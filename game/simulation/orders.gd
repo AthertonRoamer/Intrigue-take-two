@@ -11,6 +11,7 @@ const SET_TRADE : String = "set_trade"
 const SET_LOANS : String = "set_loans"
 const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
 const SET_ARMY : String = "set_army"
+const SET_WAGE : String = "set_wage"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
 const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, MARCH] #what makes no difference until the end of the season
@@ -54,10 +55,15 @@ static func set_equipment_price(job : int, price : float) -> Dictionary:
 	return {"type": SET_EQUIPMENT_PRICE, "job": job, "price": price}
 
 
-##Keeps up to this many soldiers from now on, and pays each of them this much every season, or as much as the coffers can pay to that many. Any more are
+##Keeps up to this many soldiers from now on, and pays each of them this much every season, wherever they come from, or as much as the coffers can pay to that many. Any more are
 ##sent home.
 static func set_army(soldiers : int, wage : float) -> Dictionary:
 	return {"type": SET_ARMY, "soldiers": soldiers, "wage": wage}
+
+
+##Pays soldiers who come from this town something else from now on, until the next set_army.
+static func set_wage(town : int, wage : float) -> Dictionary:
+	return {"type": SET_WAGE, "town": town, "wage": wage}
 
 
 ##Stops paying this many of the soldiers in a region, who go home. Others can take their place, unless the lord also wants fewer.
@@ -65,7 +71,7 @@ static func send_home(region : int, soldiers : int) -> Dictionary:
 	return {"type": SEND_HOME, "region": region, "soldiers": soldiers}
 
 
-##Sends soldiers from one region to another this season. If it isn't the lord's own, they take it, or raid it and come back.
+##Sends soldiers from one region to the one next to it this season. If it isn't the lord's own, they take it, or raid it and come back.
 static func march(from : int, to : int, soldiers : int, raids : bool) -> Dictionary:
 	return {"type": MARCH, "from": from, "to": to, "soldiers": soldiers, "raids": raids}
 
@@ -93,6 +99,8 @@ static func is_legal(order : Variant) -> bool:
 			return order.get("job") is int and order.job in Jobs.CIVIL and _is_number(order.get("price"), 0.0, HIGHEST_LIMIT)
 		SET_ARMY:
 			return _is_count(order.get("soldiers"), 0) and _is_number(order.get("wage"), 0.0, HIGHEST_LIMIT)
+		SET_WAGE:
+			return _is_count(order.get("town"), 0) and _is_number(order.get("wage"), 0.0, HIGHEST_LIMIT)
 		SEND_HOME:
 			return order.get("region") is int and _is_count(order.get("soldiers"), 1)
 		MARCH: #(whether there are such regions and soldiers is up to Armies)
@@ -122,6 +130,9 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 		SET_ARMY:
 			lord.soldiers_wanted = order.soldiers
 			lord.wage = order.wage
+			lord.town_wages = {}
+		SET_WAGE:
+			lord.town_wages[order.town] = order.wage
 		SEND_HOME:
 			lord.dismissals[order.region] = order.soldiers
 		MARCH:

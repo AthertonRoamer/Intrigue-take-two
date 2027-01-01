@@ -18,7 +18,8 @@ var loan_fund : float = 0.0 #the most coins to lend out in a season
 var equipment : Array[Array] = [[], [], [], []] #by job: the life left in each piece he owns, see Jobs.tool_life
 var equipment_price : Array[float] = [0.0, 0.0, 0.0, 0.0] #by job: what he asks for one as good as new, or 0 to keep them
 var soldiers_wanted : int = 0
-var wage : float = 0.0 #coins for each soldier every season, never more than the coffers can pay
+var wage : float = 0.0 #coins for each soldier every season, never more than the coffers can pay to all he wants
+var town_wages : Dictionary = {} #town -> what those who come from there get, where that is something else
 var marches : Array[March] = [] #ordered for this season
 var dismissals : Dictionary = {} #region -> soldiers there to send home this season
 var coffers : float = 0.0
@@ -38,7 +39,7 @@ var loans_given : int = 0
 var loans_defaulted : int = 0
 var deserters : int = 0
 var wages_paid : float = 0.0 #coins
-var wage_lost : float = 0.0 #how far the wage fell at its end, because the coffers got too empty for it
+var wage_lost : float = 0.0 #how far the highest wage fell at its end, because the coffers got too empty for it
 var imports : Array[float] = Goods.none() #by good: units foreign goods sold in his towns
 
 #since the game began, in coins
@@ -66,9 +67,18 @@ func start_season() -> void:
 	imports = Goods.none()
 
 
-##Coins his wages take every season, once he has all the soldiers he wants.
+##What he pays soldiers who come from a town.
+func wage_in(town : int) -> float:
+	return town_wages.get(town, wage)
+
+
+func top_wage() -> float:
+	return town_wages.values().reduce(func(most : float, each : float) -> float: return maxf(most, each), wage)
+
+
+##The most coins his wages can take in a season, once he has all the soldiers he wants.
 func wages_due() -> float:
-	return soldiers_wanted * wage
+	return soldiers_wanted * top_wage()
 
 
 ##An order to send soldiers from one region to another.

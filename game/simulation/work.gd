@@ -16,9 +16,26 @@ static func choose(world : World) -> void:
 			_take_best_job(agent, places, routes, world)
 
 
-##Everybody in the order they choose. When people have lost land, those without work come first, led by whoever would get the most out of it, and those
-##who lost it come last.
+##Everybody in the order they choose. Where a lord looks for soldiers and pays some towns more, the best paid come first, so they get the places.
 static func _in_order(world : World) -> Array[Agent]:
+	var order : Array[Agent] = _in_order_of_land(world)
+	if not world.lords.any(func(lord : Lord) -> bool: return not lord.town_wages.is_empty() and lord.soldiers < lord.soldiers_wanted):
+		return order
+	var by_wage : Dictionary = {} #wage -> people
+	for agent in order:
+		by_wage.get_or_add(Armies.wage_of(agent, world), []).append(agent)
+	var wages : Array = by_wage.keys()
+	wages.sort()
+	wages.reverse()
+	var sorted : Array[Agent] = []
+	for wage : float in wages:
+		sorted.append_array(by_wage[wage])
+	return sorted
+
+
+##When people have lost land, those without work come first, led by whoever would get the most out of it, and those
+##who lost it come last.
+static func _in_order_of_land(world : World) -> Array[Agent]:
 	if not world.agents.any(func(agent : Agent) -> bool: return agent.has_lost_land):
 		return world.agents
 	var seekers : Array[Agent] = []

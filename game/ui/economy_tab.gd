@@ -45,7 +45,7 @@ func show_view(view : Dictionary) -> void:
 	_loan_requests = view.loan_requests
 	_wanted_elsewhere = view.loans_wanted_elsewhere
 	_loans.tooltip_text = "People have to come to %s for a loan" % city.name
-	var free_coins : float = maxf(floorf(stats.coffers - _lord.soldiers_wanted * _lord.wage), 0.0) #(wages come first)
+	var free_coins : float = maxf(floorf(stats.coffers - _lord.soldiers_wanted * _lord.top_wage), 0.0) #(wages come first)
 	_loans.max_value = maxf(free_coins, 1.0) #(a slider needs some room)
 	_loans.editable = free_coins >= 1.0
 	_loans.value = minf(_lord.loan_fund, free_coins)
