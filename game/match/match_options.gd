@@ -8,7 +8,7 @@ const SECTION : String = "options"
 
 var map_editing : bool = true #whether the host can edit the map before the game starts
 var computer_lords : int = 1 #how many play along
-var three_lord_map : int = HomeLands.T_SHAPE #which map a game of three gets
+var three_lord_map : int = HomeLands.WEDGES #which map a game of three gets
 
 
 static func load_from(path : String = PATH) -> MatchOptions:
