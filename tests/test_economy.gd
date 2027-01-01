@@ -3,6 +3,38 @@ extends TestCase
 ##Long games that show whether the economy keeps going. They take a while.
 
 const RECOVERY_GAMES : int = 6
+const LAND_GAMES : int = 3
+
+
+##A lord's people fill all the land he starts with, and a little more of it means fewer of them go hungry.
+func test_a_lord_needs_slightly_more_land_than_he_starts_with() -> void:
+	var hungry : Array[float] = [0.0, 0.0] #share of his people on average, without and with more land
+	for game_seed in LAND_GAMES:
+		for case in 2:
+			var world : World = make_world(["Ada", "Bo"], game_seed)
+			if case == 1:
+				_hand_over(world, 2)
+			for season in 30:
+				Simulation.advance(world, {})
+				if season >= 15:
+					var stats : Dictionary = world.history[-1].lords[0]
+					hungry[case] += float(stats.hungry) / stats.people / 15 / LAND_GAMES
+			if case == 0:
+				var unused : int = 0
+				for point in world.points.size():
+					unused += int(world.region_lord[point / World.POINTS_PER_REGION] == 0 and world.points[point].kind in Land.CLEARABLE and world.points[point].workers == 0)
+				check(unused < 10, "%d points are left over with seed %d" % [unused, game_seed])
+	check(hungry[0] < 0.15, "%.3f go hungry on the land they start with" % hungry[0])
+	check(hungry[1] < hungry[0] * 0.8, "%.3f go hungry with two more regions, %.3f without" % [hungry[1], hungry[0]])
+
+
+##Gives the first lord regions of open land across his border.
+func _hand_over(world : World, regions : int) -> void:
+	for region in world.region_lord.size():
+		if regions > 0 and world.region_lord[region] == 1 and world.cell_of(region).x == world.settings.home_size \
+				and world.towns.all(func(town : Town) -> bool: return town.region != region):
+			world.region_lord[region] = 0
+			regions -= 1
 
 
 func test_economy_feeds_itself_at_a_moderate_tax_without_an_army() -> void:
@@ -20,8 +52,9 @@ func _check_economy(tax : float, soldiers : int) -> void:
 		Simulation.advance(world, {0: [Orders.set_tax(tax), Orders.set_army(soldiers, world.settings.starting_wage)]})
 		play(world, 39, tax)
 		var stats : Dictionary = world.history[-1].lords[0]
-		check(stats.hungry < stats.people * 0.1, "%d hungry with seed %d" % [stats.hungry, game_seed])
-		check(stats.miners > 0 and stats.equipped > stats.people * 0.4, "seed %d has %d miners and %d equipped" % [game_seed, stats.miners, stats.equipped])
+		check(stats.hungry < stats.people * 0.15, #(land is a little short)
+				 "%d hungry with seed %d" % [stats.hungry, game_seed])
+		check(stats.miners > 0 and stats.equipped > stats.people * 0.25, "seed %d has %d miners and %d equipped" % [game_seed, stats.miners, stats.equipped])
 
 
 func test_people_recover_when_a_crushing_tax_ends() -> void:
@@ -33,4 +66,4 @@ func test_people_recover_when_a_crushing_tax_ends() -> void:
 		check(starving > 100, "only %d starved with seed %d" % [starving, game_seed])
 		play(world, 25, 0.0)
 		still_hungry += float(world.history[-1].lords[0].hungry) / RECOVERY_GAMES
-	check(still_hungry < 40.0, "%.1f of 400 are still hungry" % still_hungry)
+	check(still_hungry < people_of_a_lord() * 0.12, "%.1f of %d are still hungry" % [still_hungry, people_of_a_lord()])

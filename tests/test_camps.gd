@@ -46,6 +46,7 @@ func test_soldiers_shop_in_the_town_they_guard() -> void:
 
 func test_merchants_feed_a_camp() -> void:
 	var world : World = make_world(["Ada"])
+	world.settings.desertion = 0.0 #so the camp is still there when the first merchant comes
 	play(world, 4, 0.05)
 	_camp(world, 8, _open_land(world))
 	check_equal(world.markets.size(), world.towns.size() + 1, "markets")

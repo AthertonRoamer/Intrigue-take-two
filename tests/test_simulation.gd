@@ -85,7 +85,7 @@ func test_rich_land_gives_more_and_is_taken_first() -> void:
 			painted[land[point]] = point
 	WorldGenerator.settle(world, land)
 	for kind : int in painted:
-		check_equal(world.points[painted[kind]].workers, world.settings.workers_per_point, "workers on a %s" % Land.NAMES[kind])
+		check_equal(world.points[painted[kind]].workers, Jobs.most_workers(Jobs.FARMER if kind == Land.RICH_FIELD else Jobs.MINER, world.settings), "workers on a %s" % Land.NAMES[kind])
 		var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.workplace == painted[kind])[0]
 		var rich : float = Work.output(agent, world)
 		world.points[painted[kind]].kind = Jobs.LAND[agent.job][1]
@@ -240,9 +240,9 @@ func test_history_and_reports_cover_every_lord() -> void:
 
 
 func test_merchant_without_a_trip_goes_back_to_the_land() -> void:
-	var world : World = make_world(["Ada"])
-	world.settings.reconsider_chance = 0.0
 	for job in [Jobs.FARMER, Jobs.MINER]:
+		var world : World = make_world(["Ada"]) #(a new one each time, because all land is taken soon)
+		world.settings.reconsider_chance = 0.0
 		for town in world.towns: #the same everywhere, so there is nothing to haul
 			town.price[Jobs.GOOD[job]] = 20.0
 			town.price[Jobs.GOOD[1 - job]] = 1.0

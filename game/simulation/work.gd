@@ -158,7 +158,7 @@ static func _is_digging(agent : Agent, world : World) -> bool:
 static func _iron_price_ahead(agent : Agent, world : World) -> float:
 	var town : Town = world.towns[agent.town]
 	var lord : Lord = world.lord_of(town)
-	var miners : int = maxi(lord.miners, world.settings.workers_per_point)
+	var miners : int = maxi(lord.miners, world.settings.mine_workers)
 	return town.usual_price[Goods.IRON] * miners / (miners + lord.diggers + int(not _is_digging(agent, world)))
 
 
@@ -279,7 +279,7 @@ static func _seasons_until_made(point : int, agent : Agent, job : int, world : W
 		return 0
 	var into : int = Jobs.LAND[job].back()
 	var is_under_way : bool = land.becoming == into and land.cleared > 0.0
-	var crew : int = land.workers + int(agent.workplace != point) if is_under_way else world.settings.workers_per_point
+	var crew : int = land.workers + int(agent.workplace != point) if is_under_way else Jobs.most_workers(job, world.settings)
 	return ceili((Land.effort(land.kind, into, world.settings) - (land.cleared if is_under_way else 0.0)) / crew)
 
 

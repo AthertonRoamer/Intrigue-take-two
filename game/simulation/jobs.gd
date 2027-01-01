@@ -22,6 +22,11 @@ static func base_yield(job : int, settings : GameSettings) -> float:
 	return settings.smith_yield
 
 
+##How many can work at the same location point.
+static func most_workers(job : int, settings : GameSettings) -> int:
+	return settings.mine_workers if job == MINER else settings.field_workers
+
+
 ##How long new equipment lasts: seasons of work, for a merchant's cart regions crossed, and for war gear seasons as a soldier.
 static func tool_life(job : int, settings : GameSettings) -> int:
 	match job:

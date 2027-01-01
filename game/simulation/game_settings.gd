@@ -5,8 +5,8 @@ extends Resource
 
 @export_group("Map")
 @export var home_size : int = 5 #each lord's home land is a square of this many regions a side
-@export var city_people : int = 400
-@export var village_people : int = 100
+@export var city_people : int = 500
+@export var village_people : int = 125
 @export var city_points : int = 4 #location points the buildings of a city cover
 @export var village_points : int = 1
 @export var city_mines : Vector2i = Vector2i(9, 12) #fewest and most mine points in the city's region
@@ -14,11 +14,12 @@ extends Resource
 @export var forest_share : float = 0.1 #the rest of the open country is pasture: people make the fields
 
 @export_group("Land")
-@export var workers_per_point : int = 5
-@export var reach : int = 1 #how many regions from their town people go to work
-@export var pasture_effort : float = 5.0 #seasons of one person's work to turn a point into field
-@export var forest_effort : float = 20.0
-@export var mine_effort : float = 2.0 #digging a mine there takes this many times the work
+@export var field_workers : int = 2 #how many people can work a point of field, or turn a point into one
+@export var mine_workers : int = 5 #the same for mines
+@export var reach : int = 2 #how many regions from their town people go to work
+@export var pasture_effort : float = 2.0 #seasons of one person's work to turn a point into field
+@export var forest_effort : float = 8.0
+@export var mine_effort : float = 5.0 #digging a mine there takes this many times the work
 @export var fallow_seasons : int = 2 #seasons a field or mine nobody works on takes to turn back into pasture
 
 @export_group("People")

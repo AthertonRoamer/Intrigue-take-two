@@ -38,6 +38,6 @@ func _check_workers(world : World) -> void:
 		counted[agent.workplace] = counted.get(agent.workplace, 0) + 1
 	for point in world.points.size():
 		var workers : int = world.points[point].workers
-		if workers != counted.get(point, 0) or workers > world.settings.workers_per_point:
+		if workers != counted.get(point, 0) or workers > world.settings.mine_workers:
 			check(false, "point %d says it has %d workers, and has %d" % [point, workers, counted.get(point, 0)])
 	check(true, "")

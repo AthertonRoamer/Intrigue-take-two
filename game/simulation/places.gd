@@ -40,7 +40,7 @@ func update(point : int) -> void:
 
 
 func _use_of(land : Land, job : int) -> int:
-	if land.workers >= _world.settings.workers_per_point:
+	if land.workers >= Jobs.most_workers(job, _world.settings):
 		return USELESS
 	var best_kind : int = Jobs.LAND[job].find(land.kind)
 	if best_kind >= 0:

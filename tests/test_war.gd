@@ -80,6 +80,7 @@ func test_a_wage_is_never_more_than_the_coffers_can_pay() -> void:
 
 func test_a_lord_chooses_where_he_stops_paying() -> void:
 	var world : World = make_world(["Ada"])
+	world.settings.reconsider_chance = 0.0 #so nobody leaves for another job
 	var village : int = world.towns[2].region
 	var strongest : Agent = Armies._strongest_first(Armies.garrison(village, world), world.settings)[0]
 	Simulation.advance(world, {ADA: [Orders.set_army(26, 8.0), Orders.send_home(village, 4), Orders.send_home(999, 3)]})
