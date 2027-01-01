@@ -101,7 +101,7 @@ extends Resource
 @export var herd_size : int = 6 #horses in each, at first and at most
 @export var herd_growth : float = 0.25 #chance that one with a pair gets a foal in a season
 @export var starting_horse_price : float = 40.0
-@export var horse_meal : float = 0.5 #grain a horse eats a season
+@export var horse_meal : float = 1.0 #grain a horse eats a season
 @export var horse_seasons : float = 16.0 #how long one lives, on average
 @export var horse_hunger : float = 0.25 #chance that one without any food dies in a season
 @export var paddock_horses : int = 4 #that a horse pasture has room for
