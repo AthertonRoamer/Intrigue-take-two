@@ -115,11 +115,11 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Property tax", "Property tax income", "Lost their land", "Investments", "Apprentices", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Mid quality fields", "High quality fields", "Mines", "High quality mines", "Geared", "Mounted", "Strength", "Wages"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Property tax", "Property tax income", "Lost their land", "Investments", "Apprentices", "Researchers", "Tariffs", "Trade"] + (["Loans"] + GameSettings.new().loan_jobs.map(func(job : int) -> String: return Jobs.TOOLS[job].capitalize() + "s") if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Mid quality fields", "High quality fields", "Mines", "High quality mines", "Geared", "Mounted", "Strength", "Wages"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
-	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, _percent(stats.land_tax), stats.land_tax_income, stats.land_lost, stats.invested, stats.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0), stats.tariff_income, stats.trade_income] + ([stats.loan_income] + GameSettings.new().loan_jobs.map(func(job : int) -> int: return stats.equipment[job]) if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
+	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, _percent(stats.land_tax), stats.land_tax_income, stats.land_lost, stats.invested, stats.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0), stats.researched.reduce(func(sum : int, teachers : int) -> int: return sum + teachers, 0), stats.tariff_income, stats.trade_income] + ([stats.loan_income] + GameSettings.new().loan_jobs.map(func(job : int) -> int: return stats.equipment[job]) if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
 			+ [stats.regions, stats.fields, stats.mid_fields, stats.rich_fields, stats.mines, stats.rich_mines, stats.geared, stats.mounted, stats.strength, stats.wages] + _people_cells(stats)
 
 
@@ -182,11 +182,11 @@ func _meal_cells(towns : Array) -> Array:
 
 
 func _people_columns() -> Array:
-	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Builders", "Breeders", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron", "Horses"]
+	return ["People", "Farmers", "Miners", "Merchants", "Smiths", "Builders", "Breeders", "Teachers", "Soldiers", "Equipped", "Hungry", "Sentiment", "Wealth", "Grain", "Iron", "Horses"]
 
 
 func _people_cells(stats : Dictionary) -> Array:
-	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.builders, stats.breeders, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
+	return [stats.people, stats.farmers, stats.miners, stats.merchants, stats.smiths, stats.builders, stats.breeders, stats.teachers, stats.soldiers, stats.equipped, stats.hungry, _percent(stats.sentiment), stats.wealth,
 			stats.grain, stats.iron, stats.horses]
 
 
@@ -351,6 +351,10 @@ func _workplace(agent : Dictionary) -> String:
 		return "smithy"
 	if agent.job == Jobs.BUILDER:
 		return "building" if agent.is_hired else "nothing"
+	if agent.job == Jobs.TEACHER:
+		if not agent.is_hired:
+			return "nobody wants %s" % Teachers.SUBJECTS[agent.teaches]
+		return "research in %s" % Teachers.SUBJECTS[agent.teaches] if agent.taught_in == Agent.NOWHERE else "%s lessons in %s" % [Teachers.SUBJECTS[agent.teaches], _view.towns[agent.taught_in].name]
 	if agent.job == Jobs.MERCHANT:
 		var here : String = _view.markets[agent.place].name
 		return here if agent.destination == agent.place else "%s to %s" % [here, _view.markets[agent.destination].name]

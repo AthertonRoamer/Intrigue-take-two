@@ -65,7 +65,7 @@ static func _settle_lord(lord_name : String, homes : HomeLands, world : World) -
 	lord.last_tax_rate = lord.tax_rate
 	lord.soldiers_wanted = settings.city_soldiers + homes.villages[lord.id].size() * settings.village_soldiers
 	lord.wage = settings.starting_wage
-	lord.builder_limit = settings.starting_builder_limit
+	lord.hire_limit = settings.starting_hire_limit
 	lord.coffers = settings.starting_pay_seasons * lord.wages_due()
 	world.lords.append(lord)
 	for cell : Vector2i in homes.regions[lord.id]:
@@ -135,6 +135,7 @@ static func _populate(town : Town, world : World) -> void:
 	Smiths.count(town, world)
 	town.usual_price = town.price.duplicate()
 	town.builder_fee = settings.builder_fee
+	town.lesson_fee.fill(settings.lesson_fee)
 	for job in Jobs.CIVIL:
 		if Work.is_sold_ready(job): #as many as wear out in a season
 			town.usual_traded[Jobs.TOOL_GOOD[job]] = float(world.residents(town).filter(func(agent : Agent) -> bool: return agent.job == job).size()) / settings.tool_seasons

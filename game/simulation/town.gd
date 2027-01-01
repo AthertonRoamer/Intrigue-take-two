@@ -27,7 +27,8 @@ var builders_wanted : float = 0.0 #seasons of work for them that somebody can pa
 var wild_horses : int = 0 #that its people could catch
 var has_free_land : bool = false #whether a farmer with a horse would find a second place to work
 var fed_to_horses : float = 0.0 #the part of the grain consumed last season that horses ate
-var best_skill : Array[float] = [0.0, 0.0, 0.0, 0.0] #by civil job: of those living there, where the lord pays for lessons in it
+var lesson_fee : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by trade: coins for a seat in a class, see Teachers
+var lessons_wanted : Array = [[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0]] #by trade: coins there are for them, for each of Teachers.LEVELS
 var smith_output : float = 0.0 #what they could make this season
 var eaten_away : float = 0.0 #the part of the grain consumed last season that its people ate elsewhere
 

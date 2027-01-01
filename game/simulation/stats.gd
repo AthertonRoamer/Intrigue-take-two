@@ -34,6 +34,8 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.improved_by_people = lord.improved_by_people.duplicate()
 	stats.improved = lord.improved.duplicate()
 	stats.taught = lord.taught.duplicate()
+	stats.researched = lord.researched.duplicate()
+	stats.best_skill = Teachers.TRADES.map(func(trade : int) -> float: return people.reduce(func(best : float, agent : Agent) -> float: return maxf(best, agent.skill[trade]), 0.0))
 	stats.tariff_income = lord.tariff_income
 	stats.trade_income = lord.trade_income
 	stats.loan_income = lord.loan_income
@@ -86,6 +88,6 @@ static func _of_people(people : Array[Agent]) -> Dictionary:
 		grain += agent.stock[Goods.GRAIN]
 		iron += agent.stock[Goods.IRON]
 		horses += agent.stock[Goods.HORSE] + float(agent.is_mounted)
-	return {"people": people.size(), "farmers": jobs[Jobs.FARMER], "miners": jobs[Jobs.MINER], "merchants": jobs[Jobs.MERCHANT], "smiths": jobs[Jobs.SMITH], "builders": jobs[Jobs.BUILDER], "breeders": jobs[Jobs.BREEDER], "horses": horses,
+	return {"people": people.size(), "farmers": jobs[Jobs.FARMER], "miners": jobs[Jobs.MINER], "merchants": jobs[Jobs.MERCHANT], "smiths": jobs[Jobs.SMITH], "builders": jobs[Jobs.BUILDER], "breeders": jobs[Jobs.BREEDER], "teachers": jobs[Jobs.TEACHER], "horses": horses,
 			"soldiers": jobs[Jobs.SOLDIER], "equipped": equipped, "hungry": hungry, "sentiment": sentiment / maxi(people.size(), 1), "wealth": wealth,
 			"grain": grain, "iron": iron}

@@ -79,13 +79,13 @@ static func prospects(agent : Agent, world : World) -> float:
 static func _prospects_with(agent : Agent, boost : float, shares : Array[float], wares : Wares, world : World) -> float:
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
-	var skill : float = Investments.expected_skill(agent, Jobs.SMITH, world)
+	var skill : float = Teachers.expected_skill(agent, Jobs.SMITH, world)
 	var money : float = _iron_money(agent, town, settings) + agent.stock[Goods.IRON] * town.usual_price[Goods.IRON]
 	var earned : float = 0.0
 	var turnovers : float = _turnovers(settings)
 	for season in settings.planning_seasons:
 		earned += _earnings(Work.bare_output(Jobs.SMITH, skill, settings) * boost, shares, (money + earned) * turnovers, wares)
-		skill += (1.0 - skill) * settings.skill_gain
+		skill = Work.practised(skill, settings)
 	return earned
 
 

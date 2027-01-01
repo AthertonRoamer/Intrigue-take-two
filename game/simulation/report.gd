@@ -22,7 +22,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 		lines.append("%d coins of tariffs came in." % roundi(now.tariff_income))
 	if now.wages > 0.0:
 		lines.append("You paid %d coins of wages." % roundi(now.wages))
-	_write_investments(now, lord, lines)
+	_write_investments(was, now, lord, lines)
 	if lord.wage_lost > 0.0:
 		lines.append("Your coffers can't pay %d soldiers a wage of %s any more. It fell to %s." % [lord.soldiers_wanted, lord.top_wage() + lord.wage_lost, lord.top_wage()])
 	if now.soldiers != was.soldiers:
@@ -67,7 +67,7 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	return lines
 
 
-static func _write_investments(now : Dictionary, lord : Lord, lines : Array[String]) -> void:
+static func _write_investments(was : Dictionary, now : Dictionary, lord : Lord, lines : Array[String]) -> void:
 	var made : Array[String] = []
 	if now.roads_built > 0:
 		made.append("built %s" % _count(now.roads_built, "road"))
@@ -77,12 +77,22 @@ static func _write_investments(now : Dictionary, lord : Lord, lines : Array[Stri
 	var taught : int = now.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0)
 	if taught > 0:
 		made.append("had %s taught" % _count(taught, "apprentice"))
+	var researched : int = now.researched.reduce(func(sum : int, teachers : int) -> int: return sum + teachers, 0)
+	if researched > 0:
+		made.append("paid %s for research" % _count(researched, "teacher"))
 	if made.is_empty() and now.invested >= 0.5:
 		made.append("kept builders at work on what isn't finished yet")
 	if not made.is_empty():
 		lines.append("You invested %d coins: you %s." % [roundi(now.invested), " and ".join(made)])
 	if lord.builders_missing > 0:
-		lines.append("You needed %s more, but none were left for the %s coins you offer." % [_count(lord.builders_missing, "builder"), String.num(lord.builder_limit, 1)])
+		lines.append("You needed %s more, but none were left for the %s coins you offer." % [_count(lord.builders_missing, "builder"), String.num(lord.hire_limit, 1)])
+	if lord.lessons_missing > 0:
+		lines.append("No teacher came for %s you want taught." % _people(lord.lessons_missing))
+	if lord.teachers_missing > 0:
+		lines.append("You could have paid %s more for research, but none came." % _count(lord.teachers_missing, "teacher"))
+	for trade in Teachers.TRADES:
+		if now.best_skill[trade] > maxf(was.best_skill[trade], 1.0) + 0.005:
+			lines.append("Your best at %s is now at %d%%, up from %d%%." % [Teachers.SUBJECTS[trade], roundi(now.best_skill[trade] * 100.0), roundi(was.best_skill[trade] * 100.0)])
 	if lord.building_unpaid:
 		lines.append("Your coffers couldn't pay for all you want built.")
 	for job in Builders.JOBS:

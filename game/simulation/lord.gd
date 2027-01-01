@@ -18,14 +18,16 @@ var loan_fund : float = 0.0 #the most coins to lend out in a season
 var equipment : Array[Array] = [[], [], [], []] #by job: the life left in each piece he owns, see Jobs.tool_life
 var equipment_price : Array[float] = [0.0, 0.0, 0.0, 0.0] #by job: what he asks for one as good as new, or 0 to keep them
 var improvements : Array[int] = [0, 0] #by job that needs land: squares to have made better every season
-var apprenticeships : Array[int] = [0, 0, 0, 0] #by civil job: people to have taught every season
-var open_apprenticeships : Array[int] = [0, 0, 0, 0] #those nobody has taken yet, while everybody chooses their work
+var research : Array[int] = [0, 0, 0, 0, 0] #by trade: teachers to pay for it every season
+var apprenticeships : Array[int] = [0, 0, 0, 0, 0] #by trade: people to have taught every season
+var best_teacher : Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0] #by trade: the skill of the best who would teach his people, where he pays for it
+var open_apprenticeships : Array[int] = [0, 0, 0, 0, 0] #those nobody has taken yet, while everybody chooses their work
 var wild_horses : int = 0 #in his land for new breeders to catch, while everybody chooses their work
 var soldiers_wanted : int = 0
 var wage : float = 0.0 #coins for each soldier every season, never more than the coffers can pay to all he wants
 var town_wages : Dictionary = {} #town -> what those who come from there get, where that is something else
 var marches : Array[March] = [] #ordered for this season
-var builder_limit : float #the most he pays a builder for a season
+var hire_limit : float #the most he pays a builder or teacher for a season
 var road_plans : Array[Vector2i] = [] #those to build: region and way, see Roads
 var protection : Dictionary = {} #location point -> whether it is to be protected, ordered for this season
 var dismissals : Dictionary = {} #region -> soldiers there to send home this season
@@ -45,9 +47,12 @@ var loans_asked : int = 0 #people who wanted one
 var loans_given : int = 0
 var loans_defaulted : int = 0
 var deserters : int = 0
-var invested : float = 0.0 #coins for roads, better land and lessons
+var invested : float = 0.0 #coins for roads, better land, lessons and research
 var improved : Array[int] = [0, 0] #by job: squares
-var taught : Array[int] = [0, 0, 0, 0] #by job: people
+var taught : Array[int] = [0, 0, 0, 0, 0] #by trade: people
+var researched : Array[int] = [0, 0, 0, 0, 0] #by trade: teachers
+var lessons_missing : int = 0 #people he would have paid for who found no teacher
+var teachers_missing : int = 0 #the same for research
 var roads_built : int = 0
 var improved_by_people : Array[int] = [0, 0] #by job: squares they paid for themselves
 var builders_missing : int = 0 #there were none left at what he offers
@@ -81,7 +86,10 @@ func start_season() -> void:
 	horses_died = 0.0
 	invested = 0.0
 	improved = [0, 0]
-	taught = [0, 0, 0, 0]
+	taught = [0, 0, 0, 0, 0]
+	researched = [0, 0, 0, 0, 0]
+	lessons_missing = 0
+	teachers_missing = 0
 	marches = []
 	roads_built = 0
 	builders_missing = 0
@@ -90,6 +98,11 @@ func start_season() -> void:
 	dismissals = {}
 	loans_defaulted = 0
 	imports = Goods.none()
+
+
+func invest(coins : float) -> void:
+	coffers -= coins
+	invested += coins
 
 
 ##What he pays soldiers who come from a town.

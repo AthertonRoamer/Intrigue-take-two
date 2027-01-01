@@ -90,12 +90,16 @@ extends Resource
 @export var field_builders : int = 4 #the same to make a field better: first mid quality, then high quality
 @export var mine_builders : int = 10
 @export var builder_fee : float = 15.0 #coins a builder asks for a season at first
-@export var starting_builder_limit : float = 20.0 #the most a lord pays one until he changes it
+@export var starting_hire_limit : float = 20.0 #the most a lord pays one, or a teacher, until he changes it
 @export var road_march : int = 3 #the most regions soldiers get along roads in a season
 @export var road_wear : float = 0.1 #how much a region with a road wears a cart, compared to one without
-@export var lesson_cost : float = 10.0 #coins for whoever teaches an apprentice for a season
-@export var lesson_gain : float = 0.5 #how much of the way to their teacher's skill an apprentice gets in a season
-@export var smallest_lesson : float = 0.1 #how much more skill a teacher needs to have
+@export var lesson_fee : float = 4.0 #coins for a seat in a class when the game starts
+@export var class_size : int = 5 #how many a teacher teaches in a season
+@export var teacher_skill : float = 0.9 #what somebody needs to teach a trade
+@export var lesson_gain : float = 0.5 #how much of the way to their teacher's skill somebody gets in a season
+@export var smallest_lesson : float = 0.1 #how much more skill their teacher needs to have
+@export var research_gain : float = 0.04 #skill a teacher gets from a season of research, up to mastery
+@export var research_difficulty : float = 4.0 #beyond it that is divided by their skill to this power
 
 @export_group("Horses")
 @export var herds : int = 4 #wild ones in the land each lord starts with

@@ -16,7 +16,7 @@ func _make_world_with_builders(count : int, town : int = 0) -> World:
 		if agent.job == Jobs.BUILDER:
 			Work.change_job(agent, Jobs.FARMER, Agent.NOWHERE, world)
 	world.lords[ADA].coffers = 5000.0
-	world.lords[ADA].builder_limit = 30.0
+	world.lords[ADA].hire_limit = 30.0
 	for each in world.towns:
 		each.builder_fee = 15.0
 		each.price[Goods.GRAIN] = 5.0
@@ -174,7 +174,7 @@ func test_the_highest_bid_gets_the_builders_and_all_pay_the_same() -> void:
 		var world : World = _make_world_with_builders(10)
 		var bo : Lord = world.lords[BO]
 		bo.coffers = 5000.0
-		bo.builder_limit = 20.0 if ada_pays_more else 50.0
+		bo.hire_limit = 20.0 if ada_pays_more else 50.0
 		Orders.apply(Orders.build_road(world.towns[0].region, Roads.UP_DOWN), world.lords[ADA])
 		Orders.apply(Orders.build_road(world.region_lord.find(BO), Roads.UP_DOWN), bo)
 		Builders.work(world)
@@ -183,7 +183,7 @@ func test_the_highest_bid_gets_the_builders_and_all_pay_the_same() -> void:
 		check(winner.invested > 0.0 and loser.invested == 0.0, "the winner paid %.1f, the other %.1f" % [winner.invested, loser.invested])
 		check(loser.builders_missing > 0, "the other misses nobody")
 		var fee : float = world.towns[0].builder_fee
-		check(fee <= winner.builder_limit and fee >= 15.0, "the fee is %.1f" % fee)
+		check(fee <= winner.hire_limit and fee >= 15.0, "the fee is %.1f" % fee)
 		if not ada_pays_more:
 			check(fee >= 30.0, "Ada offered 30 coins nearby, and the fee is %.1f" % fee)
 		check_near(winner.invested, fee * 10.0, "all pay the same")

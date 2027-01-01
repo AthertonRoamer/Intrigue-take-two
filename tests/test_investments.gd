@@ -1,6 +1,6 @@
 extends TestCase
 
-##What a lord pays for so his people earn more: which land is made better, see also Builders, and lessons.
+##What a lord pays for so his people earn more: which land is made better, see also Builders, and the tab for it. See also Teachers.
 
 
 func _make_played_world(lord_names : Array[String] = ["Ada"]) -> World:
@@ -19,61 +19,6 @@ func test_only_worked_land_of_his_own_is_improved_near_the_city_first() -> void:
 	check_equal(world.points[found[0]].workers, world.settings.field_workers, "workers on the first")
 	var city : Vector2i = world.cell_of(world.towns[0].region)
 	check(city.distance_to(world.cell_of(found[0] / World.POINTS_PER_REGION)) < city.distance_to(world.cell_of(found[-1] / World.POINTS_PER_REGION)), "the last is as near as the first")
-
-
-func test_lessons_pay_the_teacher_and_bring_the_apprentice_closer() -> void:
-	var world : World = _make_played_world()
-	var lord : Lord = world.lords[0]
-	var lessons : Array = Investments.lessons(lord, Jobs.FARMER, world)
-	check(lessons.size() > 3, "only %d lessons" % lessons.size())
-	var people : Dictionary = {} #as a set
-	for lesson in lessons:
-		check_equal(lesson.teacher.town, lesson.apprentice.town, "town")
-		check(lesson.teacher.skill[Jobs.FARMER] - lesson.apprentice.skill[Jobs.FARMER] >= world.settings.smallest_lesson, "the teacher hardly knows more")
-		people[lesson.teacher] = true
-		people[lesson.apprentice] = true
-	check_equal(people.size(), lessons.size() * 2, "everybody is in one lesson")
-	var first : Variant = lessons[0]
-	var skill : float = first.apprentice.skill[Jobs.FARMER]
-	var of_teacher : float = first.teacher.skill[Jobs.FARMER]
-	var coins : float = first.teacher.coins
-	var all_coins : float = total_coins(world)
-	lord.apprenticeships[Jobs.FARMER] = 2
-	Investments.pay(world)
-	check_near(first.apprentice.skill[Jobs.FARMER], lerpf(skill, of_teacher, world.settings.lesson_gain), "skill")
-	check_near(first.teacher.coins - coins, world.settings.lesson_cost, "fee")
-	check_equal(lord.taught[Jobs.FARMER], 2, "people taught")
-	check_near(total_coins(world), all_coins, "all coins", 0.01)
-
-
-func test_the_next_wages_are_kept_back() -> void:
-	var world : World = _make_played_world()
-	var lord : Lord = world.lords[0]
-	lord.coffers = lord.wages_due() + world.settings.lesson_cost * 2.5
-	lord.apprenticeships[Jobs.FARMER] = 1000
-	Investments.pay(world)
-	check_equal(lord.taught[Jobs.FARMER], 2, "people taught")
-	check(lord.coffers >= lord.wages_due(), "%.1f coins are left" % lord.coffers)
-	lord.coffers = 0.0
-	Investments.pay(world)
-	check_equal(lord.coffers, 0.0, "empty coffers")
-
-
-func test_people_count_on_open_apprenticeships() -> void:
-	var world : World = _make_played_world()
-	var farmer : Agent = world.residents(world.towns[0]).filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0]
-	farmer.skill[Jobs.MINER] = 0.0
-	var miner : Agent = world.residents(world.towns[0]).filter(func(agent : Agent) -> bool: return agent != farmer)[0]
-	Work.change_job(miner, Jobs.MINER, Agent.NOWHERE, world)
-	miner.skill[Jobs.MINER] = 1.0
-	var routes : Routes = Routes.new(world, true)
-	var mine : int = world.points.find_custom(func(land : Land) -> bool: return land.kind == Land.MINE)
-	var without : float = Work.prospects(farmer, Jobs.MINER, mine, routes, world)
-	world.lords[0].apprenticeships[Jobs.MINER] = 1
-	Investments.count_places(world)
-	check(Work.prospects(farmer, Jobs.MINER, mine, routes, world) > without, "mining looks no better")
-	world.lords[0].open_apprenticeships[Jobs.MINER] = 0
-	check_near(Work.prospects(farmer, Jobs.MINER, mine, routes, world), without, "prospects once the places are taken")
 
 
 func test_better_land_feeds_more_people() -> void:
@@ -100,13 +45,14 @@ func test_investments_are_set_in_their_tab_and_reported() -> void:
 	check_equal(tab.planned_orders(), [], "nothing changed yet")
 	tab._squares[Jobs.FARMER].value = 3
 	tab._people[Jobs.MINER].value = 2
+	tab._researchers[Jobs.MINER].value = 1
 	tab._limit.value = 60.0
-	check_equal(tab.planned_orders(), [Orders.set_builder_limit(60.0), Orders.set_improvements(Jobs.FARMER, 3), Orders.set_apprenticeships(Jobs.MINER, 2)], "orders")
-	check(screen.get_node("%InvestmentsLabel").get_parsed_text().contains("This takes 12 builders, and at most 740 coins."), screen.get_node("%InvestmentsLabel").get_parsed_text())
+	check_equal(tab.planned_orders(), [Orders.set_hire_limit(60.0), Orders.set_improvements(Jobs.FARMER, 3), Orders.set_apprenticeships(Jobs.MINER, 2), Orders.set_research(Jobs.MINER, 1)], "orders")
+	check(screen.get_node("%InvestmentsLabel").get_parsed_text().contains("This takes 12 builders and 2 teachers, and at most 804 coins."), screen.get_node("%InvestmentsLabel").get_parsed_text())
 	var heard : String = ""
 	for season in 5:
 		Simulation.advance(world, {0: tab.planned_orders()})
 		heard += "\n".join(world.reports[0])
-	for words : String in ["coins: you made 3 fields better and had 2 apprentices taught."]:
+	for words : String in ["coins: you made 3 fields better"]:
 		check(heard.contains(words), "nothing like '%s' in: %s" % [words, heard])
 	screen.current_match.free()

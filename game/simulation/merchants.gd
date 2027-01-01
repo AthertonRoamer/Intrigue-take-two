@@ -32,14 +32,14 @@ static func load_size(skill : float, settings : GameSettings) -> float:
 
 ##Coins the job should bring in over the coming seasons.
 static func prospects(agent : Agent, routes : Routes, world : World) -> float:
-	var skill : float = Investments.expected_skill(agent, Jobs.MERCHANT, world)
+	var skill : float = Teachers.expected_skill(agent, Jobs.MERCHANT, world)
 	var earned : float = 0.0
 	var coins : float = _cargo_money(agent, world)
 	for season in world.settings.planning_seasons:
 		if coins + earned <= 0.0:
 			break #(no cargo without coins)
 		earned += maxf(routes.season_profit(world.towns[agent.town], load_size(skill, world.settings) * carts(agent, world.settings), coins + earned, agent.job == Jobs.MERCHANT), 0.0)
-		skill += (1.0 - skill) * world.settings.skill_gain
+		skill = Work.practised(skill, world.settings)
 	return earned
 
 

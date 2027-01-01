@@ -175,7 +175,7 @@ static func _sites(world : World) -> Array[Site]:
 					taken[point] = true
 		for site in own:
 			site.lord = lord
-			site.worth = lord.builder_limit
+			site.worth = lord.hire_limit
 		sites.append_array(own)
 	return sites + _sites_of_people(taken, world)
 
@@ -249,7 +249,7 @@ static func _pay(hire : Hire, coins : float, world : World) -> void:
 	var site : Site = hire.site
 	coins = minf(coins, site.lord.coffers if site.lord != null else _purse(site))
 	if site.lord != null:
-		Investments.spend(coins, site.lord)
+		site.lord.invest(coins)
 	else:
 		var left : float = maxf(1.0 - coins / maxf(_purse(site), Market.DUST), 0.0)
 		for i in site.payers.size():

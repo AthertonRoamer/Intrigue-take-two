@@ -114,7 +114,7 @@ static func prospects(agent : Agent, seasons_until_ready : int, land_tax : float
 			var room : float = maxf(settings.paddock_horses - horses, 0.0)
 			horses += minf(foals, room)
 			earned += maxf(foals - room, 0.0) * price
-			skill += (1.0 - skill) * settings.skill_gain
+			skill = Work.practised(skill, settings)
 	return earned + horses * price
 
 

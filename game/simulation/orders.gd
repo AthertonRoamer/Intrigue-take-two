@@ -11,9 +11,10 @@ const SET_TRADE : String = "set_trade"
 const MOST_POINTS : int = 10000 #in one order
 const MOST_ROADS : int = 1000 #one lord can have planned
 const BUILD_ROAD : String = "build_road"
-const SET_BUILDER_LIMIT : String = "set_builder_limit"
+const SET_HIRE_LIMIT : String = "set_hire_limit"
 const PROTECT : String = "protect"
 const SET_IMPROVEMENTS : String = "set_improvements"
+const SET_RESEARCH : String = "set_research"
 const SET_APPRENTICESHIPS : String = "set_apprenticeships"
 const SET_LOANS : String = "set_loans"
 const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
@@ -21,7 +22,7 @@ const SET_ARMY : String = "set_army"
 const SET_WAGE : String = "set_wage"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
-const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, BUILD_ROAD, PROTECT, SET_BUILDER_LIMIT, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, MARCH] #what makes no difference until the end of the season
+const LATE : Array[String] = [SET_TAX, SET_LAND_TAX, BUILD_ROAD, PROTECT, SET_HIRE_LIMIT, SET_IMPROVEMENTS, SET_APPRENTICESHIPS, SET_RESEARCH, MARCH] #what makes no difference until the end of the season
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0
@@ -63,14 +64,19 @@ static func protect(points : Array, is_protected : bool) -> Dictionary:
 	return {"type": PROTECT, "points": points, "is_protected": is_protected}
 
 
-##Pays builders up to this many coins for a season from now on. Those who offer more get them first.
-static func set_builder_limit(coins : float) -> Dictionary:
-	return {"type": SET_BUILDER_LIMIT, "coins": coins}
+##Pays builders and teachers up to this many coins for a season from now on. Those who offer more get them first.
+static func set_hire_limit(coins : float) -> Dictionary:
+	return {"type": SET_HIRE_LIMIT, "coins": coins}
 
 
 ##Pays to make this many fields or mines, whichever this job works in, better at the end of every season from now on.
 static func set_improvements(job : int, squares : int) -> Dictionary:
 	return {"type": SET_IMPROVEMENTS, "job": job, "squares": squares}
+
+
+##Pays this many teachers of a trade for research at the end of every season from now on.
+static func set_research(job : int, teachers : int) -> Dictionary:
+	return {"type": SET_RESEARCH, "job": job, "teachers": teachers}
 
 
 ##Pays for lessons in this job for this many people at the end of every season from now on.
@@ -130,12 +136,14 @@ static func is_legal(order : Variant) -> bool:
 			return order.get("region") is int and order.get("way") is int and order.way in Roads.WAYS and order.get("is_wanted") is bool
 		PROTECT: #(those that aren't his have no effect)
 			return order.get("points") is Array and order.points.size() <= MOST_POINTS and order.points.all(func(point : Variant) -> bool: return point is int and point >= 0) and order.get("is_protected") is bool
-		SET_BUILDER_LIMIT:
+		SET_HIRE_LIMIT:
 			return _is_number(order.get("coins"), 0.0, HIGHEST_LIMIT)
 		SET_IMPROVEMENTS:
 			return order.get("job") is int and order.job in Builders.JOBS and _is_count(order.get("squares"), 0)
 		SET_APPRENTICESHIPS:
-			return order.get("job") is int and order.job in Jobs.CIVIL and _is_count(order.get("people"), 0)
+			return order.get("job") is int and order.job in Teachers.TRADES and _is_count(order.get("people"), 0)
+		SET_RESEARCH:
+			return order.get("job") is int and order.job in Teachers.TRADES and _is_count(order.get("teachers"), 0)
 		SET_LOANS:
 			return _is_number(order.get("coins"), 0.0, MOST_COINS)
 		SET_EQUIPMENT_PRICE:
@@ -173,10 +181,12 @@ static func apply(order : Dictionary, lord : Lord) -> void:
 		PROTECT:
 			for point : int in order.points:
 				lord.protection[point] = order.is_protected
-		SET_BUILDER_LIMIT:
-			lord.builder_limit = order.coins
+		SET_HIRE_LIMIT:
+			lord.hire_limit = order.coins
 		SET_IMPROVEMENTS:
 			lord.improvements[order.job] = order.squares
+		SET_RESEARCH:
+			lord.research[order.job] = order.teachers
 		SET_APPRENTICESHIPS:
 			lord.apprenticeships[order.job] = order.people
 		SET_LOANS:

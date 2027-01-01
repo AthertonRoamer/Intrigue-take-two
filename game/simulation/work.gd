@@ -9,7 +9,7 @@ static func choose(world : World) -> void:
 	var places : Places = Places.new(world)
 	_count_workers(world)
 	Horses.count_wild(world)
-	Investments.count_places(world)
+	Teachers.count(world)
 	for agent in _in_order(world):
 		if agent.loan != null and agent.loan.state == Loan.LOOKING:
 			continue #(first the equipment they borrowed for)
@@ -81,6 +81,8 @@ static func _do_job(agent : Agent, world : World) -> bool:
 			return true
 		Jobs.BUILDER: #(they are hired when the season ends)
 			return agent.is_hired
+		Jobs.TEACHER:
+			return agent.is_hired
 		Jobs.MERCHANT:
 			return Merchants.can_haul(agent)
 	if agent.workplace == Agent.NOWHERE or not _is_at_home(agent):
@@ -134,13 +136,15 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 			return Armies.prospects(agent, world)
 		Jobs.BUILDER:
 			return Builders.prospects(agent, world)
+		Jobs.TEACHER:
+			return Teachers.prospects(agent, world)
 		Jobs.BREEDER:
 			return Horses.prospects(agent, _seasons_until_made(point, agent, job, world), LandTax.share(point, job, world.lord_of(world.towns[agent.town]), world), world)
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
 	var made_bare : float = 0.0
 	var made_equipped : float = 0.0
-	var skill : float = Investments.expected_skill(agent, job, world)
+	var skill : float = Teachers.expected_skill(agent, job, world)
 	var quality : float = Land.quality(world.points[point].kind, settings)
 	var places : int = Horses.places_to_farm(agent, world) if job == Jobs.FARMER else 1
 	var most : float = Jobs.base_yield(job, settings) * places
@@ -148,7 +152,7 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 		var made : float = most * lerpf(settings.untrained_output, 1.0, skill) * quality
 		made_bare += made
 		made_equipped += made * settings.tool_boost
-		skill += (1.0 - skill) * settings.skill_gain
+		skill = practised(skill, settings)
 	var tool_cost : float = missing_life(agent, job, settings) * new_tool_cost(job, town, settings)
 	var digs : bool = job == Jobs.MINER and not world.points[point].kind in Jobs.LAND[job]
 	var price : float = _iron_price_ahead(agent, world) if digs else town.price[Jobs.GOOD[job]]
@@ -177,7 +181,7 @@ static func _take_best_job(agent : Agent, places : Places, routes : Routes, worl
 	var best_point : int = Agent.NOWHERE
 	var best_prospects : float = -INF
 	for job in Jobs.ALL:
-		if job == Jobs.SOLDIER and not Armies.has_place_for(agent, world):
+		if job == Jobs.SOLDIER and not Armies.has_place_for(agent, world) or job == Jobs.TEACHER and Teachers.best_trade(agent, world) == Jobs.NONE:
 			continue
 		var point : int = _find_place(agent, job, places, world)
 		if job == agent.job and has_work(agent, world) and not _is_better_place(point, agent.workplace, world):
@@ -199,10 +203,16 @@ static func _take_best_job(agent : Agent, places : Places, routes : Routes, worl
 		lord.open_apprenticeships[best_job] -= 1
 	if best_job == Jobs.BREEDER and agent.job != Jobs.BREEDER:
 		Horses.claim(agent, world)
+	if agent.job == Jobs.TEACHER:
+		world.teachers[agent.teaches].erase(agent.skill[agent.teaches])
+	var trade : int = Teachers.best_trade(agent, world) if best_job == Jobs.TEACHER else Jobs.NONE
+	if best_job == Jobs.TEACHER:
+		world.teachers[trade].append(agent.skill[trade])
 	lord.soldiers += int(best_job == Jobs.SOLDIER) - int(agent.job == Jobs.SOLDIER)
 	var left : int = agent.workplace
 	var left_second : int = agent.second_field
 	change_job(agent, best_job, best_point, world)
+	agent.teaches = trade
 	places.update(left)
 	places.update(left_second)
 	places.update(best_point)
@@ -347,6 +357,8 @@ static func has_work(agent : Agent, world : World) -> bool:
 			return true
 		Jobs.BUILDER:
 			return Builders.has_work(agent, world)
+		Jobs.TEACHER:
+			return agent.is_hired
 	return agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind in Jobs.LAND[agent.job]
 
 
@@ -383,10 +395,17 @@ static func forge(world : World) -> void:
 			agent.has_forged = false
 
 
+##Skill after a season of work. Practice takes nobody beyond mastery, see Teachers for what does.
+static func practised(skill : float, settings : GameSettings) -> float:
+	return skill + maxf(1.0 - skill, 0.0) * settings.skill_gain
+
+
 static func _practise(agent : Agent, worked : bool, settings : GameSettings) -> void:
 	var skill : Array[float] = agent.skill
 	for job : int in Jobs.ALL:
 		if job == agent.job and worked:
-			skill[job] += (1.0 - skill[job]) * settings.skill_gain
+			skill[job] = practised(skill[job], settings)
+		elif agent.job == Jobs.TEACHER and job == agent.teaches:
+			continue #(they stay good at it)
 		elif skill[job] > 0.0:
 			skill[job] = maxf(skill[job] - settings.skill_loss, 0.0)

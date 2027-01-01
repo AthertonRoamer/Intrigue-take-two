@@ -14,6 +14,8 @@ var size : Vector2i #in regions
 var region_lord : Array[int] = [] #by region: who rules it, or NOBODY
 var roads : Array[int] = [] #by region, see Roads
 var road_work : Dictionary = {} #Vector2i(region, way) -> seasons builders have worked on a road that isn't finished
+var teachers : Array = [[], [], [], [], []] #by trade: the skills of those who teach it, while everybody chooses their work
+var research_offered : Array = [{}, {}, {}, {}, {}] #by trade: lord id -> coins he would pay for it next season
 var points : Array[Land] = [] #region by region, POINTS_PER_REGION each
 var lords : Array[Lord] = []
 var towns : Array[Town] = []

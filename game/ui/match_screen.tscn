@@ -352,6 +352,39 @@ layout_mode = 2
 script = ExtResource("6")
 markup = "{Possible}"
 
+[node name="Trades" type="GridContainer" parent="Margin/Columns/Menu/Tabs/Invest"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+columns = 4
+theme_override_constants/v_separation = 0
+
+[node name="TradeTitle" type="Label" parent="Margin/Columns/Menu/Tabs/Invest/Trades"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="TeachTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Invest/Trades"]
+theme_override_font_sizes/normal_font_size = 13
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+script = ExtResource("6")
+markup = "{Apprenticeships|Teach}"
+
+[node name="ResearchTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Invest/Trades"]
+theme_override_font_sizes/normal_font_size = 13
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+script = ExtResource("6")
+markup = "{Research}"
+
+[node name="BestTitle" type="RichTextLabel" parent="Margin/Columns/Menu/Tabs/Invest/Trades"]
+theme_override_font_sizes/normal_font_size = 13
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+script = ExtResource("6")
+markup = "{Best skill|Best}"
+
 [node name="RoadRow" type="HBoxContainer" parent="Margin/Columns/Menu/Tabs/Invest"]
 custom_minimum_size = Vector2(0, 31)
 layout_mode = 2

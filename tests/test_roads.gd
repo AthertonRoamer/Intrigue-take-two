@@ -93,7 +93,7 @@ func test_carts_wear_less_on_a_road_but_are_no_faster() -> void:
 func test_roads_are_planned_on_the_map_and_used_for_marches() -> void:
 	var world : World = make_world()
 	world.lords[ADA].coffers = 5000.0
-	world.lords[ADA].builder_limit = 60.0
+	world.lords[ADA].hire_limit = 60.0
 	var screen : MatchScreen = load("res://game/ui/match_screen.tscn").instantiate()
 	screen.current_match = Match.new()
 	add_child(screen)
