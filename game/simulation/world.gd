@@ -21,6 +21,7 @@ var _distances : PackedFloat64Array = PackedFloat64Array() #between any two town
 var loans : Array[Loan] = [] #the running ones, and for a while those that have ended
 var battles : Array[Dictionary] = [] #last season's, see Armies
 var trade_log : TradeLog = TradeLog.new()
+var stats_before : Dictionary = {} #the Stats the running season started with
 var reports : Array = [] #by lord: lines on what changed last season
 var history : Array = [] #by season: the Stats it ended with
 

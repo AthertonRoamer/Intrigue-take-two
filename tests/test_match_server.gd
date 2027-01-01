@@ -114,3 +114,41 @@ func test_turn_log_replays_the_game() -> void:
 	for turns in server.turn_log:
 		Simulation.advance(replay, turns)
 	check_equal(fingerprint(replay), fingerprint(server.world), "world")
+
+
+##Two games with the same orders, one of them working ahead between the turns.
+func test_working_ahead_changes_nothing() -> void:
+	var servers : Array = [_server(), _server()]
+	var turns : Array = [[[], []], [[Orders.set_tax(0.3)], []], [[Orders.set_army(40, 9.0)], [Orders.set_trade(Goods.IRON, 10.0, 15.0)]], [[], [Orders.set_tax(0.2)]]]
+	for turn : Array in turns:
+		for server : MatchServer in servers:
+			var old_world : World = server.world
+			var ahead : bool = server == servers[1]
+			if ahead:
+				_work_ahead(server, 20)
+				check_equal(server.world.season, servers[0].world.season - 1, "season while the lords are planning")
+			server.end_turn(ADA, server.world.season, turn[0])
+			if ahead:
+				_work_ahead(server, 5)
+			server.end_turn(BO, server.world.season, turn[1])
+			server.advance_if_ready()
+			var early : bool = turn[1].any(func(order : Dictionary) -> bool: return not order.type in Orders.LATE)
+			check_equal(server.world != old_world, ahead and not early, "whether it used what was worked out ahead")
+		check_equal(fingerprint(servers[1].world), fingerprint(servers[0].world), "world after season %d" % (servers[0].world.season - 1))
+
+
+func _work_ahead(server : MatchServer, times : int) -> void:
+	for i in times:
+		server.work_ahead()
+
+
+func test_a_copied_world_goes_its_own_way() -> void:
+	var world : World = make_world_with_loans()
+	play(world, 3, 0.1)
+	var before : int = fingerprint(world)
+	var copy : World = Copier.copy_world(world)
+	check_equal(fingerprint(copy), before, "the copy")
+	play(copy, 2, 0.1)
+	check_equal(fingerprint(world), before, "the original")
+	play(world, 2, 0.1)
+	check_equal(fingerprint(copy), fingerprint(world), "both two seasons later")

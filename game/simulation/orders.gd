@@ -11,6 +11,7 @@ const SET_EQUIPMENT_PRICE : String = "set_equipment_price"
 const SET_ARMY : String = "set_army"
 const SEND_HOME : String = "send_home"
 const MARCH : String = "march"
+const LATE : Array[String] = [SET_TAX, MARCH] #what makes no difference until the end of the season
 const MOST_UNITS : float = 10000.0
 const HIGHEST_LIMIT : float = 10000.0
 const MOST_COINS : float = 1000000.0

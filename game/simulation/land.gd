@@ -17,7 +17,7 @@ var tended : bool = false #somebody farmed or mined it this season
 var idle_seasons : int = 0 #since somebody last did
 
 
-func _init(new_kind : int) -> void:
+func _init(new_kind : int = PASTURE) -> void:
 	kind = new_kind
 
 

@@ -8,10 +8,12 @@ signal view_received(view : Dictionary)
 signal waiting_changed(names : Array)
 
 const PART_SIZE : int = 32 * 1024 #bytes of a view sent at once. WebRTC drops what is too big for it, without telling anybody
+const STEP_PAUSE : float = 0.1 #seconds between two steps of the next season, so the game stays smooth while the server works ahead
 
 var lobby : Lobby
 var server : MatchServer #only on the server
 
+var _until_step : float = 0.0 #seconds
 var _received : PackedByteArray = PackedByteArray() #the parts of the next view so far
 
 
@@ -19,6 +21,13 @@ func _ready() -> void:
 	lobby = (get_parent() as GameManager).lobby
 	if not lobby.has_local_player(): #the lobby process has nobody to show the game to
 		$MatchScreen.queue_free()
+
+
+func _process(delta : float) -> void:
+	_until_step -= delta
+	if server != null and _until_step <= 0.0:
+		server.work_ahead()
+		_until_step = STEP_PAUSE
 
 
 func start() -> void: #everybody has loaded the game

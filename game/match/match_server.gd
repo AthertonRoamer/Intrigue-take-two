@@ -14,7 +14,10 @@ var turn_log : Array[Dictionary] = [] #by season: the orders of every lord. With
 var _lord_of_player : Dictionary = {}
 var _npc_lords : Array[int] = [] #lord ids
 var _view : Dictionary = {} #see view_for_everybody, or empty until somebody needs it
-var _turns : Dictionary = {} #lord id -> orders, of the players who have ended this season
+var _ahead : World = null #a copy of the world on its way through the next season, or null
+var _ahead_orders : Dictionary #the early orders it goes by
+var _ahead_steps : Array[Callable] = [] #those still to take
+var _turns : Dictionary = {} #lord id -> orders, of the players who have ended this season, and of the computer's lords once they have planned
 
 
 ##player_names: player number -> name, in the order the lords should have. The computer's lords come after them.
@@ -56,6 +59,8 @@ func end_turn(player : int, season : int, orders : Array) -> bool:
 	if not started or not _lord_of_player.has(player) or season != world.season or _turns.has(_lord_of_player[player]):
 		return false
 	_turns[_lord_of_player[player]] = _legal(orders)
+	if Simulation.early_orders(_turns) != _ahead_orders:
+		_ahead = null #(it starts again with these)
 	return true
 
 
@@ -81,13 +86,39 @@ func waiting_for() -> Array[String]:
 func advance_if_ready() -> bool:
 	if not started or _lord_of_player.is_empty() or not waiting_for().is_empty():
 		return false
-	for lord_id in _npc_lords:
-		_turns[lord_id] = _legal(NpcLord.plan(view_for_everybody().merged(WorldView.only_for(world, lord_id)), world.settings))
+	_plan_computer_turns()
 	turn_log.append(_turns)
-	Simulation.advance(world, _turns)
+	if _ahead != null and _ahead_orders == Simulation.early_orders(_turns):
+		for step in _ahead_steps:
+			step.call()
+		Simulation.finish(_ahead, _turns)
+		world = _ahead
+	else:
+		Simulation.advance(world, _turns)
+	_ahead = null
 	_turns = {}
 	_view = {}
 	return true
+
+
+func _plan_computer_turns() -> void:
+	for lord_id in _npc_lords:
+		if not _turns.has(lord_id):
+			_turns[lord_id] = _legal(NpcLord.plan(view_for_everybody().merged(WorldView.only_for(world, lord_id)), world.settings))
+
+
+##Takes one step of the next season while the players are planning, as if those who haven't ended theirs changed nothing. Often only taxes and marches
+##change, which come last, and then there is little left to do once everybody is ready. It should be called all the time.
+func work_ahead() -> void:
+	if not started or _lord_of_player.is_empty():
+		return
+	if _ahead == null:
+		_plan_computer_turns()
+		_ahead = Copier.copy_world(world)
+		_ahead_orders = Simulation.early_orders(_turns)
+		_ahead_steps = Simulation.steps(_ahead, _ahead_orders)
+	elif not _ahead_steps.is_empty():
+		_ahead_steps.pop_front().call()
 
 
 ##What all players see of the world as it is now.
