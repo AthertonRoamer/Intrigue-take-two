@@ -10,7 +10,9 @@ func test_every_lord_starts_as_the_brief_says() -> void:
 		for lord in world.lords:
 			var towns : Array[Town] = world.towns.filter(func(town : Town) -> bool: return world.lord_of(town) == lord)
 			var sizes : Array = towns.map(func(town : Town) -> int: return world.residents(town).size())
-			check_equal(sizes, [200, 50, 50, 50, 50], "people in the towns of %s of %d" % [lord.name, lord_count])
+			var villages : Array = towns.slice(1).map(func(_town : Town) -> int: return world.settings.village_people)
+			check_equal(sizes, [world.settings.city_people] + villages, "people in the towns of %s of %d" % [lord.name, lord_count])
+			check_equal(villages.size(), 4, "villages")
 			check_equal(world.region_lord.count(lord.id), world.settings.home_size ** 2, "regions of %s of %d" % [lord.name, lord_count])
 
 

@@ -113,12 +113,34 @@ func free_point(among : Array[int], kinds : Array) -> int:
 	return Agent.NOWHERE
 
 
+##Land to turn into something else: what somebody has started on first, and pasture before forest.
+func point_to_make(into : int, among : Array[int]) -> int:
+	for kind : int in Land.CLEARABLE:
+		var untouched : int = Agent.NOWHERE
+		for point in among:
+			var land : Land = points[point]
+			if land.kind != kind or land.workers >= settings.workers_per_point or not land.can_become(into):
+				continue
+			if land.is_started(into):
+				return point
+			if untouched == Agent.NOWHERE:
+				untouched = point
+		if untouched != Agent.NOWHERE:
+			return untouched
+	return Agent.NOWHERE
+
+
 func move_worker(agent : Agent, to_point : int) -> void:
 	if agent.workplace != Agent.NOWHERE:
 		points[agent.workplace].workers -= 1
 	agent.workplace = to_point
 	if to_point != Agent.NOWHERE:
-		points[to_point].workers += 1
+		var land : Land = points[to_point]
+		var makes : int = Jobs.LAND[agent.job].back()
+		if land.becoming != makes and land.can_become(makes):
+			land.becoming = makes
+			land.cleared = 0.0
+		land.workers += 1
 
 
 static func _distance(a : Vector2i, b : Vector2i) -> int: #cutting corners is free

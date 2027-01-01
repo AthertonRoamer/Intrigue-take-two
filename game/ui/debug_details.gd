@@ -55,13 +55,15 @@ func _describe_region() -> String:
 		if points.is_empty():
 			continue
 		var workers : int = 0
-		var cleared : float = 0.0
+		var cleared : Dictionary = {Land.FIELD: 0.0, Land.MINE: 0.0}
 		for point : Dictionary in points:
 			workers += point.workers
-			cleared += point.cleared
+			cleared[point.becoming] += point.cleared
 		var line : String = "{%s}: %d of %d points, %d {Workers|workers}" % [Land.NAMES[kind].capitalize(), points.size(), region.points.size(), workers]
-		if cleared > 0.0:
-			line += ", %.1f seasons of {Clearing|clearing} done" % cleared
+		if cleared[Land.FIELD] > 0.0:
+			line += ", %.1f seasons of {Clearing|clearing} done" % cleared[Land.FIELD]
+		if cleared[Land.MINE] > 0.0:
+			line += ", %.1f seasons of {Digging|digging} done" % cleared[Land.MINE]
 		lines.append(line)
 	lines.append("{Guards}: %d, {Strength|strength} %.1f" % [region.soldiers, region.strength])
 	return "\n".join(lines)
@@ -98,12 +100,12 @@ func _fill_history(table : StatsTable) -> void:
 
 
 func _lord_columns() -> Array:
-	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans", "Plows", "Picks", "Carts", "Hammers"] if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Geared", "Strength", "Wages"] + _people_columns()
+	return ["Coffers", "Tax", "Tax income", "Tariffs", "Trade"] + (["Loans", "Plows", "Picks", "Carts", "Hammers"] if _view.loans_on else []) + _per_good("%s stored") + _per_good("%s imports") + ["Regions", "Fields", "Mines", "Geared", "Strength", "Wages"] + _people_columns()
 
 
 func _lord_cells(stats : Dictionary) -> Array:
 	return [stats.coffers, _percent(stats.tax_rate), stats.tax_income, stats.tariff_income, stats.trade_income] + ([stats.loan_income] + stats.equipment if _view.loans_on else []) + _for_lords(stats.stockpile) + _for_lords(stats.imports) \
-			+ [stats.regions, stats.fields, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
+			+ [stats.regions, stats.fields, stats.mines, stats.geared, stats.strength, stats.wages] + _people_cells(stats)
 
 
 func _fill_towns(table : StatsTable) -> void:

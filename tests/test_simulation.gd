@@ -147,22 +147,77 @@ func test_people_without_a_field_make_one() -> void:
 	check(world.points.any(func(land : Land) -> bool: return land.kind == Land.FIELD), "no field was cleared")
 
 
-func test_fields_nobody_works_turn_back_into_pasture() -> void:
+func test_people_dig_mines_only_when_iron_is_worth_it() -> void:
+	check_equal(_diggers_when_iron_costs(4.0), 0, "diggers when iron is cheap")
+	check(_diggers_when_iron_costs(60.0) > 0, "nobody digs when iron is dear")
+
+
+func _diggers_when_iron_costs(price : float) -> int:
+	var world : World = make_world(["Ada"])
+	world.settings.reconsider_chance = 1.0
+	for land in world.points:
+		if land.kind == Land.MINE:
+			land.kind = Land.DESERT
+	for town in world.towns:
+		town.price[Goods.IRON] = price
+		town.usual_price[Goods.IRON] = price
+	Work.choose(world)
+	return world.agents.filter(func(agent : Agent) -> bool: return Work._is_digging(agent, world)).size()
+
+
+func test_the_more_people_dig_the_less_iron_should_bring() -> void:
+	var world : World = make_world(["Ada"])
+	world.lords[0].miners = 50
+	var alone : float = Work._iron_price_ahead(world.agents[0], world)
+	world.lords[0].diggers = 50
+	check(Work._iron_price_ahead(world.agents[0], world) < alone * 0.6, "expected price")
+
+
+func test_digging_a_mine_takes_more_work_than_a_field() -> void:
+	var world : World = make_world(["Ada"])
+	var reach : Array[int] = world.points_in_reach(world.towns[0])
+	var farmer : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER and someone.town == 0)[0]
+	var miner : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.MINER and someone.town == 0)[0]
+	for agent in world.agents:
+		agent.sentiment = 1.0
+		world.move_worker(agent, Agent.NOWHERE)
+	var pit : int = world.point_to_make(Land.MINE, reach)
+	world.move_worker(miner, pit)
+	var clearing : int = world.point_to_make(Land.FIELD, reach)
+	check(clearing != pit, "a farmer can't clear a field where somebody digs")
+	check_equal(world.point_to_make(Land.MINE, reach), pit, "others join the digging")
+	world.move_worker(farmer, clearing)
+	var seasons : Dictionary = {}
+	for season in range(1, 20):
+		Work.produce(world)
+		for point : int in [pit, clearing]:
+			if not world.points[point].kind in Land.CLEARABLE and not seasons.has(point):
+				seasons[point] = season
+	check_equal(world.points[pit].kind, Land.MINE, "what a miner makes")
+	check_equal(world.points[clearing].kind, Land.FIELD, "what a farmer makes")
+	check_equal(float(seasons[pit]), seasons[clearing] * world.settings.mine_effort, "seasons for the mine")
+
+
+func test_land_nobody_works_turns_back_into_pasture() -> void:
 	var world : World = make_world(["Ada"])
 	var farmer : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.job == Jobs.FARMER)[0]
 	var points : Array[int] = [world.free_point(world.points_in_reach(world.towns[farmer.town]), [Land.PASTURE])]
-	points.append_array([points[0] + World.POINTS_PER_REGION, points[0] + 2 * World.POINTS_PER_REGION])
-	for i in 3:
-		world.points[points[i]] = Land.new([Land.FIELD, Land.FIELD, Land.RICH_FIELD][i])
+	for i in range(1, 5):
+		points.append(points[0] + i * World.POINTS_PER_REGION)
+	for i in 5:
+		world.points[points[i]] = Land.new([Land.FIELD, Land.FIELD, Land.RICH_FIELD, Land.MINE, Land.RICH_MINE][i])
 	for agent in world.agents:
 		world.move_worker(agent, Agent.NOWHERE)
 	world.move_worker(farmer, points[0])
 	Work.produce(world)
 	check_equal(world.points[points[1]].kind, Land.FIELD, "after one season alone")
+	check_equal(world.points[points[3]].kind, Land.MINE, "a mine after one season alone")
 	Work.produce(world)
 	check_equal(world.points[points[0]].kind, Land.FIELD, "a field with a farmer")
 	check_equal(world.points[points[1]].kind, Land.PASTURE, "after two seasons alone")
 	check_equal(world.points[points[2]].kind, Land.RICH_FIELD, "a high quality field")
+	check_equal(world.points[points[3]].kind, Land.PASTURE, "a mine after two seasons alone")
+	check_equal(world.points[points[4]].kind, Land.RICH_MINE, "a high quality mine")
 
 
 func test_random_maps_are_mostly_pasture() -> void:

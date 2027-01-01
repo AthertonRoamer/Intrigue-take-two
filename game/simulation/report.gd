@@ -47,6 +47,9 @@ static func write(world : World, lord : Lord, before : Dictionary, after : Dicti
 	var new_fields : int = now.fields - was.fields
 	if new_fields > 0:
 		lines.append("%d new %s cleared." % [new_fields, "field was" if new_fields == 1 else "fields were"])
+	var new_mines : int = now.mines - was.mines
+	if new_mines > 0:
+		lines.append("%d new %s dug." % [new_mines, "mine was" if new_mines == 1 else "mines were"])
 	for town in world.towns:
 		if world.lord_of(town) == lord:
 			_write_town(town, before.towns[town.id], after.towns[town.id], lines)

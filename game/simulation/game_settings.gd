@@ -18,7 +18,8 @@ extends Resource
 @export var reach : int = 1 #how many regions from their town people go to work
 @export var pasture_effort : float = 5.0 #seasons of one person's work to turn a point into field
 @export var forest_effort : float = 20.0
-@export var fallow_seasons : int = 2 #seasons a field nobody works on takes to turn back into pasture
+@export var mine_effort : float = 2.0 #digging a mine there takes this many times the work
+@export var fallow_seasons : int = 2 #seasons a field or mine nobody works on takes to turn back into pasture
 
 @export_group("People")
 @export var starting_coins : float = 40.0

@@ -197,7 +197,8 @@ func _get_tooltip(at_position : Vector2) -> String:
 	if index < 0:
 		return ""
 	var point : Dictionary = _view.regions[index / World.POINTS_PER_REGION].points[index % World.POINTS_PER_REGION]
-	return "%s, %d workers" % [Land.NAMES[point.kind].capitalize(), point.workers]
+	var making : String = ", making a %s" % Land.NAMES[point.becoming] if point.kind in Land.CLEARABLE and point.workers > 0 else ""
+	return "%s, %d workers%s" % [Land.NAMES[point.kind].capitalize(), point.workers, making]
 
 
 func _point_at(at_position : Vector2) -> int: #-1 outside the map

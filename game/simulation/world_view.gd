@@ -40,7 +40,7 @@ static func _region(world : World, region : int) -> Dictionary:
 	var soldiers : Array[Agent] = Armies.garrison(region, world)
 	return {"name": world.region_name(region), "lord": world.region_lord[region], "soldiers": soldiers.size(),
 			"strength": Armies.total_strength(soldiers, world.settings), "points": points.map(func(land : Land) -> Dictionary:
-		return {"kind": land.kind, "workers": land.workers, "cleared": land.cleared})}
+		return {"kind": land.kind, "workers": land.workers, "becoming": land.becoming, "cleared": land.cleared})}
 
 
 static func _agent(agent : Agent) -> Dictionary:

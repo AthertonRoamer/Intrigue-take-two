@@ -36,9 +36,11 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 	stats.wages = lord.wages_paid
 	stats.regions = world.region_lord.count(lord.id)
 	stats.fields = 0
+	stats.mines = 0
 	for point in world.points.size():
-		if world.points[point].kind in Jobs.LAND[Jobs.FARMER] and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
-			stats.fields += 1
+		if world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
+			stats.fields += int(world.points[point].kind in Jobs.LAND[Jobs.FARMER])
+			stats.mines += int(world.points[point].kind in Jobs.LAND[Jobs.MINER])
 	return stats
 
 

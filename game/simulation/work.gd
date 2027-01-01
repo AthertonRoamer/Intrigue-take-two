@@ -7,6 +7,7 @@ class_name Work
 static func choose(world : World) -> void:
 	var routes : Routes = Routes.new(world)
 	var reach : Array = world.towns.map(func(town : Town) -> Array[int]: return world.points_in_reach(town))
+	_count_miners(world)
 	for agent in world.agents:
 		if agent.loan != null and agent.loan.state == Loan.LOOKING:
 			continue #(first the equipment they borrowed for)
@@ -75,12 +76,13 @@ static func prospects(agent : Agent, job : int, point : int, routes : Routes, wo
 	var made_equipped : float = 0.0
 	var skill : float = agent.skill[job]
 	var quality : float = Land.quality(world.points[point].kind, settings)
-	for season in range(_seasons_until_cleared(world.points[point], settings), settings.planning_seasons):
+	for season in range(_seasons_until_made(point, agent, job, world), settings.planning_seasons):
 		made_bare += bare_output(job, skill, settings) * quality
 		made_equipped += bare_output(job, skill, settings) * quality * settings.tool_boost
 		skill += (1.0 - skill) * settings.skill_gain
 	var tool_cost : float = missing_life(agent, job, settings) * new_tool_cost(job, town, settings)
-	var price : float = town.price[Jobs.GOOD[job]]
+	var digs : bool = job == Jobs.MINER and world.points[point].kind in Land.CLEARABLE
+	var price : float = _iron_price_ahead(agent, world) if digs else town.price[Jobs.GOOD[job]]
 	return maxf(made_bare * price, made_equipped * price - tool_cost)
 
 
@@ -108,7 +110,7 @@ static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, w
 	for job in Jobs.ALL:
 		if job == Jobs.SOLDIER and not Armies.has_place_for(agent, world):
 			continue
-		var point : int = _find_place(job, reach, world)
+		var point : int = _find_place(agent, job, reach, world)
 		if job == agent.job and has_work(agent, world) and not _is_better_place(point, agent.workplace, world):
 			point = agent.workplace
 		if point == Agent.NOWHERE and not Jobs.LAND[job].is_empty():
@@ -119,7 +121,34 @@ static func _take_best_job(agent : Agent, reach : Array[int], routes : Routes, w
 			best_point = point
 			best_prospects = job_prospects
 	routes.count_merchant(world.towns[agent.town], int(best_job == Jobs.MERCHANT) - int(agent.job == Jobs.MERCHANT))
+	var lord : Lord = world.lord_of(world.towns[agent.town])
+	lord.diggers -= int(_is_digging(agent, world))
 	change_job(agent, best_job, best_point, world)
+	lord.diggers += int(_is_digging(agent, world))
+
+
+static func _count_miners(world : World) -> void:
+	for lord in world.lords:
+		lord.miners = 0
+		lord.diggers = 0
+	for agent in world.agents:
+		if agent.job == Jobs.MINER and agent.workplace != Agent.NOWHERE:
+			var lord : Lord = world.lord_of(world.towns[agent.town])
+			lord.diggers += int(_is_digging(agent, world))
+			lord.miners += int(not _is_digging(agent, world))
+
+
+static func _is_digging(agent : Agent, world : World) -> bool:
+	return agent.job == Jobs.MINER and agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind in Land.CLEARABLE
+
+
+##What iron should cost once the mines being dug are finished. It usually costs as much as it does because of how many mine it now, so the more people
+##dig already, the less it will bring.
+static func _iron_price_ahead(agent : Agent, world : World) -> float:
+	var town : Town = world.towns[agent.town]
+	var lord : Lord = world.lord_of(town)
+	var miners : int = maxi(lord.miners, world.settings.workers_per_point)
+	return town.usual_price[Goods.IRON] * miners / (miners + lord.diggers + int(not _is_digging(agent, world)))
 
 
 static func change_job(agent : Agent, job : int, point : int, world : World) -> void:
@@ -167,10 +196,16 @@ static func take_up_tool(agent : Agent, takes_worn : bool, world : World) -> voi
 	agent.equip(life)
 
 
-##Rich land first. If there is no field left, farmers make one.
-static func _find_place(job : int, reach : Array[int], world : World) -> int:
+##Rich land first. If there is no field left, farmers make one, and miners a mine. Whoever is making one already goes on with it.
+static func _find_place(agent : Agent, job : int, reach : Array[int], world : World) -> int:
+	if Jobs.LAND[job].is_empty():
+		return Agent.NOWHERE
 	var point : int = world.free_point(reach, Jobs.LAND[job])
-	return world.free_point(reach, Land.CLEARABLE) if point == Agent.NOWHERE and job == Jobs.FARMER else point
+	if point != Agent.NOWHERE:
+		return point
+	if job == agent.job and agent.workplace != Agent.NOWHERE and world.points[agent.workplace].kind in Land.CLEARABLE:
+		return agent.workplace
+	return world.point_to_make(Jobs.LAND[job].back(), reach)
 
 
 static func _is_better_place(point : int, current : int, world : World) -> bool:
@@ -222,10 +257,16 @@ static func bare_output(job : int, skill : float, settings : GameSettings) -> fl
 	return Jobs.base_yield(job, settings) * lerpf(settings.untrained_output, 1.0, skill)
 
 
-static func _seasons_until_cleared(land : Land, settings : GameSettings) -> int:
+##How long it takes before somebody can do their job at a point. People who start on new land count on others to join them until it is full. Once work is
+##under way they go by who is there.
+static func _seasons_until_made(point : int, agent : Agent, job : int, world : World) -> int:
+	var land : Land = world.points[point]
 	if not land.kind in Land.CLEARABLE:
 		return 0
-	return ceili((Land.clearing_effort(land.kind, settings) - land.cleared) / (land.workers + 1))
+	var into : int = Jobs.LAND[job].back()
+	var is_under_way : bool = land.becoming == into and land.cleared > 0.0
+	var crew : int = land.workers + int(agent.workplace != point) if is_under_way else world.settings.workers_per_point
+	return ceili((Land.effort(land.kind, into, world.settings) - (land.cleared if is_under_way else 0.0)) / crew)
 
 
 ##The smiths' part of the season, after each of its markets.

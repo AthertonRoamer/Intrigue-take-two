@@ -4,6 +4,7 @@ extends TestCase
 
 
 func _person(world : World, job : int) -> Agent:
+	give_fields(world)
 	return world.agents.filter(func(agent : Agent) -> bool: return agent.job == job and agent.town == 0 and Work.has_work(agent, world))[0]
 
 
