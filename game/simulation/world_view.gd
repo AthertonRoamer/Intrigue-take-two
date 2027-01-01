@@ -51,6 +51,7 @@ static func for_everybody(world : World) -> Dictionary:
 		"loans_on": world.settings.loans_on,
 		"loans": world.loans.map(_loan),
 		"trade_last_season": world.trade_log.last_season,
+		"trips": world.trade_log.trips,
 		"trade_whole_game": world.trade_log.whole_game,
 		"stats": Stats.collect(world),
 		"towns_before": _towns_before(world),

@@ -21,6 +21,8 @@ const SEASONS : Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 @onready var _status : Label = %Status
 @onready var _end_season : Button = %EndSeason
 @onready var _map : MapView = %Map
+@onready var _trips : HBoxContainer = %Trips
+@onready var _trips_info : Label = %TripsInfo
 @onready var _details : DebugDetails = %Details
 
 var _view : Dictionary
@@ -33,6 +35,7 @@ func _ready() -> void:
 	_map.region_selected.connect(_war.show_region)
 	_war.marches_changed.connect(_map.show_marches)
 	_map.points_selected.connect(_on_points_selected)
+	%ShowTrips.toggled.connect(_show_trips)
 	_end_season.disabled = true #until the first view
 
 
@@ -50,6 +53,7 @@ func _show_view(view : Dictionary) -> void:
 	_tabs.set_tab_hidden(_tabs.get_tab_idx_from_control(_equipment), not view.loans_on)
 	_report.text = "\n".join(view.report)
 	_map.show_view(view)
+	_trips_info.text = _map.describe_trips()
 	_details.show_view(view)
 	_status.text = ""
 	_end_season.disabled = false
@@ -59,6 +63,7 @@ func _show_view(view : Dictionary) -> void:
 ##Before the game starts, the map editor takes the place of the lord's menu.
 func _show_setup(editor : int) -> void:
 	var editing : bool = editor == _view.you
+	_trips.visible = editor == World.NOBODY
 	_tabs.visible = editor == World.NOBODY
 	_map_editor.visible = editing
 	_map.selecting = editing
@@ -69,6 +74,11 @@ func _show_setup(editor : int) -> void:
 		if not editing:
 			_end_season.disabled = true
 			_status.text = "%s can edit the map, and starts the game" % _view.lords[editor].name
+
+
+func _show_trips(on : bool) -> void:
+	_map.showing_trips = on
+	_trips_info.visible = on
 
 
 func _show_waiting(names : Array) -> void:

@@ -13,6 +13,8 @@ static func travel(world : World) -> void:
 		var to : Town = world.markets[agent.destination]
 		if not agent.is_travelling():
 			agent.rounds_left = world.rounds_between(from, to)
+			if agent.job == Jobs.MERCHANT:
+				world.trade_log.add_trip(from.id, to.id, world.lord_of(world.towns[agent.town]).id)
 		agent.rounds_left -= 1
 		if not agent.is_travelling():
 			if agent.job == Jobs.MERCHANT:

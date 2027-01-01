@@ -109,3 +109,23 @@ func test_everybody_sees_their_own_land_in_blue() -> void:
 		check_equal(colors[you], MapView.LORD_COLORS[0], "color of lord %d, as he sees it" % you)
 		for lord in 3:
 			check_equal(colors.count(colors[lord]), 1, "lords who look like lord %d to lord %d" % [lord, you])
+
+
+func test_hovering_tells_the_coordinates() -> void:
+	_open_map()
+	var size : Vector2i = _map._view.size
+	var open : int = 2 * size.x + 3
+	var home : Dictionary = _map._view.towns[0]
+	_map._view.towns = [home]
+	check(_map._get_tooltip(_map._region_rect(open).get_center()).begins_with("Region 4-3\n"), _map._get_tooltip(_map._region_rect(open).get_center()))
+	var place : Vector2i = Vector2i(home.region % size.x + 1, home.region / size.x + 1)
+	check(_map._get_tooltip(_map._region_rect(home.region).get_center()).begins_with("Region %d-%d, %s\n" % [place.x, place.y, home.name]), "the city")
+	check_equal(_map._get_tooltip(Vector2(-5, -5)), "", "outside the map")
+
+
+func test_merchant_routes_are_thicker_the_more_trips() -> void:
+	_open_map()
+	check_equal(_map.describe_trips(), "No merchant went anywhere last season", "without trips")
+	_map._view.trips = {Vector3i(0, 1, 0): 1, Vector3i(1, 0, 0): 11, Vector3i(0, 2, 0): 21}
+	check_equal([1, 11, 21].map(_map.trips_width), [MapView.THINNEST_TRIPS, (MapView.THINNEST_TRIPS + MapView.THICKEST_TRIPS) / 2.0, MapView.THICKEST_TRIPS], "widths")
+	check_equal(_map.describe_trips(), "Thickest line: 21 trips last season", "legend")

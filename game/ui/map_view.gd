@@ -2,7 +2,7 @@ class_name MapView
 extends Control
 
 ##Draws the regions with their location points, and tells which region is clicked. The mouse wheel zooms, and dragging with it held down pans.
-##With selecting on, dragging with the left button selects a rectangle of points, and a click selects one.
+##With showing_trips on, lines show where merchants went last season. With selecting on, dragging with the left button selects a rectangle of points, and a click selects one.
 
 signal region_selected(region : int)
 signal points_selected(points : Array[int]) #once the button is let go
@@ -15,11 +15,17 @@ const GAP : float = 3.0 #between regions, showing whose they are
 const SOLDIERS_SIZE : int = 12
 const ZOOM_STEP : float = 1.15
 const MAX_ZOOM : float = 8.0
+const THINNEST_TRIPS : float = 1.0 #pixels, for a single trip
+const THICKEST_TRIPS : float = 6.0 #for the busiest way
 
 var selecting : bool = false:
 	set(on):
 		selecting = on
 		_dragging = false
+		queue_redraw()
+var showing_trips : bool = false:
+	set(on):
+		showing_trips = on
 		queue_redraw()
 var _view : Dictionary
 var _marches : Array[Dictionary] = [] #planned orders
@@ -51,6 +57,8 @@ func _draw() -> void:
 		return
 	for region in _view.regions.size():
 		_draw_region(region)
+	if showing_trips:
+		_draw_trips()
 	for town : Dictionary in _view.towns:
 		_draw_town_name(town)
 	for region in _view.regions.size():
@@ -94,6 +102,47 @@ func _draw_soldiers(region : int) -> void:
 		var width : float = font.get_string_size(str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, SOLDIERS_SIZE).x
 		draw_rect(Rect2(corner, Vector2(width + 6.0, SOLDIERS_SIZE + 3.0)), Color(0.1, 0.1, 0.12, 0.9))
 		draw_string(font, corner + Vector2(3.0, SOLDIERS_SIZE), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, SOLDIERS_SIZE)
+
+
+##A line for each way merchants went, in the color of their lord, the thicker the more often. Those who go and those who come back keep to their own
+##side, and those of different lords go next to each other.
+func _draw_trips() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.5)) #so the lines stand out
+	var ways : Array = _view.trips.keys()
+	ways.sort_custom(func(a : Vector3i, b : Vector3i) -> bool: return _view.trips[a] > _view.trips[b] if _view.trips[a] != _view.trips[b] else a < b) #so thin lines end up on top
+	var taken : Dictionary = {} #Vector2i(from, to) -> pixels from the middle that other lords' lines take up
+	for way : Vector3i in ways:
+		var color : Color = color_of(way.z)
+		var side : Vector2i = Vector2i(way.x, way.y)
+		var width : float = trips_width(_view.trips[way])
+		var from : Vector2 = _region_rect(_view.markets[way.x].region).get_center()
+		var to : Vector2 = _region_rect(_view.markets[way.y].region).get_center()
+		var along : Vector2 = (to - from).normalized()
+		var aside : Vector2 = along.orthogonal() * (taken.get(side, 1.0) + width / 2.0)
+		taken[side] = taken.get(side, 1.0) + width + 1.0
+		from += aside
+		to += aside
+		var tip : Vector2 = (from + to) / 2.0 + along * (width + 3.0)
+		var head : Vector2 = along.orthogonal() * (width / 2.0 + 3.0)
+		draw_line(from, to, Color.BLACK, width + 2.0, true)
+		draw_line(from, to, color, width, true)
+		var arrow : PackedVector2Array = PackedVector2Array([tip, tip - along * (width + 6.0) + head, tip - along * (width + 6.0) - head])
+		draw_colored_polygon(arrow, color)
+		draw_polyline(arrow + PackedVector2Array([tip]), Color.BLACK, 1.0, true)
+
+
+func trips_width(trips : int) -> float:
+	return lerpf(THINNEST_TRIPS, THICKEST_TRIPS, float(trips - 1) / maxi(_most_trips() - 1, 1))
+
+
+func _most_trips() -> int:
+	return _view.trips.values().reduce(func(most : int, trips : int) -> int: return maxi(most, trips), 0)
+
+
+##What the lines mean, for the switch that shows them.
+func describe_trips() -> String:
+	var most : int = _most_trips()
+	return "No merchant went anywhere last season" if most == 0 else "Thickest line: %d %s last season" % [most, "trip" if most == 1 else "trips"]
 
 
 func _draw_march(order : Dictionary) -> void:
@@ -196,9 +245,12 @@ func _get_tooltip(at_position : Vector2) -> String:
 	var index : int = -1 if _view.is_empty() else _point_at(at_position)
 	if index < 0:
 		return ""
-	var point : Dictionary = _view.regions[index / World.POINTS_PER_REGION].points[index % World.POINTS_PER_REGION]
+	var region : int = index / World.POINTS_PER_REGION
+	var point : Dictionary = _view.regions[region].points[index % World.POINTS_PER_REGION]
 	var making : String = ", making a %s" % Land.NAMES[point.becoming] if point.kind in Land.CLEARABLE and point.workers > 0 else ""
-	return "%s, %d workers%s" % [Land.NAMES[point.kind].capitalize(), point.workers, making]
+	var town : Array = _view.towns.filter(func(each : Dictionary) -> bool: return each.region == region)
+	return "Region %d-%d%s\n%s, %d workers%s" % [region % _view.size.x + 1, region / _view.size.x + 1, "" if town.is_empty() else ", " + town[0].name,
+			Land.NAMES[point.kind].capitalize(), point.workers, making]
 
 
 func _point_at(at_position : Vector2) -> int: #-1 outside the map

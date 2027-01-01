@@ -559,3 +559,18 @@ func test_merchants_stay_a_minority() -> void:
 					check(false, "%d merchants with seed %d" % [stats.merchants, game_seed])
 					return
 	check(true, "")
+
+
+func test_every_trip_of_a_merchant_is_counted() -> void:
+	var world : World = make_world()
+	play(world, 15, 0.05)
+	var merchants : Array[Agent] = world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.MERCHANT and not agent.is_travelling() and agent.destination != agent.place)
+	check(not merchants.is_empty(), "nobody is about to leave")
+	var farmer : Agent = world.agents.filter(func(agent : Agent) -> bool: return agent.job == Jobs.FARMER)[0]
+	farmer.destination = 1 - farmer.place if farmer.place < 2 else 0
+	world.trade_log.start_season()
+	Merchants.travel(world)
+	check_equal(world.trade_log.trips.values().reduce(func(sum : int, trips : int) -> int: return sum + trips, 0), merchants.size(), "trips")
+	for way : Vector3i in world.trade_log.trips:
+		var of_lord : int = merchants.filter(func(agent : Agent) -> bool: return world.lord_of(world.towns[agent.town]).id == way.z and agent.destination == way.y).size()
+		check(of_lord >= world.trade_log.trips[way], "%d trips to %s of merchants of lord %d" % [world.trade_log.trips[way], world.markets[way.y].name, way.z])
