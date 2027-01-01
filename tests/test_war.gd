@@ -123,7 +123,7 @@ func test_the_store_equips_soldiers_until_it_is_empty() -> void:
 func test_smiths_make_gear_while_a_lord_buys_it() -> void:
 	var world : World = make_world(["Ada"])
 	play(world, 6, 0.1)
-	check_equal(world.history[-1].lords[ADA].people, 400, "people")
+	check_equal(world.history[-1].lords[ADA].people, people_of_a_lord(), "people")
 	check_near(world.towns[0].produced_in_all[Goods.GEAR], 0.0, "war gear without a buyer")
 	Simulation.advance(world, {ADA: [Orders.set_trade(Goods.GEAR, 5.0, 40.0)]})
 	play(world, 12, 0.1)
@@ -141,7 +141,7 @@ func test_empty_land_is_taken_without_a_fight() -> void:
 	check_equal(world.region_lord[target], ADA, "ruler")
 	check_equal(Armies.garrison(target, world).size(), 5, "soldiers there")
 	check_equal(world.battles[0].outcome, Armies.TOOK, "outcome")
-	check(world.agents.size() == 800, "nobody fell")
+	check(world.agents.size() == 2 * people_of_a_lord(), "nobody fell")
 	for agent in world.agents:
 		if agent.workplace != Agent.NOWHERE and agent.workplace / World.POINTS_PER_REGION == target:
 			check(world.lord_of(world.towns[agent.town]).id == ADA, "somebody still works for Bo there")
@@ -313,7 +313,7 @@ func test_people_and_coins_add_up_through_a_war() -> void:
 	var coins : float = total_coins(world)
 	_wage_war(world, 24, ADA)
 	check_near(total_coins(world), coins, "coins", 0.01)
-	check(world.agents.size() < 800, "nobody ever fell")
+	check(world.agents.size() < 2 * people_of_a_lord(), "nobody ever fell")
 	for i in world.agents.size():
 		check(world.agent_with(world.agents[i].id) == world.agents[i], "person %d can't be found" % world.agents[i].id)
 	var workers : Dictionary = {}

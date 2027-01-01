@@ -89,7 +89,7 @@ func test_host_settings_can_skip_the_map_editor() -> void:
 	_lobbies[0].match_settings = {"map_editing": false, "computer_lords": 1}
 	_matches[0].start()
 	check_equal(_views[_matches[0]].map_editor, World.NOBODY, "nobody edits")
-	check_equal(_views[_matches[0]].agents.size(), 800, "people, the computer lord's included")
+	check_equal(_views[_matches[0]].agents.size(), 2 * people_of_a_lord(), "people, the computer lord's included")
 	_lobbies[0].free()
 
 

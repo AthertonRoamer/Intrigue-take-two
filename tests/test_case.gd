@@ -19,6 +19,12 @@ func check_near(actual : float, expected : float, what : String, tolerance : flo
 	check(absf(actual - expected) <= tolerance, "%s: expected %s, got %s" % [what, expected, actual])
 
 
+##How many people start in all of a lord's towns.
+func people_of_a_lord() -> int:
+	var settings : GameSettings = GameSettings.new()
+	return settings.city_people + WorldGenerator.VILLAGE_CELLS.size() * settings.village_people
+
+
 func make_world(names : Array[String] = ["Ada", "Bo"], game_seed : int = 7) -> World:
 	return WorldGenerator.generate(game_seed, names)
 

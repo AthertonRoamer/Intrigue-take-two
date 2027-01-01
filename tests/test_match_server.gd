@@ -22,7 +22,7 @@ func test_first_player_edits_the_map_and_starts() -> void:
 			land[point] = Land.FOREST
 	check(server.start_game(ADA, land), "Ada starts")
 	check_equal(server.world.land_kinds(), land, "map")
-	check_equal(server.world.agents.size(), 800, "people")
+	check_equal(server.world.agents.size(), 2 * people_of_a_lord(), "people")
 	check(server.world.agents.all(func(agent : Agent) -> bool: return agent.job != Jobs.MINER), "nobody mines without mines")
 	check_equal(server.view_for(ADA).map_editor, World.NOBODY, "editing is over")
 	check(not server.start_game(ADA, land), "a second start")

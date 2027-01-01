@@ -5,8 +5,8 @@ extends Resource
 
 @export_group("Map")
 @export var home_size : int = 5 #each lord's home land is a square of this many regions a side
-@export var city_people : int = 200
-@export var village_people : int = 50
+@export var city_people : int = 400
+@export var village_people : int = 100
 @export var city_points : int = 4 #location points the buildings of a city cover
 @export var village_points : int = 1
 @export var city_mines : Vector2i = Vector2i(9, 12) #fewest and most mine points in the city's region
