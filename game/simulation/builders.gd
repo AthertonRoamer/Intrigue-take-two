@@ -208,7 +208,7 @@ static func _sites_of_people(taken : Dictionary, world : World) -> Array[Site]:
 
 ##Adds what somebody would pay to have a field or mine of theirs made better.
 static func _offer_for(point : int, places : int, agent : Agent, by_point : Dictionary, taken : Dictionary, world : World) -> void:
-	if point == Agent.NOWHERE or taken.has(point) or not agent.job in JOBS or world.points[point].kind != Jobs.LAND[agent.job].back():
+	if point == Agent.NOWHERE or taken.has(point) or not agent.job in JOBS or not _can_improve(world.points[point], agent.job):
 		return
 	if not by_point.has(point):
 		by_point[point] = _site_at(point, agent.job, world)
@@ -221,6 +221,11 @@ static func _offer_for(point : int, places : int, agent : Agent, by_point : Dict
 		site.worth += gain / site.left
 
 
+##Whether builders can make better land of it for a job. Fields can be made better twice, mines once.
+static func _can_improve(land : Land, job : int) -> bool:
+	return land.kind in Jobs.LAND[job] and Land.BETTER.has(land.kind)
+
+
 ##Coins somebody has beyond what some meals cost.
 static func _spare_coins(agent : Agent, world : World) -> float:
 	return maxf(agent.coins - world.settings.reserve_meals * world.settings.meal * world.towns[agent.town].price[Goods.GRAIN], 0.0)
@@ -231,7 +236,8 @@ static func _gain_of(agent : Agent, point : int, world : World) -> float:
 	var settings : GameSettings = world.settings
 	var town : Town = world.towns[agent.town]
 	var earns : float = Work.output(agent, world, point) * town.usual_price[Jobs.GOOD[agent.job]] - LandTax.share(point, agent.job, world.lord_of(town), world)
-	return maxf(earns * (settings.rich_boost - 1.0) * settings.planning_seasons, 0.0)
+	var kind : int = world.points[point].kind
+	return maxf(earns * (Land.quality(Land.BETTER[kind], settings) / Land.quality(kind, settings) - 1.0) * settings.planning_seasons, 0.0)
 
 
 static func _purse(site : Site) -> float:
@@ -266,7 +272,7 @@ static func _finish(site : Site, world : World) -> void:
 		return
 	var land : Land = world.points[site.point]
 	var job : int = Jobs.MINER if land.kind == Land.MINE else Jobs.FARMER
-	land.kind = Jobs.LAND[job][0]
+	land.kind = Land.BETTER[land.kind]
 	land.improved = 0.0
 	if site.lord != null:
 		site.lord.improved[job] += 1
@@ -303,13 +309,13 @@ static func has_work(agent : Agent, world : World) -> bool:
 	return agent.is_hired and world.towns[agent.town].builders_wanted > 0.0
 
 
-##The fields or mines in a lord's land that can become high quality: ordinary ones somebody works. Those that builders have started on come first, then
+##The fields or mines in a lord's land that can be made better, and that somebody works. Those that builders have started on come first, then
 ##the fullest, and then those nearest to his city.
 static func improvable(lord : Lord, job : int, world : World) -> Array[int]:
 	var found : Array[int] = []
 	for point in world.points.size():
 		var land : Land = world.points[point]
-		if land.kind == Jobs.LAND[job].back() and land.workers > 0 and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
+		if _can_improve(land, job) and land.workers > 0 and world.region_lord[point / World.POINTS_PER_REGION] == lord.id:
 			found.append(point)
 	var city : Vector2i = world.cell_of(world.towns[lord.city].region)
 	var distance : Dictionary = {} #point -> regions, squared

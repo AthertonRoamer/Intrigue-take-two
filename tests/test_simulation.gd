@@ -88,7 +88,7 @@ func test_rich_land_gives_more_and_is_taken_first() -> void:
 		check_equal(world.points[painted[kind]].workers, Jobs.most_workers(Jobs.FARMER if kind == Land.RICH_FIELD else Jobs.MINER, world.settings), "workers on a %s" % Land.NAMES[kind])
 		var agent : Agent = world.agents.filter(func(someone : Agent) -> bool: return someone.workplace == painted[kind])[0]
 		var rich : float = Work.output(agent, world)
-		world.points[painted[kind]].kind = Jobs.LAND[agent.job][1]
+		world.points[painted[kind]].kind = Jobs.LAND[agent.job].back()
 		check_near(rich, Work.output(agent, world) * world.settings.rich_boost, "output on a %s" % Land.NAMES[kind])
 
 

@@ -15,7 +15,7 @@ func test_only_worked_land_of_his_own_is_improved_near_the_city_first() -> void:
 	var found : Array[int] = Builders.improvable(world.lords[0], Jobs.FARMER, world)
 	check(found.size() > 50, "only %d fields" % found.size())
 	for point in found:
-		check(world.points[point].kind == Land.FIELD and world.points[point].workers > 0 and world.region_lord[point / World.POINTS_PER_REGION] == 0, "point %d" % point)
+		check(world.points[point].kind in [Land.FIELD, Land.MID_FIELD] and world.points[point].workers > 0 and world.region_lord[point / World.POINTS_PER_REGION] == 0, "point %d" % point)
 	check_equal(world.points[found[0]].workers, world.settings.field_workers, "workers on the first")
 	var city : Vector2i = world.cell_of(world.towns[0].region)
 	check(city.distance_to(world.cell_of(found[0] / World.POINTS_PER_REGION)) < city.distance_to(world.cell_of(found[-1] / World.POINTS_PER_REGION)), "the last is as near as the first")
@@ -107,6 +107,6 @@ func test_investments_are_set_in_their_tab_and_reported() -> void:
 	for season in 5:
 		Simulation.advance(world, {0: tab.planned_orders()})
 		heard += "\n".join(world.reports[0])
-	for words : String in ["coins: you made 3 fields high quality and had 2 apprentices taught."]:
+	for words : String in ["coins: you made 3 fields better and had 2 apprentices taught."]:
 		check(heard.contains(words), "nothing like '%s' in: %s" % [words, heard])
 	screen.current_match.free()

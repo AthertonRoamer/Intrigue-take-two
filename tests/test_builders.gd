@@ -79,10 +79,24 @@ func test_better_land_takes_more_builders_for_a_mine() -> void:
 		var point : int = Builders.improvable(ada, job, world)[0]
 		var made : float = Work.output(world.agents[world.agents.find_custom(func(agent : Agent) -> bool: return agent.workplace == point)], world)
 		Builders.work(world)
-		check_equal(world.points[point].kind, Jobs.LAND[job][0], "kind")
+		check_equal(world.points[point].kind, [Land.MID_FIELD, Land.RICH_MINE][job], "kind")
 		check_equal(_builders(world).filter(func(agent : Agent) -> bool: return agent.is_hired).size(), [4, 10][job], "builders")
-		check_near(Work.output(world.agents[world.agents.find_custom(func(agent : Agent) -> bool: return agent.workplace == point)], world), made * world.settings.rich_boost, "output")
+		check_near(Work.output(world.agents[world.agents.find_custom(func(agent : Agent) -> bool: return agent.workplace == point)], world), made * [world.settings.mid_boost, world.settings.rich_boost][job], "output")
 		check_equal(ada.improved[job], 1, "counted")
+
+
+func test_a_field_is_made_better_twice() -> void:
+	var world : World = _make_world_with_builders(4)
+	var ada : Lord = world.lords[ADA]
+	var point : int = Builders.improvable(ada, Jobs.FARMER, world)[0]
+	for kind : int in [Land.MID_FIELD, Land.RICH_FIELD]:
+		check(Builders.improvable(ada, Jobs.FARMER, world).has(point), "can't become a %s" % Land.NAMES[kind])
+		var site : Builders.Site = Builders._site_at(point, Jobs.FARMER, world)
+		site.lord = ada
+		Builders._finish(site, world)
+		check_equal(world.points[point].kind, kind, "kind")
+	check(not Builders.improvable(ada, Jobs.FARMER, world).has(point), "it can be made better a third time")
+	check_equal(ada.improved[Jobs.FARMER], 2, "counted")
 
 
 func test_lords_keep_the_next_wages() -> void:
@@ -134,7 +148,7 @@ func test_people_have_their_own_land_made_better() -> void:
 	world.towns[farmers[0].town].usual_price[Goods.GRAIN] = 20.0
 	var coins : float = total_coins(world)
 	Builders.work(world)
-	check_equal(world.points[point].kind, Land.RICH_FIELD, "kind")
+	check_equal(world.points[point].kind, Land.MID_FIELD, "kind")
 	check_equal(world.lord_of(world.towns[farmers[0].town]).improved_by_people, [1, 0], "counted")
 	check(farmers.all(func(farmer : Agent) -> bool: return farmer.coins < 200.0), "somebody didn't pay")
 	check_near(total_coins(world), coins, "all coins", 0.01)

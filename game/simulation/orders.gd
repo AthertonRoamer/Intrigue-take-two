@@ -68,7 +68,7 @@ static func set_builder_limit(coins : float) -> Dictionary:
 	return {"type": SET_BUILDER_LIMIT, "coins": coins}
 
 
-##Pays to make this many fields or mines, whichever this job works in, high quality at the end of every season from now on.
+##Pays to make this many fields or mines, whichever this job works in, better at the end of every season from now on.
 static func set_improvements(job : int, squares : int) -> Dictionary:
 	return {"type": SET_IMPROVEMENTS, "job": job, "squares": squares}
 

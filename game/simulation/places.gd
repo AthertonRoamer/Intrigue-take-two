@@ -3,7 +3,7 @@ class_name Places
 ##Where people can find land to work around each town. It remembers what every location point is good for, so finding one takes no search through all
 ##of them. update has to be called whenever the workers of a point change.
 
-enum {USELESS, RICH, PLAIN, PASTURE_STARTED, PASTURE, CONVERTIBLE, FOREST_STARTED, FOREST} #what somebody with such a job can do with a point, best first
+enum {USELESS, RICH, MID, PLAIN, PASTURE_STARTED, PASTURE, CONVERTIBLE, FOREST_STARTED, FOREST} #what somebody with such a job can do with a point, best first
 
 const JOBS : Array[int] = [Jobs.FARMER, Jobs.MINER, Jobs.BREEDER] #those that need land
 
@@ -46,7 +46,7 @@ func _use_of(land : Land, job : int) -> int:
 		return USELESS
 	var best_kind : int = Jobs.LAND[job].find(land.kind)
 	if best_kind >= 0:
-		return RICH + best_kind
+		return PLAIN if land.kind == Jobs.LAND[job].back() else RICH + best_kind
 	var into : int = Jobs.LAND[job].back()
 	if not land.can_become(into):
 		return USELESS

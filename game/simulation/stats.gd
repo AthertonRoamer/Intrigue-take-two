@@ -59,7 +59,8 @@ static func _of_lord(lord : Lord, world : World) -> Dictionary:
 			for point in range(region * World.POINTS_PER_REGION, (region + 1) * World.POINTS_PER_REGION):
 				kinds[world.points[point].kind] += 1
 	stats.regions = world.region_lord.count(lord.id)
-	stats.fields = kinds[Land.FIELD] + kinds[Land.RICH_FIELD]
+	stats.fields = kinds[Land.FIELD] + kinds[Land.MID_FIELD] + kinds[Land.RICH_FIELD]
+	stats.mid_fields = kinds[Land.MID_FIELD]
 	stats.rich_fields = kinds[Land.RICH_FIELD]
 	stats.rich_mines = kinds[Land.RICH_MINE]
 	stats.mines = kinds[Land.MINE] + kinds[Land.RICH_MINE]

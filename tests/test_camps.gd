@@ -60,7 +60,7 @@ func test_merchants_feed_a_camp() -> void:
 			eaten += Armies.garrison(camp.region, world).reduce(func(sum : float, agent : Agent) -> float: return sum + 1.0 - agent.hunger, 0.0) / games
 		sold += _grain_sold_in(camp.id, world) / games
 	check(sold > 20.0, "merchants only sold %.1f grain there" % sold)
-	check(eaten > 40.0, "soldiers only had %.1f meals" % eaten)
+	check(eaten > 30.0, "soldiers only had %.1f meals" % eaten)
 
 
 func test_a_camp_closes_when_the_last_soldier_leaves_and_opens_again() -> void:

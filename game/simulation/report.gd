@@ -73,7 +73,7 @@ static func _write_investments(now : Dictionary, lord : Lord, lines : Array[Stri
 		made.append("built %s" % _count(now.roads_built, "road"))
 	for job in Builders.JOBS:
 		if now.improved[job] > 0:
-			made.append("made %s high quality" % _count(now.improved[job], "field" if job == Jobs.FARMER else "mine"))
+			made.append("made %s better" % _count(now.improved[job], "field" if job == Jobs.FARMER else "mine"))
 	var taught : int = now.taught.reduce(func(sum : int, people : int) -> int: return sum + people, 0)
 	if taught > 0:
 		made.append("had %s taught" % _count(taught, "apprentice"))
@@ -87,7 +87,7 @@ static func _write_investments(now : Dictionary, lord : Lord, lines : Array[Stri
 		lines.append("Your coffers couldn't pay for all you want built.")
 	for job in Builders.JOBS:
 		if now.improved_by_people[job] > 0:
-			lines.append("Your people had %s made high quality." % _count(now.improved_by_people[job], "field" if job == Jobs.FARMER else "mine"))
+			lines.append("Your people had %s made better." % _count(now.improved_by_people[job], "field" if job == Jobs.FARMER else "mine"))
 
 
 static func _count(number : int, thing : String) -> String:

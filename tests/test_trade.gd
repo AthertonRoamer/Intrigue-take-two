@@ -70,7 +70,9 @@ func test_lord_spreads_his_order_over_the_season() -> void:
 	play(world, 5, 0.3)
 	ada.start_season()
 	ada.trade_amount[Goods.GRAIN] = 12.0
-	ada.trade_limit[Goods.GRAIN] = 30.0
+	ada.trade_limit[Goods.GRAIN] = 100.0
+	for agent in world.residents(world.towns[ada.city]):
+		agent.stock[Goods.GRAIN] += 5.0 #so there is enough for sale
 	world.markets_left = 4
 	Trade.run(world)
 	check_near(ada.stockpile[Goods.GRAIN], 3.0, "after the first of four markets", 0.01)
@@ -530,23 +532,20 @@ func test_lord_never_spends_more_than_the_coffers() -> void:
 	check_near(total_coins(world), before, "coins", 0.01)
 
 
-func test_steady_buying_drives_up_the_price() -> void:
+func test_a_lord_who_buys_drives_up_the_price() -> void:
 	for game_seed in 3:
-		var with_orders : float = _average_iron_price(game_seed, {0: [Orders.set_trade(Goods.IRON, 25.0, 15.0)]})
-		var without : float = _average_iron_price(game_seed, {})
-		check(with_orders > without, "iron costs %.1f with orders, %.1f without, with seed %d" % [with_orders, without, game_seed])
-
-
-##Over the last 15 of 25 seasons, because it goes up and down a lot.
-func _average_iron_price(game_seed : int, first_orders : Dictionary) -> float:
-	var world : World = make_world(["Ada"], game_seed)
-	Simulation.advance(world, first_orders)
-	play(world, 9, 0.2)
-	var sum : float = 0.0
-	for season in 15:
-		play(world, 1, 0.2)
-		sum += world.towns[world.lords[0].city].price[Goods.IRON]
-	return sum / 15
+		var prices : Array[float] = []
+		for units : float in [0.0, 300.0]:
+			var world : World = make_world(["Ada"], game_seed)
+			play(world, 5, 0.3)
+			var ada : Lord = world.lords[0]
+			ada.start_season()
+			ada.trade_amount[Goods.IRON] = units
+			ada.trade_limit[Goods.IRON] = 60.0
+			world.markets_left = 1
+			Trade.run(world)
+			prices.append(world.towns[ada.city].price[Goods.IRON])
+		check(prices[1] > prices[0], "iron costs %.1f with the order, %.1f without, with seed %d" % [prices[1], prices[0], game_seed])
 
 
 func test_merchants_stay_a_minority() -> void:

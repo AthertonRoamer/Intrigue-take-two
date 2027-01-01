@@ -40,7 +40,8 @@ extends Resource
 @export var grain_yield : float = 1.265 #a master's output in a season, without equipment
 @export var iron_yield : float = 1.0
 @export var tool_boost : float = 1.6 #output is multiplied by this with equipment
-@export var rich_boost : float = 1.5 #the same for high quality fields and mines
+@export var mid_boost : float = 1.25 #the same for mid quality fields
+@export var rich_boost : float = 1.5 #and for high quality fields and mines
 @export var smith_yield : float = 2.0 #plows, picks and sets of war gear
 @export var gear_iron : float = 2.0 #iron that goes into one set
 @export var tool_iron : float = 2.0 #iron it takes to make a plow, pick or hammer
@@ -86,7 +87,7 @@ extends Resource
 
 @export_group("Investments")
 @export var road_builders : int = 10 #seasons of one builder's work for a road across a region, one way
-@export var field_builders : int = 4 #the same to make a field high quality
+@export var field_builders : int = 4 #the same to make a field better: first mid quality, then high quality
 @export var mine_builders : int = 10
 @export var builder_fee : float = 15.0 #coins a builder asks for a season at first
 @export var starting_builder_limit : float = 20.0 #the most a lord pays one until he changes it
@@ -101,7 +102,7 @@ extends Resource
 @export var herd_size : int = 6 #horses in each, at first and at most
 @export var herd_growth : float = 0.25 #chance that one with a pair gets a foal in a season
 @export var starting_horse_price : float = 40.0
-@export var horse_meal : float = 1.0 #grain a horse eats a season
+@export var horse_meal : float = 0.5 #grain a horse eats a season
 @export var horse_seasons : float = 16.0 #how long one lives, on average
 @export var horse_hunger : float = 0.25 #chance that one without any food dies in a season
 @export var paddock_horses : int = 4 #that a horse pasture has room for
