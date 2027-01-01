@@ -92,6 +92,14 @@ static func _origin_lord(agent : Agent, good : int, world : World) -> int:
 	return world.lord_of(world.towns[agent.cargo.origin[good]]).id
 
 
+##Takes what is missing of his next meal out of the grain he carries.
+static func unpack_meal(agent : Agent, settings : GameSettings) -> void:
+	var units : float = minf(settings.meal - agent.stock[Goods.GRAIN], agent.cargo.amount[Goods.GRAIN])
+	if units > 0.0:
+		agent.cargo.amount[Goods.GRAIN] -= units
+		agent.stock[Goods.GRAIN] += units
+
+
 ##How much more fits on his cart.
 static func room(agent : Agent, settings : GameSettings) -> float:
 	return load_size(agent.skill[Jobs.MERCHANT], settings) - agent.cargo.size() if can_haul(agent) else 0.0
@@ -103,7 +111,7 @@ static func is_buying(agent : Agent, good : int, deal : Routes.Deal, settings : 
 
 
 ##Bids for a good, unit by unit, so he gets as much of it as his coins allow. He leaves room and coins for the better goods whose market comes later.
-##wanted is what he already bids for in this market, which his coins have to cover too. sharing is how many merchants fill their carts here.
+##Only a meal's worth of grain comes before those: he can eat it on the way, or sell it there. wanted is what he already bids for in this market, which his coins have to cover too. sharing is how many merchants fill their carts here.
 static func bid(agent : Agent, town : Town, good : int, wanted : float, bids : Market.Book, deal : Routes.Deal, sharing : int, routes : Routes, world : World) -> void:
 	var space : float = room(agent, world.settings)
 	var coins : float = agent.coins + agent.borrowed()
@@ -111,6 +119,10 @@ static func bid(agent : Agent, town : Town, good : int, wanted : float, bids : M
 	for later in range(good + 1, load.size()):
 		space -= load[later]
 		coins -= load[later] * town.price[later]
+	if good == Goods.GRAIN:
+		var meal : float = world.settings.meal
+		space = maxf(space, minf(room(agent, world.settings), meal))
+		coins = maxf(coins, minf(agent.coins + agent.borrowed(), (wanted + meal) * town.price[good]))
 	var buy : Callable = _buy.bind(good, town.id)
 	var value : float = deal.value[good]
 	var worthwhile : float = floorf(minf(space, coins / maxf(value, Market.DUST) - wanted)) #units he can pay as much for as they bring: all the same bid

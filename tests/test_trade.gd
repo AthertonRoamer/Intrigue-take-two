@@ -111,6 +111,38 @@ func test_poor_merchants_buy_part_of_a_load() -> void:
 	check_near(agent.coins, 35.0 - 3.0 * price, "coins left")
 
 
+func test_merchants_eat_from_their_cargo() -> void:
+	for carried : float in [5.0, 0.4, 0.0]:
+		var world : World = make_world()
+		var agent : Agent = _make_merchant(world, 10.0, 60.0)
+		agent.coins = 0.0
+		agent.stock[Goods.GRAIN] = 0.25
+		agent.cargo.amount[Goods.GRAIN] = carried
+		agent.cargo.origin[Goods.GRAIN] = 0
+		Simulation._eat(world)
+		var missing : float = world.settings.meal - 0.25
+		check_near(agent.hunger, maxf(missing - carried, 0.0) / world.settings.meal, "hunger with %s in the cargo" % carried)
+		check_near(agent.cargo.amount[Goods.GRAIN], maxf(carried - missing, 0.0), "grain left of %s" % carried)
+		check_near(agent.stock[Goods.GRAIN], 0.0, "grain in store")
+
+
+##Iron earns far more, but where grain is cheaper than at the other end, a meal of it goes on the cart first.
+func test_merchants_take_a_meal_along_if_it_is_cheaper_here() -> void:
+	for grain_there : float in [8.0, 5.0]:
+		var world : World = make_world()
+		var agent : Agent = _make_merchant(world, 10.0, 60.0)
+		world.towns[FAR_TOWN].price[Goods.GRAIN] = grain_there
+		var routes : Routes = Routes.new(world)
+		var deal : Routes.Deal = routes.best_deal(world.towns[0])
+		if Merchants.is_buying(agent, Goods.GRAIN, deal, world.settings):
+			var bids : Market.Book = Market.Book.new(true)
+			var asks : Market.Book = Market.Book.new(false)
+			asks.add(5.0, 100.0)
+			Merchants.bid(agent, world.towns[0], Goods.GRAIN, 0.0, bids, deal, 1, routes, world)
+			Market.clear(bids, asks, 5.0)
+		check_near(agent.cargo.amount[Goods.GRAIN], world.settings.meal if grain_there > 5.0 else 0.0, "grain loaded when it costs %d there" % grain_there)
+
+
 ##A town where two units of iron earn a lot and grain a little, both sold in the far town.
 func _make_mixed_trade(world : World) -> Agent:
 	var agent : Agent = _make_merchant(world, 10.0, 40.0)

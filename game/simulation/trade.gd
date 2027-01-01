@@ -9,6 +9,7 @@ static func run(world : World, routes : Routes = Routes.new(world)) -> void:
 		traders.append(world.towns.map(func(_town : Town) -> Array: return []))
 	for agent in world.agents:
 		if not agent.is_travelling():
+			Merchants.unpack_meal(agent, world.settings)
 			_go_to_markets(agent, traders, routes, world)
 	for good in Goods.ALL: #grain first, so nobody spends their food money on equipment
 		var results : Array[Dictionary] = []

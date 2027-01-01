@@ -98,6 +98,7 @@ static func _eat(world : World) -> void:
 		town.remember_season(world.settings.market_memory)
 	Armies.equip(world)
 	for agent in world.agents:
+		Merchants.unpack_meal(agent, world.settings)
 		var eaten : float = minf(agent.stock[Goods.GRAIN], world.settings.meal)
 		agent.stock[Goods.GRAIN] -= eaten
 		world.towns[agent.town].count_consumed(Goods.GRAIN, eaten)
